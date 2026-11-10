@@ -1,5 +1,5 @@
 <!--HEAD id="DOC-OPEN-S" kind="map" status="框架已定" max_lines="200"
-  upstream="OPEN-0024 OPEN-0032 OPEN-0041 OPEN-0050 OPEN-0066 OPEN-0079 OPEN-0133 OPEN-0139 OPEN-0175 OPEN-0176 OPEN-0179 OPEN-0203 OPEN-0218 OPEN-0219"
+  upstream="OPEN-0024 OPEN-0032 OPEN-0041 OPEN-0050 OPEN-0066 OPEN-0079 OPEN-0133 OPEN-0139 OPEN-0175 OPEN-0176 OPEN-0179 OPEN-0203 OPEN-0218 OPEN-0219 OPEN-0220 OPEN-0221 OPEN-0222"
   req_src="需/50-DECISION/52-OPEN.md"
   provides="-" consumes="MOD-* API-*"
   load_with="00-ENTRY 04-BACKLOG" blocks="-"
@@ -26,7 +26,10 @@
 | `OPEN-0024` | `SM-ACTION-LOCK` 站定细则 | B10 | 判定函数先定，阈值 `[待玩测]` | 否 |
 | `OPEN-0032` | `API-ECON-PRICE` 卖价适用范围 | B12 | 按"仅注册商人"保守实现，标 `⛔` | 否 |
 | `OPEN-0175` | `TYP-SC` 数值口径 | B5/B9 | 取值走 `INT-SC-TRAILEFFECT` 引用 | 否 |
-| `OPEN-0179` | 制作域账目（`63-table-mapping` 配方表行数） | B6/B8 | 数据管线按"表为准"，不依赖账目结论 | 否（**唯一需用户拍板项**，已同意延后） |
+| `OPEN-0179` | 制作域账目（`63-table-mapping` 配方表行数） | B6/B8 | 数据管线按"表为准"，不依赖账目结论 | 否（**需用户拍板项之一**，已同意延后） |
+| `OPEN-0220` | `API-WRL-004` `GetDayPhase()` / `API-WRL-006` `GetPhaseWindow()` 的**相位边界口径** | B2 | ⛔ 需求层 `需/23-ecology 第 1.8 节` 两季日照与 `需/11-world 第 6.2.1 节`「固定昼夜」不相容 → 本层**不裁决**（L4）。首版按 `↑ INT-GAME-DAY` 的固定昼/夜比落契约，边界值全在 `DT_GameCalendar` 行 `CAL-PHASE-*` 里（`ADR-S-0008` D-4），择 B 后**只改表**、签名不动 | **否**（B2 不阻塞；生态按季分档的 B9 若需要则升级为阻塞） |
+| `OPEN-0221` | `API-WRL-010` `GetChunkKey()` / `TYP-CHUNK-KEY` / `FAnjiaoChunkKey` / `CAL-SPACE-CHUNK` | B2 B9 | 接缝：键的形状与取整规则已定，**边长不猜值**；表空 → 启动断言失败并报号（`GWT-TS-07`、`GWT-WRL-07`） | **否**（时钟与格基准不依赖它；`EXP-RESPAWN` 补刷计时要等） |
+| `OPEN-0222` | `API-WRL-005` `GetSeason()` / `EVT-WRL-004` / `TYP-SEASON` / `CAL-SEASON-*` | B2 B9 | 接缝：只定类型与查询形状，季长走表不写死；`TYP-SEASON` **禁止加 `UNKNOWN` 成员**（`61-enums` 第 2 节） | **否**（首版可无季相玩法） |
 | ~~`OPEN-0218`~~ ✅**已闭**（2026-11-10 需求层 `ADR-0026`，用户择 A） | 资产绑定键无列可落：本层绑定契约的**权威归属** | B6 **B17** | **已转正**：需求层新立第八类表 `TAB-ASSETS`（六列），本层 `64-asset-binding` 与之**一对一**（前 6 列原样 + 后 8 列本层 `[技术值]`）；`60-DATA-MODEL/64` 第 3 节七行 `⛔` 全部撤除 | **无**（本层阻塞解除，B2 起可直接派生） |
 | ~~`OPEN-0219`~~ ✅**已闭**（同批，用户授权修） | RowStruct 幽灵列：`exposure_delta`（`INT-EXPOSURE` ❌作废）、`wear_layer` 的 L1（`ADR-0006` 已取消） | B6 B8 | 需求层已回改：`exposure_delta` 作废留痕、`wear_layer` 收为 `L2`/`L3`、`TAB-ITEMS.durability` 已决留痕。本层 B6 派生时**仍跳过作废留痕列**（规则不变，只是不再需要 `⛔` 标注） | **无** |
 
@@ -40,7 +43,8 @@
 | `ADR-S-0006` | 持久化：**首版不用任何数据库**；`USaveGame` 版本化槽 + 纯数据 `RUN-*` + JSON 只作调试导出 | ✅ **已接受**（B1 新增） | 为 B7/B16 前置 |
 | `ADR-S-0007` | 资产策略：**灰盒先行 + `asset_id` 绑定契约 + 台账驱动逐个替换** | ✅ **已接受**（B1 新增；原唯一遗留前提 `OPEN-0218` 已由需求层 `ADR-0026` 闭环） | 无遗留前提，为 B17 前置 |
 | `ADR-S-0003` | UI 与输入模块的边界（需求层无系统稿，本层 `↑可运行必需`） | 未立 | B14 |
-| `ADR-S-0004` | 帧预算与频率档基线（`[技术值]` 的唯一来源） | 未立 | B2 B4 |
+| `ADR-S-0004` | 帧预算与频率档基线（`[技术值]` 的唯一来源） | ✅ **已接受**（B2 立，`T0~T4` 五档 + 预算表；`10-ARCH/13` D-1 直接引用） | 无（已解除 B2 阻塞；B4 沿用） |
+| `ADR-S-0008` | 游戏时钟单一真源：**`int64 SimSeconds` + 纯派生日/相位/季 + 绝对截止时刻 + 快进同链** | ✅ **已接受**（B2 立；⛔ 残留 `OPEN-0220` `OPEN-0222` 只影响表内取值，不影响契约） | 为 B7 存档面、B9 补刷、B12 账单的前置 |
 
 ## 三、本表维护规则
 

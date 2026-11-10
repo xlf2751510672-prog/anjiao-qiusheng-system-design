@@ -2,7 +2,7 @@
   upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-AC INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-ACTION-SPEED INT-STAND-STILL INT-SLOT INT-STACK INT-INVENTORY INT-SPOILAGE-MODEL INT-RARITY-LADDER INT-QUALITY-TIER INT-PRICE INT-FACTION-DIPLOMACY INT-SPELL-SLOT INT-BUFF-SLOT INT-DURA-MODEL INT-SC-TRAILEFFECT INT-TIER INT-BODY-SIZE INT-SAVE INT-PROFICIENCY INT-SPELL-DC INT-DAMAGE-TYPE INT-CONCENTRATION INT-SPELL-COOLDOWN INT-RING-TIER INT-HALF-CASTER INT-LEVEL-CAP INT-PROJECTILE INT-DRIVE INT-CRAFT-MULT INT-HUNGER-RATE INT-PRICE-BUY INT-PRICE-SELL INT-HOSTILITY INT-GATHER-METHOD INT-CARCASS-SPOIL INT-BLACK-MARKET INT-DEMAND-DRIFT INT-RESTAURANT-PREMIUM INT-SANITY-POOL"
   req_src="需/40-INTERFACE.md"
   provides="API-* EVT-* SM-* SEQ-* TYP-* RUN-* JOB-*" consumes="INT-*"
-  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0079"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0079 OPEN-0220 OPEN-0221 OPEN-0222"
 -->
 
 # 02-CONTRACT-REGISTRY · 本层契约注册表
@@ -12,14 +12,16 @@
 
 ## 一、按契约组分表
 
-### `30-CONTRACT/31-time-space.md` — 归属 `MOD-WRL` ｜ API-WRL-001~099 ｜ EVT-WRL-001~099
+### `30-CONTRACT/31-time-space.md` — 归属 `MOD-WRL` ｜ API-WRL-001~099 ｜ EVT-WRL-001~099 ｜ `status=[契约已定]`（B2）
 
-| 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
+| 上游 INT-* | 需求层状态 | 本层形态（具体号） | 备注 |
 |---|---|---|---|
-| `INT-GAME-DAY` | `[已定]` | `API-WRL-*` 时间查询 + `JOB-WRL-*` 昼夜节拍 | 全库时钟唯一来源 |
-| `INT-UNIT-SCALE` | `[已定]` | `TYP-*` 长度类型 / 常量 | 禁止各处自写换算系数 |
-| `INT-FOOTPRINT` | `[已定]` | `TYP-*` 网格类型 + `API-WRL-*` 占地校验 | 2m×2m 值不重抄（L1） |
-| `INT-ZONE-DIFFICULTY` | `[已定]` | `TYP-REGION-DIFFICULTY` + `API-WRL-*` 查表 | 下游 ECO/DUN/CLS |
+| `INT-GAME-DAY` | `[已定]` | `API-WRL-001`（模拟秒）`002`（日序）`003`（日内时刻）`004`（相位查询）`005`（季，⛔）`006`（相位窗口）`007`（绝对截止时刻）`008`（快进）+ `EVT-WRL-001` 跨日 `002` 拂晓 `003` 黄昏 `004` 换季 ⛔ | 全库时钟唯一来源；调度见 `ARC-TICK` 第 3 节四件套 |
+| `INT-UNIT-SCALE` | `[已定]` | `API-WRL-012` `GetUnitScale()` + `FAnjiaoUnitScale`（`62-structs`） | 换算系数唯一出口，禁止各处自写 |
+| `INT-FOOTPRINT` | `[已定]` | `API-WRL-011` 格键（`FAnjiaoCellKey`）+ **占地校验归 `API-BLD-*`（B8）** | 本模块只给"哪一格"与基准，不给占位判定（`ARC-OWNERSHIP` D-4） |
+| `INT-ZONE-DIFFICULTY` | `[已定]` | `API-WRL-009` + `TYP-REGION-DIFFICULTY`（`61-enums`，只列成员名） | 下游 ECO/DUN/CLS |
+| ⛔ **无上游接口：区块边长**（需求层未按 R6 立项，本层不得自立编号） | 需求层未立项 | `API-WRL-010` + `FAnjiaoChunkKey` + `CAL-SPACE-CHUNK` 行 | `OPEN-0221`；表空则启动断言失败（GWT-TS-07），**不准入实装** |
+| ⛔ **无 `INT-*`：一季多少游戏日** | 需求层未定义 | `API-WRL-005` + `EVT-WRL-004` + `CAL-SEASON-*` 行 | `OPEN-0222`；同上 |
 
 ### `30-CONTRACT/32-attributes.md` — 归属 `MOD-CHR` ｜ API-CHR-001~099 ｜ EVT-CHR-001~099
 
@@ -49,7 +51,7 @@
 | 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
 |---|---|---|---|
 | `INT-STACK` / `INT-SLOT` / `INT-INVENTORY` | ⛔`[待立项 · 首版不实装]` | **首版不实装体积轨**；只实现重量轨 + 件数堆叠接缝 | `OPEN-0133`；实现前不得写代码 |
-| `INT-SPOILAGE-MODEL` | `[已定]` | `JOB-SPOILAGE-TICK` + `RUN-SPOILAGE` | 链归 FOOD 结算，ITEM 持数据 |
+| `INT-SPOILAGE-MODEL` | `[已定]` | ~~`JOB-SPOILAGE-TICK`~~ → **`JOB-EXPIRY-TICK` 的 `EXP-SPOILAGE` 类别**（留痕，号不改派）+ `RUN-SPOILAGE` | 档位/宿主以 `ARC-TICK` 3.1 为准；链归 FOOD 结算，ITEM 持数据 |
 | `INT-RARITY-LADDER` | `[已定]` | `TYP-RARITY` 5 档枚举 + 倍率查表 | 值在 `36a/36b`，不重抄 |
 | `INT-QUALITY-TIER` | ⛔`[待定]` | 接缝 + `⛔OPEN` | 品质三档是否合并堆叠 `OPEN-0066` |
 | `INT-DURA-MODEL`(装备层) | `[已定 · 设施两层]` | `SM-EQUIP-DURA` | 设施层归 BLD，两套不共用 HP |
@@ -75,7 +77,7 @@
 | `INT-SPELL-SLOT` | `[已定 · 校准待定]` | `RUN-SPELL-SLOTS` + `API-MGC-*` 扣/还 | 建造侧资源税不占法术位 |
 | `INT-SPELL-DC` | `[已定]` | 纯函数，调用方 ECO/CHT | 依赖 `INT-ATTR-MOD`/`INT-PROFICIENCY` |
 | `INT-CONCENTRATION` | `[已定]` | `SM-CONCENTRATION`（同时仅一个） | 受击中断走 EVT-CHT |
-| `INT-SPELL-COOLDOWN` | `[已定]` | `JOB-COOLDOWN-TICK`（单法术独立） | 非全局 CD |
+| `INT-SPELL-COOLDOWN` | `[已定]` | ~~`JOB-COOLDOWN-TICK`~~ → **`JOB-EXPIRY-TICK` 的 `EXP-COOLDOWN` 类别**（留痕，号不改派） | 非全局 CD；档位/宿主以 `ARC-TICK` 3.1 为准 |
 | `INT-HALF-CASTER` | `[已定]` | `TYP-CASTER-KIND` 派生规则 | CLS 表驱动 |
 | `INT-BUFF-SLOT` | `[已定]` | `RUN-BUFF-SLOTS` + `FORM-STACK-01` 求值 | FOOD/MGC/BLD 共用 |
 | `INT-DRIVE` | `[已定]` | `TYP-DRIVE` 五类枚举 | 设施驱动唯一取值域 |
@@ -107,9 +109,11 @@
 | 节点 | 落点 | 上游 |
 |---|---|---|
 | `RUN-WORLD-STATE` | `60-DATA-MODEL/62-structs.md` | `INT-SAVE` `INV-07` |
+| `RUN-GAME-CLOCK` `RUN-EXPIRY-QUEUE` | `60-DATA-MODEL/62-structs.md`（B2 已定，writer=`MOD-WRL`） | `INT-GAME-DAY` `INT-SAVE` |
 | `TYP-*` 枚举全集 | `60-DATA-MODEL/61-enums.md` | 各 `INT-*` 取值域 |
 | `TAB-* → RowStruct` 映射 | `60-DATA-MODEL/63-table-mapping.md` | `需/30-DATA/30-SCHEMA.md` |
-| `JOB-DAILY-TICK` 等调度 | `10-ARCH/13-tick-scheduling.md` | `INT-GAME-DAY` |
+| `JOB-CLOCK-ADVANCE` `JOB-PHASE-TICK` `JOB-DAILY-TICK` `JOB-EXPIRY-TICK` + 帧预算五档 | `10-ARCH/13-tick-scheduling.md`（B2 已 `[契约已定]`） | `INT-GAME-DAY` `ADR-S-0004` `ADR-S-0008` |
+| `SEQ-DAILY-TICK` 日结算步序 | `50-SEQ/53-daily-tick.md`（B2 已定；各步的 `API-*-DAILY` 归 B3/B5/B8/B9/B12/B13） | `INT-DAAILY-BALANCE` `INV-04` |
 | `API-SAV-*` 存档管线 | `10-ARCH/15-save-pipeline.md` + `MOD-SAV` | `INT-SAVE` `INV-07` |
 | `SEQ-BOOT` / `SEQ-CHAR-CREATE` | `50-SEQ/` | 五条基础链 |
 

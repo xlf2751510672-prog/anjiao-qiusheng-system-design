@@ -2,7 +2,7 @@
   upstream="INT-SAVE INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-WEIGHT-CAP"
   req_src="需/PROJECT-BRIEF.md 需/00-INDEX.md"
   provides="-" consumes="MOD-*"
-  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0179"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0179 OPEN-0220"
 -->
 
 # 04-BACKLOG · 系统设计施工队列
@@ -17,19 +17,19 @@
 3. **对齐需求层"可运行"判据**：需求层用**五条基础链**（进游戏 / 建角色 / 采集 / 战斗 / 存档）判定可运行；本表批次直接按这五链排里程碑，链跑通 = 系统设计的阶段性验收。
 4. **缺口回流优先**：发现需求层缺口（第三章）不阻塞时先记 `⛔` 接缝，继续往下；**阻塞时必须停下来走 L4 上报**，不在本层填空。
 
-## 二、队列（B0 建档 / B1 架构与三项技术决策 已完成，B2 起待做）
+## 二、队列（B0 建档 / B1 架构与三项技术决策 / B2 时间空间基准 已完成，B3 起待做）
 
 | 批次 | 交付件 | 施工包 | 上游锚点 | 完成判据（可机械/可测） | 状态 |
 |---|---|---|---|---|---|
 | **B0** | 建库 + 结构 + 宪法 + 注册表 + 校验脚本 | — | 需/`ADR-0002` 同型 | `tools/check.py` 在骨架上退出码 0 | ✅ 2026-11-10 |
 | **B1** | UE 工程拓扑：Module/构建目标/World 划分 + 对象归属与生命周期 + 工具链/持久化/资产策略三项技术决策 | WP-1 + `10-ARCH/11,12` + `17,18` + `60-DATA-MODEL/64` | ↑`可运行必需` | `ADR-S-0002`/`0005`/`0006`/`0007` 已接受；`ARC-TOPOLOGY`/`ARC-OWNERSHIP` 每条决定都有唯一宿主与判据 | ✅ 2026-11-10 |
-| **B2** | 时间与空间基准契约 + 昼夜/游戏日调度 | WP-3 `31` + WP-4 | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-FOOTPRINT` `INT-ZONE-DIFFICULTY` | `JOB-DAILY-TICK` 可测：1 游戏日 = 2880 s 实时、昼/夜切换点可断言 | `[未开工]` |
+| **B2** | 时间与空间基准契约 + 昼夜/游戏日调度 | WP-3 `31` + WP-4 | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-FOOTPRINT` `INT-ZONE-DIFFICULTY` | `JOB-DAILY-TICK` 可测：推进 ↑ `INT-GAME-DAY` 一日之长 ⇒ 日序 +1、昼/夜事件各恰 1 次（判据本体 = `ARC-TICK` **GWT-TICK-02**，本层不重抄时长） | ✅ 2026-11-10 |
 | **B3** | 角色与三大压力（属性函数 + 三状态机 + 快照结构） | WP-2 `MOD-CHR` + WP-4 `SM-*` | `INT-ATTR-MOD` `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-AC` | 六属性→调整值单测；三压力各迁移表全覆盖；理智分池接缝已标 `⛔OPEN-0050` | `[未开工]` |
 | **B4** | **骰子与伤害唯一管线**（含叠加统一服务） | WP-3 `33` | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `FORM-STACK-01` `INV-01` `INV-02` | 全库 grep 无第二处 `FRand`/伤害自算；同型压制用例通过 | `[未开工]` ★红线 |
 | **B5** | 物品与容器：重量轨 + 堆叠接缝 + 耐久两层 | WP-2 `MOD-ITEM` + WP-3 `34` | `INT-WEIGHT-CAP` `INT-STACK` `INT-DURA-MODEL` `INT-RARITY-LADDER` | 超载惩罚三档可测；体积轨**不实现**只留接缝（`OPEN-0133`） | `[未开工]` |
 | **B6** | 数据管线：`30-DATA` → DataTable/RowStruct → 只读快照 | WP-1 + `10-ARCH/14` + `60-DATA-MODEL/63` | 需/`30-SCHEMA.md` `INV-08` | 六类表列契约逐列有 RowStruct 字段；运行时改表路径不存在（L1） | `[未开工]` 可与 B3 并行 |
 | **B7** | 存档管线 + 版本迁移规则 | WP-6 + `10-ARCH/15` | `INT-SAVE` `INV-07` | 存档含版本号；改字段有迁移；基础链"存档"跑通 | `[未开工]` ★红线 |
-| **B8** | 建造与生产链调度（设施状态机 + 驱动五类 + 工时） | WP-2 `MOD-BLD` + WP-4 `SM-FACILITY-STATE` | `INT-DRIVE` `INT-TIER` `INT-FOOTPRINT` `INT-DURA-MODEL` | 生产链输入→产出→消耗闭环（`INV-04` 净产出断言可测） | `[未开工]` |
+| **B8** | 建造与生产链调度（设施状态机 + 驱动五类 + 工时） | WP-2 `MOD-BLD` + WP-4 `SM-FACILITY-STATE` | `INT-DRIVE` `INT-TIER` `INT-FOOTPRINT` `INT-DURA-MODEL` | 生产链输入→产出→消耗闭环（`INV-04` 净产出断言可测）；**占地校验 = 本批 `API-BLD-*`**（B2 已把键形状 `API-WRL-011` 交出来，判定不在 WRL） | `[未开工]` |
 | **B9** | 生态：刷新/腐坏计时/索敌/采集路径 | WP-2 `MOD-ECO` + WP-3 `37` | `INT-BODY-SIZE` `INT-SC-TRAILEFFECT` `INT-SPOILAGE-MODEL` | 基础链"采集"跑通；`INT-HOSTILITY`/`-GATHER-METHOD`/`-CARCASS-SPOIL` 三处接缝已回流 | `[未开工]` |
 | **B10** | 战斗环与输入（动作锁定 + 站定判定 + 命中流程） | WP-2 `MOD-CHT`/`MOD-INP` + WP-4 `SM-ACTION-LOCK` + WP-5 `SEQ-ATTACK` | `INT-ACTION-SPEED` `INT-STAND-STILL` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` | 基础链"战斗"跑通；投射物消耗一次判定 | `[未开工]` |
 | **B11** | 法术：法术位/专注/冷却/DC/升环 | WP-2 `MOD-MGC` + WP-4 `SM-CONCENTRATION` | `INT-SPELL-SLOT` `INT-SPELL-DC` `INT-CONCENTRATION` `INT-SPELL-COOLDOWN` `INT-HALF-CASTER` | 专注互斥唯一；单法术 CD；建造侧不占法术位（`OPEN-0075`） | `[未开工]` |
@@ -56,21 +56,29 @@
 | 黑市/浮动/餐馆溢价三接口 | `INT-BLACK-MARKET` `INT-DEMAND-DRIFT` `INT-RESTAURANT-PREMIUM` | B12 | 接缝 |
 | 制作域账目未收敛（171 vs 213） | `OPEN-0179` ★需用户拍板 | B6 B8 | 数据管线按"表为准"设计，不受账目影响 |
 | 保险定价与档次 | `OPEN-0203` | B13 | 接缝 |
+| **两季日照表与"固定昼夜"口径不相容**（B2 提出） | `OPEN-0220` ★需用户拍板 | B2 B9 | **未裁决**（L4）：契约按 ↑ `INT-GAME-DAY` 出，相位边界全在 `DT_GameCalendar` 行 `CAL-PHASE-*` → 择 B 只改表，签名与实装不动 |
+| **「区块」跨 4 份文档被引用却无尺寸、未立接口**（`23-ecology` 65 处；B2 提出） | `OPEN-0221` | B2 B9 B13 | 只定键的**形状**（`FAnjiaoChunkKey`），边长走表 `CAL-SPACE-CHUNK`；表空 ⇒ 启动断言失败并报号，**不准入实装** |
+| **一季多少游戏日从未定义**（B2 提出） | `OPEN-0222` | B2 B9 | 接缝：`API-WRL-005`/`EVT-WRL-004`/`TYP-SEASON` 三处占位，季长走表 `CAL-SEASON-*`，枚举禁加 `UNKNOWN` |
 | ~~内容表无"资产绑定"列~~ ✅ **已闭** | 需求层 `OPEN-0218`（用户择 A → `ADR-0026` 新立 `TAB-ASSETS`） | B6 B17 | 权威源 = `TAB-ASSETS`；本层 `DT_AssetBinding` 由它生成，**一行 = 一个业务行 × 一个槽**，替换只改 `Final`/`Status`/`Tier` |
 | ~~`TAB-FACILITIES` 两个幽灵列~~ ✅ **已闭** | 需求层 `OPEN-0219`（用户授权修 → `ADR-0026`） | B6 B8 | 需求层已回改（作废留痕 / 取值域收 `L2`·`L3`）；本层 B6 派生时**仍跳过 `exposure_delta` 这一作废留痕列** |
 
 ## 四、当前批次指针（换设备看这里）
 
 ```
-当前批次 = B1 已完成 + B1 补批（需求层第十四批 ADR-0026 闭环）已完成（2026-11-10）：
-           ADR-S-0001/0002/0005/0006/0007 全部已接受，
-           ARC-TOPOLOGY / ARC-OWNERSHIP / ARC-TOOLCHAIN / ARC-ASSET 四份契约已定，
-           60-DATA-MODEL/64 资产绑定 = [契约已定]（权威源 = 需求层 TAB-ASSETS，⛔ 全撤）
-下一步   = B2（时间与空间基准契约 + 昼夜/游戏日调度），B6 可并行；
+当前批次 = **B2 已完成**（2026-11-10 · 时间与空间基准 + 昼夜/游戏日调度）：
+           ADR-S-0004（频率档与帧预算）、ADR-S-0008（时钟单一真源 int64 SimSeconds）均已接受；
+           ARC-TICK(10-ARCH/13) / CG-TIME(30-CONTRACT/31) / SEQ-DAILY-TICK(50-SEQ/53) / MOD-WRL(20-MODULE/21)
+           四件 [契约已定] = 可交 Windows 侧实装；61/62 数据模型 = [设计中]（含 ⛔ 接缝，不准入）
+           判据落在 ARC-TICK 的 GWT-TICK-02（推进一日之长 ⇒ 日序+1、拂晓/黄昏事件各恰 1 次、日结算恰 1 次且幂等）
+下一步   = **B3**（角色与三大压力：属性函数 + 三状态机 + 快照结构），B6（数据管线）可并行；
+           B17 资产替换贯穿进行中（等 Windows 侧）；
            用户侧 B18（Windows 装机 + 建 UE 工程仓库）：机器据称已装好，
            回家在那台 Windows 的 Qoder 里按 10-ARCH/17 第 2 节逐条跑校验命令、
            把实测版本号回填到 ADR-S-0005 D-1 的「回填实测」列即可（本层无法远程读取）
-等待用户 = ① 需求层 OPEN-0179（制作域账目，已同意延后到样品跑完）—— 唯一待拍板项
-           ② B18 的版本实测回填（不是决策，是数据）
-不需拍板 = 无（OPEN-0218 / OPEN-0219 均已于 2026-11-10 闭环）
+等待用户 = ① 需求层 OPEN-0179（制作域账目，已同意延后到样品跑完）
+           ② **新增** 需求层 OPEN-0220（昼夜口径冲突：两季日照表 vs 固定昼夜）
+              —— 不阻塞本层：B2 已按 ↑ INT-GAME-DAY 的固定口径出契约，边界值全在表里，择 B 只改表
+           ③ B18 的版本实测回填（不是决策，是数据）
+不需拍板 = OPEN-0221（区块边长）、OPEN-0222（季长）= 需求层自补型缺口，本层已按 ⛔ 接缝 + 启动断言处理；
+           OPEN-0218 / OPEN-0219 已于 2026-11-10 闭环
 ```
