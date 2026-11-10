@@ -2,7 +2,7 @@
   upstream="INT-SAVE INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-WEIGHT-CAP"
   req_src="需/PROJECT-BRIEF.md 需/00-INDEX.md"
   provides="-" consumes="MOD-*"
-  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0179 OPEN-0224 OPEN-0226 OPEN-0227 OPEN-0228"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0179 OPEN-0224 OPEN-0226 OPEN-0227 OPEN-0228 OPEN-0229 OPEN-0230"
 -->
 
 # 04-BACKLOG · 系统设计施工队列
@@ -17,7 +17,7 @@
 3. **对齐需求层"可运行"判据**：需求层用**五条基础链**（进游戏 / 建角色 / 采集 / 战斗 / 存档）判定可运行；本表批次直接按这五链排里程碑，链跑通 = 系统设计的阶段性验收。
 4. **缺口回流优先**：发现需求层缺口（第三章）不阻塞时先记 `⛔` 接缝，继续往下；**阻塞时必须停下来走 L4 上报**，不在本层填空。
 
-## 二、队列（B0 建档 / B1 架构与三项技术决策 / B2 时间空间基准 / B3 角色与三大压力 / B4 骰子与伤害管线 已完成，B5 起待做）
+## 二、队列（B0 建档 / B1 架构与三项技术决策 / B2 时间空间基准 / B3 角色与三大压力 / B4 骰子与伤害管线 / B5 物品与容器 已完成，B6 起待做）
 
 | 批次 | 交付件 | 施工包 | 上游锚点 | 完成判据（可机械/可测） | 状态 |
 |---|---|---|---|---|---|
@@ -26,12 +26,12 @@
 | **B2** | 时间与空间基准契约 + 昼夜/游戏日调度 | WP-3 `31` + WP-4 | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-FOOTPRINT` `INT-ZONE-DIFFICULTY` | `JOB-DAILY-TICK` 可测：推进 ↑ `INT-GAME-DAY` 一日之长 ⇒ 日序 +1、昼/夜事件各恰 1 次（判据本体 = `ARC-TICK` **GWT-TICK-02**，本层不重抄时长） | ✅ 2026-11-10 |
 | **B3** | 角色与三大压力（属性函数 + 三状态机 + 快照结构） | WP-2 `MOD-CHR` + WP-4 `SM-*` | `INT-ATTR-MOD` `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-AC` `INT-HUNGER-RATE` | `API-CHR-002`/`012` 免构造 Actor 即可全覆盖单测（`GWT-CHR-01`）；三压力迁移表逐档有守卫且态不落盘（`40-STATE/41`）；快进与逐帧等价（`GWT-ATTR-05`）；理智分池接缝已标 `⛔INT-SANITY-POOL`，体力恢复取整口径回流为 `⛔OPEN-0223` | ✅ 2026-11-10 |
 | **B4** | **骰子与伤害唯一管线**（含叠加统一服务） | WP-3 `33` + WP-2 `MOD-CHT`(20-MODULE/23) + `10-ARCH/16` `ARC-RNG` + `60-DATA-MODEL/65` | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `FORM-STACK-01` `INV-01` `INV-02` | 契约侧：8 条 `API-CHT-*` + 2 条 `EVT-CHT-*` 有正文与 GWT；**7 条 `[契约已定]` 可交实装，`API-CHT-006` 按 L7 停在 `[设计中]`**（⛔`OPEN-0224`）。实装侧判据 = `GWT-CHT-01`（全库 grep 无第二处随机调用）`GWT-CHT-02`（无第二处伤害自算）`GWT-CHT-06`（同型压制只取最高且实现点唯一）`GWT-CHT-07`/`09`（缺值即断言报号，五处接缝都不猜值） | `[契约已定]` 2026-11-10 ★红线 · 第十九批二次回流后另有三处接缝（⛔`OPEN-0226`/`0227`/`0228`），可交实装的 7 条结论不变 |
-| **B5** | 物品与容器：重量轨 + 堆叠接缝 + 耐久两层 | WP-2 `MOD-ITEM` + WP-3 `34` | `INT-WEIGHT-CAP` `INT-STACK` `INT-DURA-MODEL` `INT-RARITY-LADDER` | 超载惩罚三档可测；体积轨**不实现**只留接缝（`OPEN-0133`） | `[未开工]` |
-| **B6** | 数据管线：`30-DATA` → DataTable/RowStruct → 只读快照 | WP-1 + `10-ARCH/14` + `60-DATA-MODEL/63` | 需/`30-SCHEMA.md` `INV-08` | 六类表列契约逐列有 RowStruct 字段；运行时改表路径不存在（L1） | `[未开工]` 可与 B3 并行 |
+| **B5** | 物品与容器：重量轨 + 堆叠接缝 + 耐久两层 | WP-2 `MOD-ITEM`(20-MODULE/29) + WP-3 `34` + `10-ARCH` 无新增 + `60-DATA-MODEL/66`（新建）+ `61-enums` 第 2.5 节 + `40-STATE/42`（转正）+ `40-STATE/47`（新建）+ `ADR-S-0011` | `INT-WEIGHT-CAP` `INT-STACK` `INT-SLOT` `INT-INVENTORY` `INT-DURA-MODEL` `INT-QUALITY-TIER` `INT-RARITY-LADDER` `INT-SPOILAGE-MODEL` `INT-SC-TRAILEFFECT` `INT-PROJECTILE` | 契约侧：19 条 `API-ITEM-*` + 5 条 `EVT-ITEM-*` 有正文与 GWT，**本组无整条不准入实装的契约条**（只有 `API-ITEM-011` 的 `TOOL_USE` 一条原因路径停在 `[设计中]`，⛔`OPEN-0230`）。判据 = `GWT-ITEM-01`（上限不复算：占用侧归本批、上限侧在 `API-CHR-005`，两处不各算一遍）`02`（耐久唯一 writer）`03`（派生量零落盘 + 无裸数值）`04`（零新 `JOB-*`，六类定时项全走 `EXP-SPOILAGE`）`05`（叠加外包 `API-CHT-003`）`06`（实例号确定性、发号器落盘）`07`（四组空列缺值即断言报号）`08`（损毁 ≠ 消失）`09`（逐帧／快进／读档三路径等价）`10`（**体积轨零字段**，`OPEN-0133`）；超载三档 `NORMAL`/`OVERLOADED`/`IMMOBILE` 可测，`IMMOBILE` = 千分比为 0 的比率贡献项而非第二套闸门 | `[契约已定]` 2026-11-10 ★第二十批回流两项（⛔`OPEN-0229` CW／WP 无接口条目与结算 owner、⛔`OPEN-0230` 工具次数轴两稿互指）；`OPEN-0229` **须优先指派 owner**（↑ `需/24-equip-item 第 2.6 节` 明写 CW 首版全量实装且为验收口径第一条） |
+| **B6** | 数据管线：`30-DATA` → DataTable/RowStruct → 只读快照 | WP-1 + `10-ARCH/14` + `60-DATA-MODEL/63` | 需/`30-SCHEMA.md` `INV-08` | 六类表列契约逐列有 RowStruct 字段；运行时改表路径不存在（L1） | `[未开工]` ★**下一批**（B2~B5 已交出 `DT_GameCalendar`/`DT_PressureCfg`/`DT_CombatCfg`/`DT_ItemCfg` 四张表的形状与空列接缝，B6 负责逐列落地与 `TAB-*` 映射） |
 | **B7** | 存档管线 + 版本迁移规则 | WP-6 + `10-ARCH/15` | `INT-SAVE` `INV-07` | 存档含版本号；改字段有迁移；基础链"存档"跑通 | `[未开工]` ★红线 |
-| **B8** | 建造与生产链调度（设施状态机 + 驱动五类 + 工时） | WP-2 `MOD-BLD` + WP-4 `SM-FACILITY-STATE` | `INT-DRIVE` `INT-TIER` `INT-FOOTPRINT` `INT-DURA-MODEL` | 生产链输入→产出→消耗闭环（`INV-04` 净产出断言可测）；**占地校验 = 本批 `API-BLD-*`**（B2 已把键形状 `API-WRL-011` 交出来，判定不在 WRL） | `[未开工]` |
-| **B9** | 生态：刷新/腐坏计时/索敌/采集路径 | WP-2 `MOD-ECO` + WP-3 `37` | `INT-BODY-SIZE` `INT-SC-TRAILEFFECT` `INT-SPOILAGE-MODEL` | 基础链"采集"跑通；`INT-HOSTILITY`/`-GATHER-METHOD`/`-CARCASS-SPOIL` 三处接缝已回流 | `[未开工]` |
-| **B10** | 战斗环与输入（动作锁定 + 站定判定 + 命中流程） | WP-2 `MOD-CHT`/`MOD-INP` + WP-4 `SM-ACTION-LOCK` + WP-5 `SEQ-ATTACK` | `INT-ACTION-SPEED` `INT-STAND-STILL` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` | 基础链"战斗"跑通；投射物消耗一次判定 | `[未开工]` |
+| **B8** | 建造与生产链调度（设施状态机 + 驱动五类 + 工时） | WP-2 `MOD-BLD` + WP-4 `SM-FACILITY-STATE`（`40-STATE/44`，**自 B5 起收为设施独占**；装备侧已独立到 `40-STATE/47`） | `INT-DRIVE` `INT-TIER` `INT-FOOTPRINT` `INT-DURA-MODEL` | 生产链输入→产出→消耗闭环（`INV-04` 净产出断言可测）；**占地校验 = 本批 `API-BLD-*`**（B2 已把键形状 `API-WRL-011` 交出来，判定不在 WRL）。**B5 交下四件**：① 维修的**执行**（锻打台／缝纫架、工时、驱动、体力节拍；报价求值已在 `API-ITEM-014`）② 弹药**回收产出**结算（消耗判定已在 `API-ITEM-017`）③ 仓储腐坏**减缓倍率值**（`SlowdownSourceRowId` 列已留）④ 装备**逐件抗性档位值**（`EQUIP` 渠道已打通，⛔`OPEN-0226`）。两侧**不得共用 HP／公式／状态机**（↑ `ADR-0006`） | `[未开工]` |
+| **B9** | 生态：刷新/腐坏计时/索敌/采集路径 | WP-2 `MOD-ECO` + WP-3 `37` | `INT-BODY-SIZE` `INT-SC-TRAILEFFECT` `INT-SPOILAGE-MODEL` | 基础链"采集"跑通；`INT-HOSTILITY`/`-GATHER-METHOD`/`-CARCASS-SPOIL` 三处接缝已回流。**B5 交下两件**：① SC **结算**（`API-ECO-TRAIL` 消费 `API-ITEM-009` 的合计读数；口径 `OPEN-0175` ✅ 生态口径）② 尸体四阶段结算（订阅 `EVT-ITEM-004`，`RUN-SPOILAGE.Settler = MOD-ECO`）。⚠ **`OPEN-0229`（CW／WP 的环境需求档与失温后果）预计落此批**——未指派则 CW 首版全量实装的验收无法闭合 | `[未开工]` |
+| **B10** | 战斗环与输入（动作锁定 + 站定判定 + 命中流程） | WP-2 `MOD-CHT`/`MOD-INP` + WP-4 `SM-ACTION-LOCK` + WP-5 `SEQ-ATTACK` | `INT-ACTION-SPEED` `INT-STAND-STILL` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` | 基础链"战斗"跑通；投射物消耗一次判定（**消耗入口 B5 已交 `API-ITEM-017`，本批只做触发点**）。**B5 交下四件**：① 换装的**动作锁定与输入门控**（耗时读数已在 `API-ITEM-007`/`008` 的 `TYP-SWAP-QUOTE`）② 移速比率的**应用点**（`IMMOBILE` = 千分比 0 的贡献项，合算已在 `API-CHT-003`）③ "损毁件不可攻击"的判定（读数已在 `API-ITEM-012`）④ `API-CHT-006` 的优劣势输入位仍等 ⛔`OPEN-0024` | `[未开工]` |
 | **B11** | 法术：法术位/专注/冷却/DC/升环 | WP-2 `MOD-MGC` + WP-4 `SM-CONCENTRATION` | `INT-SPELL-SLOT` `INT-SPELL-DC` `INT-CONCENTRATION` `INT-SPELL-COOLDOWN` `INT-HALF-CASTER` | 专注互斥唯一；单法术 CD；建造侧不占法术位（`OPEN-0075`） | `[未开工]` |
 | **B12** | 经济与聚落关系（定价服务 + 好感状态机 + 袭击判定） | WP-2 `MOD-ECON` + WP-3 `35` + WP-4 `SM-SETTLEMENT-RELATION` | `INT-PRICE*` `INT-FACTION-DIPLOMACY` | 买入/卖出/黑市走同一函数；袭击判定经 `API-CHT-DIE`（不旁路） | `[未开工]` |
 | **B13** | 地牢与撤离（实例生成 + 四路压力接缝 + 撤离权威） | WP-2 `MOD-DUN` + WP-5 `SEQ-EXTRACT` | `INT-ZONE-DIFFICULTY` `SEQ-EXTRACT` `26-dungeon 第 5 节` | 基础链闭环：进地牢→耗时间/理智/负重/口粮→撤离保留或死亡三层容错 | `[未开工]` |
@@ -47,10 +47,10 @@
 
 | 缺口 | 上游 | 影响批次 | 本层做法 |
 |---|---|---|---|
-| 刀具定义缺失（归属已定、全库 grep 0 命中） | `OPEN-0041` `OPEN-0195` | B5 B9 | 接缝 + 回流 L4 |
+| ~~刀具定义缺失（归属已定、全库 grep 0 命中）~~ ✅ **已闭** | `OPEN-0041` `OPEN-0195`（**第五批 `ADR-0018` 结**：分册B §7.1 补 DT1 小刀／DT2 猎刀／DT3 剥皮刀，生态 §1.4.2 钩子改引行 ID，"只能取肉"降级为品质惩罚） | ~~B5~~ B9 | **B5 复核时撤除本行 ⛔**（原标注属状态漂移）；B9 采集路径直接引 DT1–DT3 行 ID，不再留接缝 |
 | 逐层掉落概率表无人出 | `OPEN-0139` `OPEN-0176` | B13 | 先定 `API-DUN-LOOT` 输入形状，表待需求层 |
-| 体积轨三件套未立项 | `OPEN-0133` | B5 | **首版不实装**，代码不留半成品分支 |
-| 品质三档是否合并堆叠 | `OPEN-0066` `INT-QUALITY-TIER` | B5 | 接缝 |
+| 体积轨三件套未立项 | `OPEN-0133` | ~~B5~~ 已处理 | **B5 已落**：`TYP-VOLUME-TRACK ≡ NOT_IMPLEMENTED`、`RUN-INVENTORY` **零容积字段**（`GWT-ITEM-10` 守），首版只重量轨；关闭后**只加列不改签名** |
+| 品质三档是否合并堆叠 | `OPEN-0066` `INT-QUALITY-TIER` | ~~B5~~ 已处理 | **B5 已落**：堆叠键做成 `(RowId, Quality, DuraState)` 三段 + `STACK-KEY-*` FLAG 行；关闭后**只改 FLAG**；若裁"合并"须同批出迁移（`INV-07`） |
 | 理智分池与日增封顶数值 | `OPEN-0050` `OPEN-0058` `INT-SANITY-POOL` | B3 | 池结构与入口已定（`API-CHR-010`/`011` + `TYP-SANITY-CONTRIBUTION`），**值仍走表并逐行 `⛔`** |
 | **体力恢复式 `1 + (体质调整值 ÷ 5)` 的取整口径 `[待定]`**（`需/12-character 第 3.5.2 节` 与 `需/40-INTERFACE.md` 的"无接口级待定"相冲；B3 按 L4 新立） | `OPEN-0223` | B3 B7 | 接缝：口径进 `DT_PressureCfg.RoundingMode` 列 + `TYP-ROUNDING-MODE` 三备选形状；缺值即启动断言并报号（`GWT-ATTR-08`），**本层不择一** |
 | **暴击与大失误三处语义未合成**（nat20 是否自动命中／大失误后果／暴击范围是否能力参数／倍率式／固定加值是否翻倍／必定暴击是否跳过命中——需求层三处各写一半；B4 按 L4 新立） | `OPEN-0224` | B4 B10 B13 | 接缝：六个问题全做成 `DT_CombatCfg` 的 `CRIT-*` 组参数，**本层一行不填**；`API-CHT-006` 按 L7 停在 `[设计中]`、不准入实装，缺值即 `SEQ-BOOT` 断言并报号（`GWT-CHT-07`） |
@@ -67,6 +67,8 @@
 | **`INT-DAMAGE-PIPELINE` 第③步"固定减伤"无数值 owner**（B4 收尾发现，第十九批按 L4 新立） | `OPEN-0226` | B4 B8 B11 | 接缝：`RUN-CHT-MITIGATIONS` 减伤条目首版**空集** + `DT_CombatCfg` 的 `MITIG-*` 组空列；缺值即启动断言并报号（`GWT-CHT-09`），**不编来源表** |
 | **上限下调时当前值是否自动截断，五量同型无条文**（同上） | `OPEN-0227` | B4 B7 B11 | 接缝：`API-CHT-005`/`API-CHR-008` 固定"断言 + 报号、不静默截断"+ `DT_CombatCfg` 的 `TRUNC-*` 组空列 |
 | **周期性状态扣血走不走伤害入口、类型实参填什么**（同上） | `OPEN-0228` | B4 B13 | 接缝：`MOD-CHR` → `API-CHT-DAMAGE` 的这条**调用路径**标 `[设计中]`；`TYP-DAMAGE-TYPE` **不加第 14 成员、不塞 `NONE`** |
+| **保暖 CW／防水 WP 是跨四稿共享字段，却在 `40-INTERFACE` 没有条目 ⇒ 结算 owner 无依据**（装备给单件值、群系给需求档、建筑给热源、食物给耐冻增益；B5 按 L4 新立） | `OPEN-0229` | **B9（预计 owner）** B5 B8 B11 | 接缝：`API-ITEM-010` 只出**只读合计**（首版无合法消费方）、`DT_ItemCfg` 的 `CW-*`／`WP-*` 组**空列**、缺行即 `SEQ-BOOT` 断言并报号（`GWT-ITEM-07`）；**失温档判定与后果一律不实现**。⚠ ↑ `需/24-equip-item 第 2.6 节` 明写 CW **首版全量实装**且为验收口径第一条 ⇒ 这是 B5 唯一使首版验收无法闭合的缺口，**须优先指派 owner** |
+| **「工具兼武器」的次数轴两稿互指、N 无值无 owner**（`需/24-equip-item 第 3.5 节` 引《建造》L3「每 N 次使用需磨」，而 `需/21-building` 无该条，且其「磨料」行反指"工具属装备耐久"；B5 按 L4 新立） | `OPEN-0230` | B5 B8 B14 | 接缝：`ToolUseCount` 字段**照落盘**、`TOOL-WEAR-*` 组**空列**，`API-ITEM-011` 的 **`TOOL_USE` 一条原因路径**标 `[设计中]`；**不猜 N、不猜磨料作用哪条轴**；百分比轴与其余十条原因不受影响（双轴分别显示口径牵连 B14） |
 
 **B4 收尾时记为"未回流"的四项 · 第十九批取证分流结果**（用户当批限定回流范围＝`OPEN-0224`/`0225`，故先留观察；现按 L4 补齐）：
 ① 固定减伤无 owner → **已回流 `OPEN-0226`**；
@@ -75,37 +77,63 @@
 ④ 同内容行多实例身份 → **不登记**：需求层已定"逐实例"（↑ `需/11-world 第 6.2.1 节` ＋ ↑ `需/23-ecology 第 1.3.1 节`），剩下的"运行时实例 id 形状"是本层工程问题，待 B10/B13 出一条 `ADR-S`（`65-structs-combat` 第 2.6 节口径已改）；
 ⑤（第十九批新查出的第五项）周期性扣血的管线归属与类型 → **已回流 `OPEN-0228`**。
 
+**B5 收尾时的五项观察 · 第二十批取证分流结果**（判据同第十九批：真缺 → 回流；已定 → 不登记，登记即造假缺口）：
+① CW／WP 无接口条目与结算 owner → **已回流 `OPEN-0229`**；
+② 「工具兼武器」次数轴两稿互指、N 无值 → **已回流 `OPEN-0230`**；
+③ 装备的**逐件身份** → **不登记**：需求层已定（↑ `需/11-world 第 6.2.1 节` 按 `equip_id` + 实例属性、品质与耐久逐件存）。剩下的"运行时实例号用什么形状"是本层工程问题 → `ADR-S-0011` D-7 自决（`int64` 单调、World 级发号、发号器落盘），并**接管**第十九批 ④ 留给 B10/B13 的那条 `ADR-S`（理由：背包／穿戴／腐坏三面都必须按实例寻址，等不到 B10；`65-structs-combat` 第 2.6 节指针已改）；
+④ 维修的**设施、工时与体力口径** → **不登记**：需求层已定（↑ `需/24-equip-item 第 3.4.1 节` 明写锻打台／缝纫架、时间系数、体力同制作三成向上取整）。本层出纯函数报价（`API-ITEM-014`），**执行归 B8**；
+⑤ **品质四档与材质五档的系数** → **不登记**：需求层已给全表（↑ `需/24-equip-item 第 1.3 节`／`第 1.4 节`，含五档材质的 AC 加值／耐久系数／保暖／SC）。本层 `TYP-QUALITY`／`TYP-MATERIAL-TIER` 只切符号、**一行值不抄**（R1/L1），逐件值归 B6 落表。
+另：B5 复核时发现本表「刀具定义缺失」一行的 ⛔ 属**状态漂移**（`OPEN-0041`/`OPEN-0195` 已由第五批 `ADR-0018` 结案），已按上表撤除并留痕。
+
 ## 四、当前批次指针（换设备看这里）
 
 ```
-当前批次 = **B4 已完成**（2026-11-10 · 骰子与伤害唯一管线 + 叠加统一服务，红线 INV-01/INV-02）：
-           ADR-S-0010（分域随机流且流水计数落盘 / 同步纯链且本批零 JOB-* / HP 当前值归 CHT 而 MaxHp 现算 / 叠加求值单点无状态且千分比定点 /
-           注入决胜键 InjectedAtSimSeconds→InjectionSeq / 暴击参数全表化缺值断言）已接受；ARC-RNG(10-ARCH/16) 转 [契约已定]；
-           MOD-CHT(20-MODULE/23) / CG-DICE(30-CONTRACT/33) / 65-structs-combat(60-DATA-MODEL/65) / 61-enums 第 2.4 节 均已写齐；
-           **可交 Windows 实装 = API-CHT-DIE / DAMAGE / 001~005（7 条）**；API-CHT-006 停在 [设计中]（⛔OPEN-0224），不准入；
-           第十九批二次回流后另加三处接缝：⛔OPEN-0226（固定减伤来源）/ ⛔OPEN-0227（上限下调截断）/ ⛔OPEN-0228（周期扣血类型，
-           卡 MOD-CHR → API-CHT-DAMAGE 一条调用路径）；7 条可交实装的结论不变，四处只到接缝为止
-           判据 = GWT-CHT-01~09，其中 01/02/06/08 是可机械执行的 grep 项、07/09 是"缺值即断言报号"的两项
-下一步   = **B5**（物品与容器：重量轨 + 堆叠接缝 + 耐久两层；`API-CHR-005` 的占用侧与 `SM-ENCUMBRANCE` 惩罚档等它，B3 只出了上限），B6（数据管线）可并行；
+当前批次 = **B5 已完成**（2026-11-10 · 物品与容器：重量轨 + 堆叠接缝 + 耐久两层）：
+           ADR-S-0011（重量轨唯一且上限只读 API-CHR-005 / 堆叠=件数+三段堆叠键 / 耐久两层彻底解耦且唯一 writer=API-ITEM-011 /
+           五档派生不落盘且 BROKEN≠消失 / 四类时间型损耗复用统一到期队列且本批零新 JOB-* / 槽位只答"能不能进+进了给什么" /
+           逐件实例落盘且实例号 int64 单调 World 级发号 / 缺口分流两真两假）已接受；
+           MOD-ITEM(20-MODULE/29) / CG-ITEM(30-CONTRACT/34) / 66-structs-container(60-DATA-MODEL/66，新建) / 61-enums 第 2.5 节 /
+           SM-ENCUMBRANCE(40-STATE/42，转正) / SM-EQUIP-DURA(40-STATE/47，新建) 均已写齐；40-STATE/44 收为 SM-FACILITY-STATE 独占等 B8；
+           **可交 Windows 实装 = API-ITEM-001~019（19 条）+ EVT-ITEM-001~005（5 条）全部**——本组无整条不准入实装的契约条，
+           只有 API-ITEM-011 的 TOOL_USE 一条**原因路径**停在 [设计中]（⛔OPEN-0230）；
+           四组空列 = 四个接缝：CW-*/WP-*（⛔OPEN-0229）· TOOL-WEAR-*（⛔OPEN-0230）· MITIG-*（⛔OPEN-0226 归 B8）· PROJ-CAP-* 的值（⛔OPEN-0026）
+           判据 = GWT-ITEM-01~10，其中 01/02/03/04/05/10 是可机械执行的 grep 项、07 是"缺值即断言报号"、06/09 是确定性两项
+下一步   = **B6**（数据管线：30-DATA → DataTable/RowStruct → 只读快照）——B2~B5 已交出 DT_GameCalendar / DT_PressureCfg /
+           DT_CombatCfg / DT_ItemCfg 四张表的形状与空列，B6 逐列落地并做 TAB-* 映射；**B6 另开会话**（用户约定）；
+           B7（存档管线）在 B6 之后最省力：五个 RUN-ITEM-* + 发号器已定形，只等汇总进 USaveGame 槽；
            B17 资产替换贯穿进行中（等 Windows 侧）；
            用户侧 B18（Windows 装机 + 建 UE 工程仓库）：机器据称已装好，
            回家在那台 Windows 的 Qoder 里按 10-ARCH/17 第 2 节逐条跑校验命令、
            把实测版本号回填到 ADR-S-0005 D-1 的「回填实测」列即可（本层无法远程读取）
 等待用户 = ① 需求层 OPEN-0179（制作域账目，已同意延后到样品跑完）
            ② B18 的版本实测回填（不是决策，是数据）
-           ③ 需求库 `10-CORE/13-combat.md` 接口小结表的 `INT-DIE-ROLL`/`INT-DAMAGE-PIPELINE` 两行仍标 ⚠[待立项] OPEN-0079
-              —— 该号已由 ADR-0017 结案，属 OPEN-0215 漏同步；**改需求库需用户授权**，本层只报告不动手
-              （同批另发现需求库 `52-OPEN` 的 `OPEN-0179` 子行仍写"全库仅 0179 与 0200 两项"，而 0200 已 ✅ —— 同样等授权）
+           ③ **OPEN-0229 的 owner 指派**（CW／WP 的接口条目与失温结算方；本层建议 B9 生态批，因为它同时持有"环境需求档"的群系侧）
+              —— 这不是"拍数值"，是"派活"；未指派则 ↑需/24-equip-item 第 2.6 节要求的 CW 首版全量实装无法验收
+           ④ **MOD-FOOD(20-MODULE/27) 与 MOD-CLS(20-MODULE/25) 在本表无批次行**：FOOD 的结算面已被 B5 三处点名
+              （RUN-SPOILAGE 的食材三层结算、EVT-ITEM-004 订阅方、API-CHT-005 的绷带治疗调用方），CLS 被 B4 点名
+              （API-CHT-004 的职业能力抗性渠道＝需求层唯一例外）→ 建议补一行 **B5b（料理与职业能力的贡献项面）**或并入 B8/B11，
+              **本层不代决**，等用户指一个位置
+           ⑤ 需求库三处滞后（**改需求库正文需用户授权**，本层只报告不动手）：
+              a. `10-CORE/13-combat.md` 接口小结表的 INT-DIE-ROLL/INT-DAMAGE-PIPELINE 两行仍标 ⚠OPEN-0079（已由 ADR-0017 结案）；
+              b. `52-OPEN` L 组仍把已决的 OPEN-0200 计入"需拍板"；
+              c. `40-INTERFACE.md` 的 INT-SC-TRAILEFFECT「降低手段」行与文末自检末行仍把 OPEN-0175 当未决
+                 （`52-OPEN` 记 ✅已决 2026-11-08 取生态口径）、TAB-EQUIPMENT.slot 仍标 OPEN-0097（✅已决：13 槽维持、颈槽与护符槽拆开）
+                 —— B5 已按 ✅ 口径施工，本层 02-CONTRACT-REGISTRY 第 34 组的陈旧 ⛔ 同批撤除
 已结案   = 需求层 OPEN-0220（两季日照表 vs 固定昼夜）→ 用户 2026-11-10 择 **A+C**，两库均已落；
            需求层 OPEN-0223（体力恢复取整口径，B3 按 L4 新立）→ 需求库第十七批已登记，本层只留接缝；
            **需求层 OPEN-0079（骰子/伤害接口立项）→ 由需求层 ADR-0017 结案**，本层 B4 起解除三处陈旧 blocks；
+           需求层 OPEN-0041 / OPEN-0195（刀具）→ 第五批 ADR-0018 结案，本层 B5 复核时撤除本表第三章的陈旧 ⛔；
            需求层 OPEN-0218 / OPEN-0219 已于 2026-11-10 闭环；
-           ~~B4 四项"是否新立 OPEN-*"待用户裁定~~ → **第十九批已按取证裁定并落库**：新立 `OPEN-0226`/`0227`/`0228` 三项，
-           另两项（HP 归零后果、多实例身份）取证后**判定需求层已定、不登记**（本层叙述同批改正）
+           ~~B4 四项"是否新立 OPEN-*"待用户裁定~~ → **第十九批已按取证裁定并落库**：新立 OPEN-0226/0227/0228 三项，
+           另两项（HP 归零后果、多实例身份）取证后**判定需求层已定、不登记**（本层叙述同批改正）；
+           ~~B5 四项观察~~ → **第二十批已按取证裁定并落库**：新立 OPEN-0229/0230 两项，
+           另两项（逐件身份、维修设施与工时口径）取证后**判定需求层已定、不登记**；实例号形状由 ADR-S-0011 D-7 提前接管
 不需拍板 = OPEN-0221（区块边长）、OPEN-0222（季长）、OPEN-0223（体力恢复取整）、OPEN-0225（HP 上限式的力量加成）、
-           OPEN-0226（固定减伤的数值 owner）、OPEN-0227（上限下调是否截断）、OPEN-0228（周期扣血是否算伤害）
+           OPEN-0226（固定减伤的数值 owner）、OPEN-0227（上限下调是否截断）、OPEN-0228（周期扣血是否算伤害）、
+           OPEN-0230（工具次数轴的 N 值与作用轴）、OPEN-0010/0026/0066/0133（体积轨四件套，均 [待实装期]）
            = 需求层自补型缺口，本层已按 ⛔ 接缝 + 启动断言处理，**不阻塞本层其余节点**；
-           OPEN-0224（暴击与大失误）**阻塞 B4 的 API-CHT-006 一条**，OPEN-0228 只卡 `MOD-CHR → API-CHT-DAMAGE` 一条调用路径的类型实参，
-           两条均已按 L7 停在 [设计中]，同样不需本层裁决
+           OPEN-0224（暴击与大失误）**阻塞 B4 的 API-CHT-006 一条**，OPEN-0228 只卡 MOD-CHR → API-CHT-DAMAGE 一条调用路径，
+           OPEN-0230 只卡 API-ITEM-011 的 TOOL_USE 一条原因路径 —— 三处均已按 L7 停在 [设计中]，同样不需本层裁决；
+           OPEN-0229 特殊：它不卡本层任何签名（读数早已产出），卡的是**别的批次没人接**
 接手入口 = 05-HANDOFF（过程快照 / 下一步任务清单 / 下次开场话术）——新会话先读它再读本表
 ```

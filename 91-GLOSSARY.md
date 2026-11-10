@@ -1,5 +1,5 @@
 <!--HEAD id="DOC-GLOSSARY" kind="rules" status="框架已定" max_lines="120"
-  upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE"
+  upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE INT-WEIGHT-CAP INT-DURA-MODEL INT-SPOILAGE-MODEL INT-QUALITY-TIER"
   req_src="需/02-GLOSSARY.md"
   provides="-" consumes="-"
   load_with="00-ENTRY" blocks="-"
@@ -49,6 +49,11 @@
 | **千分比定点** | 比率型加值与倍率的存储形态：`int32` 表示千分之几，乘法链按 `SourceId` 字典序枚举（`ADR-S-0010` D-4） | 不是 `float` 百分比（浮点会让同种子两次跑差出点数）；字典序是为整型除法的舍入定序，不是审美 |
 | **逐池明细（`TYP-STACK-DETAIL`）** | 叠加求值输出的一部分：胜出行 + 被压制的行集合，使"同型词条互相压制"可向玩家解释 | 不是"最终值"、不是调试日志。需求层 `FORM-STACK-01` 的"须向玩家可解释"就是靠它落地 |
 | **暴击档接缝（`DT_CombatCfg.CritRule`）** | `OPEN-0224` 在本层的形状：六个开关全部做成表列，**列空即启动断言** | 不是"还没填的默认值"。填它 = 需求层关闭该号之后的动作，本层无权填（L3） |
+| **堆叠键（`TYP-STACK-KEY`）** | "这两件能不能并成一堆"的唯一判据：`(RowId, Quality, DuraState)` 三段（`ADR-S-0011` D-2） | 不是内容行 ID、不是名字、不是重量。三段任缺一段即启动断言；`Quality` 是否参与 = `OPEN-0066`，接缝列 `STACK-KEY-*` |
+| **实例号（`InstanceId`）** | 逐件身份：`int64` 单调发号，发号器随 `RUN-ITEM-INSTANCE` 落盘（`ADR-S-0011` D-7） | 不是数组下标、不是 `UObject` 指针、不是 `FGuid`。前三者读档后都会改号，而 `RUN-SPOILAGE`／耐久／预设全靠它寻址 |
+| **双轴（工具次数轴 / 武器百分比轴）** | 损耗的两套计量：工具类扣**整数次数**、武器类扣**千分比**（`ADR-S-0011` D-3） | 不是"耐久统一换算成一个数"。混用即丢余数（`OPEN-0230` 卡的就是 `TOOL_USE` 这一路走哪根轴） |
+| **贡献项 ≠ 闸门** | 超重、损毁这类"能不能做某事"的结论，本模块只出**比率/状态贡献项**，闸门在 `API-CHR-007`／`API-CHT-*`（`ADR-S-0011` D-4） | 不是"再加一个入口位"。`IMMOBILE` 表达为千分比 **0** 的一条比率贡献项，而不是第二个开关；两处各判一遍 = 第二事实源 |
+| **空列接缝（`DT_ItemCfg`）** | B5 四组列：`CW-*`／`WP-*`（⛔`OPEN-0229`）、`TOOL-WEAR-*`（⛔`OPEN-0230`）、`MITIG-*`（⛔`OPEN-0226`）、`PROJ-CAP-*`（⛔`OPEN-0026`） | 与 `CritRule` 同型：**列空即 `SEQ-BOOT` 断言并报号**，本层一行不填（L3） |
 
 ## 二、需求层词 → 本层技术对象的拆分对照
 
@@ -56,10 +61,11 @@
 
 | 需求层词 | 本层拆成 | 权威模块 |
 |---|---|---|
-| `格`（需求层 R7 已拆三义） | `INT-FOOTPRINT` → 网格类型 `TYP-*`；`INT-SLOT` → 背包格位（首版不实装）；具体量词 → 表字段 | `MOD-WRL` / `MOD-ITEM` |
+| `格`（需求层 R7 已拆三义，⛔`OPEN-0010`） | 三个**不得互借**的名字：`StackSlot`（堆叠位，`66` 第 2.4 节）↔ `TYP-CELL-KEY`（空间格，`31` `API-WRL-011`）↔ 容器容积（**首版无字段**，⛔`OPEN-0133`） | `MOD-ITEM`（堆叠位）／`MOD-WRL`（空间格）／无人（容积） |
 | 「饥饿/体力/理智」 | `RUN-CHR-PRESSURES`（状态，`62-structs` 第 2.9 节）+ `SM-HUNGER`/`SM-VIGOR`/`SM-SANITY`（派生档位迁移）+ `API-CHR-006`/`007`（读数与闸门）+ `EVT-CHR-001`（广播） | `MOD-CHR`（唯一 writer；**只有日代谢数值 owner 在 `MOD-FOOD`**） |
-| 「负重」 | 重量轨 = `API-CHR-*` 查询 + `SM-ENCUMBRANCE`；体积轨 = 接缝，不实装 | `MOD-CHR`（上限）/ `MOD-ITEM`（占用） |
-| 「耐久」 | 设施两层 `SM-FACILITY-STATE`；装备一层 `SM-EQUIP-DURA`；**两套不共用 HP 条** | `MOD-BLD` / `MOD-ITEM` |
+| 「负重」 | 上限侧 = `API-CHR-005 GetCarryCapacityKg()`（B3）；占用与档侧 = `API-ITEM-005 GetEncumbranceReadout()` + `SM-ENCUMBRANCE`（`40-STATE/42`，B5）；体积轨 = 接缝，不实装 | `MOD-CHR`（上限）／`MOD-ITEM`（占用与档）。**两侧不得各算一遍**（`GWT-ITEM-01`） |
+| 「耐久」 | 装备一层 = `SM-EQUIP-DURA`（`40-STATE/47`）+ `API-ITEM-011 ApplyWear`（**全工程唯一 writer**）；设施两层 = `SM-FACILITY-STATE`（`40-STATE/44`，B8）；**两套不共用 HP 条、不共用公式、不共用状态机** | `MOD-ITEM`（装备）／`MOD-BLD`（设施） |
+| 「腐坏 / 到期」 | `RUN-SPOILAGE`（明细面，ITEM 持）+ `API-ITEM-018 BindExpiry`（绑定）+ 折算成绝对截止时刻后投 `RUN-EXPIRY-QUEUE` 的 `EXP-SPOILAGE` 类别（队列归 `MOD-WRL`） | `MOD-ITEM` 持数据、`MOD-FOOD`／`MOD-ECO` 出结算规则、`MOD-BLD` 给减缓倍率值。**本层不设 `JOB-SPOILAGE-TICK`**（`ADR-S-0011` D-5） |
 | 「掉落」 | `API-DUN-LOOT`（输入形状）+ 概率表（需求层未出，`⛔OPEN-0139`） | `MOD-DUN` 出流程，`MOD-ITEM` 出物 |
 | 「价格」 | `API-ECON-PRICE` 单函数三口径（买/卖/黑市） | `MOD-ECON` |
 | 「一次攻击」 | `SEQ-ATTACK`（时序）内只调 `API-CHT-DIE` + `API-CHT-DAMAGE`，任何模块不得自算 | `MOD-CHT` |

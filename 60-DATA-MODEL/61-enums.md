@@ -1,17 +1,17 @@
-# 数据模型：枚举全集：时间相位/季/区域难度 + 伤害类型/体型/驱动/稀有度/设施档/施法类型
+# 数据模型：枚举全集：时间相位/季/区域难度 + 属性压力/伤害类型与随机域 + 槽位/物品大类/品质稀有度材质/耐久与负重档
 
 <!--HEAD id="TYP-*" kind="model" status="设计中" max_lines="300"
-  upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-SAVE INV-07 INT-DAMAGE-TYPE INT-BODY-SIZE INT-DRIVE INT-RARITY-LADDER INT-TIER INT-HALF-CASTER INT-HUNGER INT-ATTR-MOD INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-SANITY-POOL INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-STAND-STILL"
-  req_src="需/40-INTERFACE.md 需/30-DATA/30-SCHEMA.md"
-  provides="TYP-* RUN-*" consumes="MOD-SAV MOD-WRL MOD-CHR"
-  load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 60-DATA-MODEL/65-structs-combat.md"
-  blocks="OPEN-0221 OPEN-0222 OPEN-0226 OPEN-0227 OPEN-0228"
+  upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-SAVE INV-07 INT-DAMAGE-TYPE INT-BODY-SIZE INT-DRIVE INT-RARITY-LADDER INT-TIER INT-HALF-CASTER INT-HUNGER INT-ATTR-MOD INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-SANITY-POOL INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-STAND-STILL INT-WEIGHT-CAP INT-SLOT INT-STACK INT-INVENTORY INT-DURA-MODEL INT-QUALITY-TIER INT-SPOILAGE-MODEL INT-SC-TRAILEFFECT INT-PROJECTILE"
+  req_src="需/40-INTERFACE.md 需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/24-equip-item.md 第 1 节 第 2.6 节 第 3 节 第 5 节 第 7.1 节"
+  provides="TYP-* RUN-*" consumes="MOD-SAV MOD-WRL MOD-CHR MOD-ITEM"
+  load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 60-DATA-MODEL/65-structs-combat.md 60-DATA-MODEL/66-structs-container.md"
+  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0221 OPEN-0222 OPEN-0226 OPEN-0227 OPEN-0228 OPEN-0229 OPEN-0230"
 -->
 
 > 本目录是第三层（代码）与第四层（持久化）的**唯一交接面**。字段命名在此定，代码与存档都不得自造字段。
-> 状态：`[设计中]`（2026-11-10 · B2 填**时间空间子集**＝第 2.1 节；B3 填**属性与三大压力子集**＝第 2.2 节；其余子集仍 `[未开工]`，逐批补）。
+> 状态：`[设计中]`（2026-11-10 · B2 填**时间空间子集**＝第 2.1 节；B3 填**属性与三大压力子集**＝第 2.2 节；B4 填**战斗与随机子集**＝第 2.4 节；B5 填**物品与容器子集**＝第 2.5 节；其余子集仍 `[未开工]`，逐批补）。
 > **取值域纪律**：凡需求层给出取值域的枚举，本文件只写**成员名与 UE 类型**，不重列语义与数值（L1）——语义一律 `↑ INT-*`。
-> 本文件的 `blocks` 只卡 `TYP-CHUNK-KEY`（`OPEN-0221`，键形状可用、边长待需求层）与 `TYP-SEASON` 的推进（`OPEN-0222`）；不卡本文件其余成员，也不卡 B2 契约的准入。第 2.2 节的 `TYP-SANITY-POOL` 因 `INT-SANITY-POOL` 仍 `[待立项]` 而**只定成员名、值走表**；体力恢复的取整口径（`OPEN-0223`）不进本文件（它是表列取值，不是枚举成员）。
+> 本文件的 `blocks` 分布：`TYP-CHUNK-KEY`（`OPEN-0221`，键形状可用、边长待需求层）· `TYP-SEASON` 的推进（`OPEN-0222`）· `TYP-VOLUME-TRACK` 的第二个取值（`OPEN-0133`）· `TYP-DAMAGE-TYPE` 的第 14 成员（`OPEN-0228`）· 第 2.5 节的 `TYP-SLOT` 三义消歧词条（`OPEN-0010`）、投射物上限（`OPEN-0026`）、堆叠键组成（`OPEN-0066`）、CW/WP 结算侧（`OPEN-0229`）与工具次数轴（`OPEN-0230`）。`OPEN-0223` 的取整口径不进本文件（它是表列取值，不是枚举成员）；`OPEN-0226`/`0227` 卡的是 `DT_CombatCfg` 列组、不卡本文件成员。
 
 ## 1. 清单
 
@@ -29,8 +29,9 @@
 | `TYP-REST-KIND` | 枚举 | 本文件 第 2.2 节 | N（只进事件载荷） | ↑ `需/13-combat 第 2.3.8 节` | `[契约已定]` |
 | `TYP-RING-BLOCK-TIER` / `TYP-REGEN-RATE-TIER` / `TYP-VOLUME-TRACK` / `TYP-CFG-KIND` / `TYP-ROUNDING-MODE` | 枚举（辅助） | 本文件 第 2.3 节 | N | ↑ 三压力接口 + 本层 `[技术值]` | `[契约已定]`；后两条的第二个取值 ⛔`OPEN-0133`/`OPEN-0223` |
 | `TYP-DAMAGE-TYPE` / `TYP-RNG-DOMAIN` / `TYP-ADVANTAGE` / `TYP-ADVANTAGE-SOURCE` / `TYP-MITIGATION-KIND` / `TYP-MITIGATION-CHANNEL` / `TYP-DAMAGE-SOURCE-KIND` / `TYP-STACK-KIND` / `TYP-DAMAGE-RESULT-KIND` / `TYP-HP-CROSS-DIRECTION` | 枚举（战斗与随机面） | 本文件 第 2.4 节 | 见该节逐条 | ↑ `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-DAMAGE-TYPE` `INT-STAND-STILL` `FORM-STACK-01` | `[契约已定]`；`FLAT_REDUCE` 成员首版无来源（第 2.4 节纪律） |
-| `TYP-*` 其余（体型/驱动/稀有度/设施档/施法类型…） | 枚举 | 待填（B5/B8/B11/B12） | — | 各 `INT-*` | `[未开工]` |
-| 结构体全集 | `USTRUCT` | `62-structs.md` | 见该文件 | — | 时间空间子集 + 属性压力子集 `[契约已定]` |
+| `TYP-SLOT` / `TYP-ITEM-KIND` / `TYP-CONSUMABLE-KIND` / `TYP-QUALITY` / `TYP-RARITY` / `TYP-MATERIAL-TIER` / `TYP-DURA-BAND` / `TYP-ENCUMBRANCE-BAND` / `TYP-WEAR-CAUSE` / `TYP-MAINT-ACTION` | 枚举（物品与容器面） | 本文件 第 2.5 节 | 见该节逐条（**只有 `TYP-SLOT`、`TYP-QUALITY`、`TYP-ITEM-KIND` 随实例/穿戴面落盘**） | ↑ `INT-SLOT` `INT-STACK` `INT-INVENTORY` `INT-DURA-MODEL` `INT-QUALITY-TIER` `INT-RARITY-LADDER` `INT-WEIGHT-CAP` `INT-PROJECTILE` `INT-SC-TRAILEFFECT` + ↑ `需/24-equip-item 第 1 节`/`第 3 节`/`第 5 节`/`第 7.1 节` | `[契约已定]`；`TYP-QUALITY` 的堆叠合并 ⛔`OPEN-0066`、投射物上限 ⛔`OPEN-0026`、体积轨 ⛔`OPEN-0133`、工具次数轴 ⛔`OPEN-0230` |
+| `TYP-*` 其余（体型/驱动/设施档/施法类型/生物敌意…） | 枚举 | 待填（B8/B9/B11/B12） | — | 各 `INT-*` | `[未开工]` |
+| 结构体全集 | `USTRUCT` | `62-structs.md`（时间空间 + 属性压力）· `65-structs-combat.md`（战斗与随机）· `66-structs-container.md`（物品与容器） | 见各文件 | — | 前两者 `[契约已定]`；`66` `[设计中]`（B5） |
 
 ## 2. 字段模板（逐条复制）
 ```
@@ -209,6 +210,27 @@
 - 持久化：N（只进事件载荷）
 - 禁止：加 `DOWNED`/`DEAD` 之类成员——归零的后果需求层**已在世界层定义**（↑ `需/11-world 第 6.1 节`「HP 归零即直接死亡，无濒死机制」），那不是枚举、也不由本管线播报；本层只给**沿**，死亡结论由消费方按该节判定（`30-CONTRACT/33` 第 3 节纪律②）。若将来需求层增设"倒下／重伤"档，先回 `40-INTERFACE` 立项再动本枚举（L3/R6）
 
+### 2.5 物品与容器子集（B5 已定）
+
+> 共同纪律（`ADR-S-0011` D-1/D-2/D-4/D-7）：① 成员名只把需求层已定的中文口径切成可判定符号，**任何系数、档边界、次数、倍率都不出现在本节**（L1，一律 `↑` 或走 `DT_ItemCfg`）；② UE 类型一律 `UENUM(BlueprintType) : uint8`；③ **档位类枚举一律不持久化**（派生量，存了即第二事实源）；④ **行标签类枚举一律不持久化**（由 `RowId` 查得且从不逐件变化）。
+
+| 节点 | UE 名 | 成员 | 谁写 / 谁读 | 持久化 | 上游 / 禁止 / ⚠缺口 |
+|---|---|---|---|---|---|
+| `TYP-SLOT` | `EAnjiaoSlot` | **13**：`HEAD` `NECK` `CLOAK` `BODY` `HANDS` `FEET` `WAIST` `RING_L` `RING_R` `AMULET` `MAIN` `OFF` `RANGED` | 写：`MOD-ITEM`（穿脱）／读：`RUN-EQUIPPED` 的键、`API-ITEM-*`、`MOD-UI` | **Y**（作 `RUN-EQUIPPED` 的键） | ↑ `需/24-equip-item 第 1.1 节` 十三槽。**禁止**：① 第 14 槽——同节明列"明确不做的五槽"（内衣/营地服装、变身、弹药槽、项链护符合并、宝石镶嵌），增员即推翻该节；② 用 `FName` 或 `int32` 裸下标传槽位；③ 把"内衬/改造位"当槽位成员（↑ `第 5.1 节`：**非槽位**，每件躯干甲各 1 个 ⇒ 属实例上的**计数**、不是键）。⚠ `OPEN-0010` 三义消歧落点：**`StackSlot`（堆叠位）↔ `TYP-CELL-KEY`（占地格）↔ 容器容积（首版无字段，`OPEN-0133`）**，`91-GLOSSARY` 须同批改词条 |
+| `TYP-ITEM-KIND` | `EAnjiaoItemKind` | **10**：`ARMOR`（护甲）`ARMOR_PART`（防具配件）`TRINKET`（饰品）`WEAPON`（武器）`POTION`（药水）`ELIXIR`（灵药）`POISON`（毒药）`COATING`（涂层/油）`THROWABLE`（投掷物与弹药）`HAND_TOOL_DT`（取肉与剥皮工具 DT1–DT3） | 写：内容表行的 kind 列（B6 落表）／读：`MOD-ITEM`（耐久与堆叠分派）、`MOD-CHT`（武器侧）、`MOD-FOOD`（消耗品侧） | **Y**（随 `RUN-ITEM-INSTANCE`） | ↑ `需/24-equip-item 第 1.2 节`（"四类装备与五类消耗品"= 九大类，**外加**同节第十行 DT1–DT3）。**禁止**：① 为"材料/食材/杂物"增员——那些类别的定义体在 ↑ `需/23-ecology 第 1.6 节` 与 ↑ `需/22-food`，本枚举只覆盖装备与消耗品两域的十类，其余一律以 `FName` 行 ID 承载（同 `TYP-STACK-KIND` 的"池名不建枚举"手法）；② 把 `HAND_TOOL_DT` 与 `WEAPON` 合并（↑ 同节：DT1–DT3 **不计入武器本体 85 条**，域归属不同）。⚠ `OPEN-0230`：手持工具（镐/斧/锯）的**次数轴**无定义体 ⇒ 本枚举**不因此增员**，`HAND_TOOL_DT` 只承载百分比轴 |
+| `TYP-CONSUMABLE-KIND` | `EAnjiaoConsumableKind` | **4**（＝**生效方式**，不是物品大类的镜像）：`DRINK`（饮下——药水与灵药**同动作**）`APPLY_WEAPON`（涂武器）`APPLY_EQUIP`（涂装备）`THROW`（投掷） | 写：内容表行／读：`API-ITEM-*` 的使用入口、B10 的动作锁定（耗时走 `DT_ItemCfg` 的 `SWAP-*`/`USE-*` 行） | N（表内静态；实例只记 `RowId`，类别由行查得） | ↑ `需/24-equip-item 第 7.1 节` 五类消耗品的**使用动作**。与 `TYP-ITEM-KIND` **正交**：`POTION` 与 `ELIXIR` 同为 `DRINK`，差别只在持续时长档（走表）。**禁止**：① 把它当物品大类用（`TYP-ITEM-KIND` 才是）；② 把"增益位"塞进来——三个增益位（料理/药剂/灵药）是 `RUN-BUFF-SLOTS` 的键，归 B11（↑ `第 7.2 节`）；③ 加 `EAT`（进食归 `MOD-FOOD`，不经本模块的使用入口） |
+| `TYP-QUALITY` | `EAnjiaoQuality` | **4**：`NORMAL`（普通）`FINE`（优良）`REFINED`（精制）`UNIQUE`（独特） | 写：制作判定或掉落源档位（↑ `第 1.3 节`：**品质不靠刷**）／读：`MOD-ITEM`（堆叠键第二段、耐久上限系数）、`MOD-ECON`（B12 原价值系数） | **Y**（随 `RUN-ITEM-INSTANCE`；↑ `需/11-world 第 6.2.1 节`「品质与耐久必须逐件存」） | ↑ `需/24-equip-item 第 1.3 节`（四档的耐久上限系数/词条数/AC 与伤害修正/原价值系数全表在那一节，本层**不重列**）。**禁止**：① 加 `POOR`/`DAMAGED` 之类第五档——"破损"是**耐久档**，属 `TYP-DURA-BAND`，两者不同轴，混用即 R7 同形异义；② 用 `int32` 传品质。⚠ `OPEN-0066`：优良/精制/独特是否允许**同品质合并堆叠**需求层未裁 ⇒ 工作口径直接引 ↑ `需/11-world 第 6.2.1 节`（逐件存 ⇒ 有品质者不合并），裁决后只改 `DT_ItemCfg` 的 `STACK-KEY-*` FLAG 行，成员与键形状不动 |
+| `TYP-RARITY` | `EAnjiaoRarity` | **5**：`COMMON` `UNCOMMON` `RARE` `VERY_RARE` `UNIQUE` | 写：**无人写**——它是内容表行的固定标签（↑ `第 1.7 节`「稀有度是条目在设计表里的固定标签，**不随机**」）／读：`MOD-DUN`（B13 掉落权重）、`MOD-ECON`（B12 定价倍率） | **N**（**不落盘**：可由 `RowId` 查得且从不逐件变化 ⇒ 存了就是第二事实源） | ↑ `INT-RARITY-LADDER`（五档倍率与权重在那条接口与 `36a`/`36b`，本层不重抄）。**禁止**：① 把稀有度写进 `RUN-ITEM-INSTANCE`；② 让稀有度参与数值合成（↑ `第 1.7 节` 硬规则「稀有度不决定数值」⇒ 它只影响**投放与获取**）；③ 加第六档。⚠ **同名不同轴**：`UNIQUE` 在本枚举＝"唯一件（全存档限 1 件）"、在 `TYP-QUALITY` ＝"独特品质档" ⇒ 引用时必须带枚举名前缀（R7） |
+| `TYP-MATERIAL-TIER` | `EAnjiaoMaterialTier` | **5**：`M0`（生料）`M1`（加工）`M2`（精炼）`M3`（特种）`M4`（奇物） | 写：内容表行／读：`MOD-ITEM`（耐久上限系数、维修材料口径）、`MOD-BLD`（B8：M2 以上成品装备不可制作、M4 维修需同种奇物） | **N**（同 `TYP-RARITY`：行标签，由 `RowId` 查得） | ↑ `需/24-equip-item 第 1.4 节`（五档的 AC 加值/耐久系数/保暖/SC 全表在那一节）。**禁止**：① 用 `FString` 写材质名——材质**族名**的权威源是 ↑ `需/21-building 第 2.2 节`（十二族 + 7 奇物），本层只给**档**不给族名；② 把"材质族"与"材质档"混为一谈（族 = 内容表列，档 = 本枚举） |
+| `TYP-DURA-BAND` | `EAnjiaoDuraBand` | **5**：`GOOD`（良好）`WORN`（磨损）`DAMAGED`（破损）`FAILING`（濒毁）`BROKEN`（损毁） | 写：无（**纯派生**）／读：`SM-EQUIP-DURA`（`40-STATE/47`）的态集、`API-ITEM-011` 的损耗加倍判定、`MOD-UI` | **N**（派生 ⇒ 存了即第二事实源，`GWT-ITEM-03` grep 项） | ↑ `需/24-equip-item 第 3.3 节`（五档的百分比边界与各档后果在那一节；**边界数走 `DT_ItemCfg` 的 `DURA-BAND-*` 行**，本文件一个数都不写）。**禁止**：① 加 `UNKNOWN`（缺行是配置未就绪 ⇒ `SEQ-BOOT` 断言并报号，同 `TYP-PRESSURE-BAND` 纪律）；② 把 `BROKEN` 实现为"删除实例"——↑ 同节关键决定「**损毁不等于消失**」：仍占重量、仍可维修，只是停止注入贡献项（`ADR-S-0011` D-4）；③ 与设施侧共用本枚举（设施两层是 `SM-FACILITY-STATE`，归 B8，**两套不共用 HP**，`ADR-S-0011` D-3） |
+| `TYP-ENCUMBRANCE-BAND` | `EAnjiaoEncumbranceBand` | **3**：`NORMAL` `OVERLOADED`（超重）`IMMOBILE`（达绝对上限，不能移动） | 写：无（**纯派生**）／读：`SM-ENCUMBRANCE`（`40-STATE/42`）的态集、`MOD-ITEM` 的贡献项注入、`MOD-UI`（重量条与百分比） | **N**（派生；占用合计与档都不落盘） | ↑ `INT-WEIGHT-CAP`（上限式）+ ↑ `需/24-equip-item 第 1.5 节`（超重惩罚与"绝对上限"在那一节；**两个边界走 `DT_ItemCfg` 的 `ENC-BAND-*` 行**）。**禁止**：① 在本层复算上限式——上限的唯一出口是 `API-CHR-005`（B3），`GWT-ITEM-01` grep 项；② 为 `IMMOBILE` 新开移速闸门——它只是**移速比率池里千分比为 0 的一条贡献项**，经 `API-CHT-003` 合算（`ADR-S-0011` D-1）；③ 加中间档（先回需求层补阈值，L3）；④ 建任何体积轨字段（`TYP-VOLUME-TRACK` 恒 `NOT_IMPLEMENTED`，`OPEN-0133`） |
+| `TYP-WEAR-CAUSE` | `EAnjiaoWearCause` | **11 + 1**（前 11 个与 ↑ `第 3.2 节` 损耗事件表**逐行一一对应、顺序即行序**）：`HIT_DEALT` `CRIT_DEALT` `CHOP_HARD` `HIT_TAKEN` `CRIT_TAKEN` `TYPED_HIT` `BLOCK_SUCCESS` `FALL` `WATER_EXPOSURE` `COLD_EXPOSURE` `UNMAINTAINED`；另 `TOOL_USE`（工具动作，⛔`OPEN-0230`） | 写：**调用方只报原因**——`MOD-CHT`（战斗侧六项）、`MOD-WRL`（`FALL`）、`JOB-EXPIRY-TICK`（三条时间型）／读：`API-ITEM-011 ApplyWear`（**全工程唯一耐久 writer**） | N（只进调用参数与 `EVT-ITEM-*` 载荷） | ↑ `需/24-equip-item 第 3.2 节`（逐行损耗量在那一节，**走 `DT_ItemCfg` 的 `WEAR-*` 行**）。**纪律**：调用方**只报原因、不报数值**（`ADR-S-0011` D-3，`GWT-ITEM-02`）；`TYPED_HIT` 的"按伤害类型查材质抗性倍率"**复用 `TYP-DAMAGE-TYPE`**，不另建类型枚举（↑ `第 3.2.1 节`）。**禁止**：① 第二个耐久写入口（grep 耐久当前值赋值点 = 1）；② 在本枚举里携带倍率；③ 本模块自判环境——`WATER_EXPOSURE`/`COLD_EXPOSURE` 的**成立判定**属环境侧，⛔`OPEN-0229`（CW/WP 无结算 owner）⇒ 成员保留、判定不实现 |
+| `TYP-MAINT-ACTION` | `EAnjiaoMaintAction` | **4**：`OIL`（上油）`SHARPEN`（磨刃）`WAX`（打蜡）`FUMIGATE`（熏香） | 写：`MOD-ITEM` 的保养入口／读：`API-ITEM-*`、B8（设施与耗材侧执行） | N | ↑ `需/24-equip-item 第 3.4.2 节` 保养四动作（材料、耗时与适用材质在那一节）。**禁止**：① 把 `REPAIR`（维修）塞进来——维修不是保养，它有独立公式（↑ `第 3.4.1 节`）与 `RepairCount` 计数，走独立入口；② 让这四个动作改耐久**上限**（保养只影响损耗速率或给临时效果；上限衰减只由维修次数触发，`ADR-S-0011` D-4）；③ 在本层实现"磨料延长间隔"——⛔`OPEN-0230`（磨料 +50% 作用于哪一轴，需求层两行各说一套） |
+
+- **档位类一律派生不落盘**：`TYP-DURA-BAND` / `TYP-ENCUMBRANCE-BAND` 与 B3 的 `TYP-PRESSURE-BAND` 同理（`ADR-S-0009` D-2 → `ADR-S-0011` D-4/D-7）⇒ 改档边界只改表、**不产生存档迁移**（`INV-07`）。
+- **行标签类一律不落盘**：`TYP-RARITY` / `TYP-MATERIAL-TIER` 由 `RowId` 查得且从不逐件变化——这是 B5 把存档面收窄的关键一刀（`ADR-S-0011` D-7）。
+- **本节零 `INT-*` 新增**（L10）：全部取值域来自需求层既有小节或既有 `INT-*`，本层只切符号。**唯二真缺口已按 L4 回流**：`OPEN-0229`（CW/WP 无接口条目与结算 owner ⇒ 本节**不建** `TYP-CW-BAND`/`TYP-WETNESS`，只在 `DT_ItemCfg` 留空列组）与 `OPEN-0230`（工具次数轴 ⇒ `TOOL_USE` 成员保留但缺表行即断言报号）。
+
 ## 3. 与需求层 `30-DATA` 的列映射
 - 待填（B6：对照 `需/30-DATA/30-SCHEMA.md` 八类表逐列给 RowStruct 字段，落 `63-table-mapping.md`）。
 - 本批只声明一条与本目录相关的既有事实：**日历与空间参数表 `DT_GameCalendar` / 空间参数行是本层自有的配置载体**（不是需求层 `30-DATA` 的业务表），其列见 `62-structs` 的 `RUN-*` 与 `63` 的映射节；需求层业务表的列名一律以 `30-SCHEMA` 为准，本层不得改名（需求层 `ADR-0026` 的同一条纪律）。
@@ -218,4 +240,5 @@
 - 理由：`INV-07` 要求"新增或改名必须带版本号与迁移规则"——派生量越少落盘，将来改日长/改季长时的迁移面越小（`ADR-S-0008` D-5/D-7）。
 - 其余 `RUN-*` → 存档字段 + 版本号 + 迁移规则：待填（B7/B16）。
 - **B4 补记（战斗与随机面）**：持久化的枚举只有 `TYP-DAMAGE-TYPE`（作抗性项字段）、`TYP-MITIGATION-KIND`、`TYP-MITIGATION-CHANNEL`（随 `TYP-MITIGATION-ENTRY`）与 `TYP-RNG-DOMAIN`（作 `TMap` 键）；`TYP-ADVANTAGE` / `TYP-ADVANTAGE-SOURCE` / `TYP-DAMAGE-SOURCE-KIND` / `TYP-DAMAGE-RESULT-KIND` / `TYP-HP-CROSS-DIRECTION` 一律**不持久化**——它们是结算链内的瞬时解释量（`ADR-S-0010` D-7）。`TYP-STACK-KIND` 随各 owner 的贡献项落盘，本身不单独成字段。
+- **B5 补记（物品与容器面）**：持久化的枚举只有三个——`TYP-SLOT`（作 `RUN-EQUIPPED` 与预设行的键）、`TYP-ITEM-KIND` 与 `TYP-QUALITY`（随 `RUN-ITEM-INSTANCE`，↑ `需/11-world 第 6.2.1 节` 要求逐件存）；`TYP-DURA-BAND` / `TYP-ENCUMBRANCE-BAND`（派生档）、`TYP-RARITY` / `TYP-MATERIAL-TIER`（行标签）、`TYP-CONSUMABLE-KIND` / `TYP-WEAR-CAUSE` / `TYP-MAINT-ACTION`（表列与调用参数）**一律不持久化**。⇒ 改档边界、改系数表、改稀有度权重**都不产生存档迁移**（`INV-07`），迁移面只剩"实例字段增删"。**耐久当前值不是枚举**（它是实例上的整数，见 `66-structs-container`），本文件不承载。
 - **B3 补记（属性与压力面）**：持久化的枚举只有 `TYP-ABILITY`（作键）、`TYP-SANITY-POOL` 与 `TYP-CONTRIBUTION-MODE`（随池贡献项）；`TYP-PRESSURE-BAND` / `TYP-PRESSURE-ID` / `TYP-REST-KIND` **一律不持久化**——同一理由（`ADR-S-0009` D-2）：派生量与查询参数越少落盘，改阈值档位的迁移面越小（`INV-07`）。
