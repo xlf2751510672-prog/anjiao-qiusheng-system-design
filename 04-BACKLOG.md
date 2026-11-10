@@ -2,7 +2,7 @@
   upstream="INT-SAVE INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-WEIGHT-CAP"
   req_src="需/PROJECT-BRIEF.md 需/00-INDEX.md"
   provides="-" consumes="MOD-*"
-  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0179 OPEN-0220"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0179"
 -->
 
 # 04-BACKLOG · 系统设计施工队列
@@ -56,7 +56,7 @@
 | 黑市/浮动/餐馆溢价三接口 | `INT-BLACK-MARKET` `INT-DEMAND-DRIFT` `INT-RESTAURANT-PREMIUM` | B12 | 接缝 |
 | 制作域账目未收敛（171 vs 213） | `OPEN-0179` ★需用户拍板 | B6 B8 | 数据管线按"表为准"设计，不受账目影响 |
 | 保险定价与档次 | `OPEN-0203` | B13 | 接缝 |
-| **两季日照表与"固定昼夜"口径不相容**（B2 提出） | `OPEN-0220` ★需用户拍板 | B2 B9 | **未裁决**（L4）：契约按 ↑ `INT-GAME-DAY` 出，相位边界全在 `DT_GameCalendar` 行 `CAL-PHASE-*` → 择 B 只改表，签名与实装不动 |
+| ~~**两季日照表与"固定昼夜"口径不相容**（B2 提出）~~ | ~~`OPEN-0220`~~ ✅ **已决**（2026-11-10 需求层 `ADR-0027` · 用户择 **A+C**） | B2 B9 | **`⛔` 已解除**：契约按 ↑ `INT-GAME-DAY` 出的固定相位由"过渡实现"升为**正式口径**，相位边界仍全在 `DT_GameCalendar` 行 `CAL-PHASE-*`（改口径 = 改表）；生态那张日照表降为呈现口径，其"季节差"走 `ADR-S-0007` 的母材质参数通道＝选项 C。**签名与实装形状一字未动** |
 | **「区块」跨 5 份文档被引用却无尺寸、未立接口**（内容/契约 4 份 + `01-IMPACT`；`23-ecology` 占 65 处；B2 提出） | `OPEN-0221` | B2 B9 B13 | 只定键的**形状**（`FAnjiaoChunkKey`），边长走表 `CAL-SPACE-CHUNK`；表空 ⇒ 启动断言失败并报号，**不准入实装** |
 | **一季多少游戏日从未定义**（B2 提出） | `OPEN-0222` | B2 B9 | 接缝：`API-WRL-005`/`EVT-WRL-004`/`TYP-SEASON` 三处占位，季长走表 `CAL-SEASON-*`，枚举禁加 `UNKNOWN` |
 | ~~内容表无"资产绑定"列~~ ✅ **已闭** | 需求层 `OPEN-0218`（用户择 A → `ADR-0026` 新立 `TAB-ASSETS`） | B6 B17 | 权威源 = `TAB-ASSETS`；本层 `DT_AssetBinding` 由它生成，**一行 = 一个业务行 × 一个槽**，替换只改 `Final`/`Status`/`Tier` |
@@ -76,10 +76,11 @@
            回家在那台 Windows 的 Qoder 里按 10-ARCH/17 第 2 节逐条跑校验命令、
            把实测版本号回填到 ADR-S-0005 D-1 的「回填实测」列即可（本层无法远程读取）
 等待用户 = ① 需求层 OPEN-0179（制作域账目，已同意延后到样品跑完）
-           ② 需求层 OPEN-0220（昼夜口径冲突）→ **用户 2026-11-10 已选 A+C**，
-              **裁决尚未写进两库**：落库清单 = 05-HANDOFF 第二节任务一（需求库 ADR-0027 +
-              52-OPEN 转已决 + 23-ecology 呈现口径标注；系统库四处解除 ⛔）→ 做完本行改 ③
-           ③ B18 的版本实测回填（不是决策，是数据）
+           ② B18 的版本实测回填（不是决策，是数据）
+已结案   = 需求层 OPEN-0220（两季日照表 vs 固定昼夜口径）→ 用户 2026-11-10 择 **A+C**，
+           **本会话已写进两库**：需求库 `ADR-0027` + `52-OPEN` 转 ✅ + `23-ecology` 第 1.8 节
+           呈现口径标注（零数值改动，计数 182/✅143/⏳32）；本层四处 `⛔` 已解除
+           （`ADR-S-0008` blocks、`97-OPEN-S`、`02-REGISTRY`+`04-BACKLOG`、`API-WRL-004`/`006`）
 不需拍板 = OPEN-0221（区块边长）、OPEN-0222（季长）= 需求层自补型缺口，本层已按 ⛔ 接缝 + 启动断言处理；
            OPEN-0218 / OPEN-0219 已于 2026-11-10 闭环
 接手入口 = 05-HANDOFF（过程快照 / 下一步任务清单 / 下次开场话术）——新会话先读它再读本表
