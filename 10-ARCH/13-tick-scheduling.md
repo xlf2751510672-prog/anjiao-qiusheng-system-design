@@ -100,6 +100,8 @@
 | 生产链进度推进 | T2 | World 级 | `30-CONTRACT/36-magic-facility.md` | B8 |
 | 动作锁定窗口 | T1 | World 级 | `40-STATE/43-action-lock.md` | B10 |
 
+**登记的唯一例外（B7）**：`MOD-SAV` 的"每若干实时分钟自动存档"计时器（↑ `需/11-world 第 6.2.2 节`）**不是 `JOB-*`、不进本表的任务行**——它跑在**实时**时钟上，而 D-3 明令模拟层禁读实时秒。处置＝分层：该计时器只准待在 `AnjiaoSave`／`AnjiaoPresentation`，**只能产生存档请求**（`API-SAV-001`），不得读写任何 `RUN-*`、不得被任何 `SEQ-*`／`JOB-*` 依赖，因此不影响确定性（`GWT-TICK-04` 快进等价不破）。口径正文见 `10-ARCH/15` D-6，判据见其 `GWT-SAV-05`；`AnjiaoSim` 内的实时读点仍须 grep = 0（D-3 判定不变）。
+
 ## 4. 落点与影响面
 
 | 受影响节点 | 影响 | 需同步的下游 |
@@ -110,7 +112,7 @@
 | `20-MODULE/22`（`MOD-CHR`，B3） | `JOB-PRESSURE-TICK` 的档位与宿主登记在第 3.2 节；其"同帧至多一次、不跨日结算边界"沿用 D-1 与 `ADR-S-0004` T2 行的分摊口径 | B3 已同步 |
 | `60-DATA-MODEL/61`/`62` | `TYP-DAY-PHASE`/`TYP-SEASON`/`TYP-GAME-CLOCK`/`TYP-CELL-KEY`/`TYP-CHUNK-KEY` + `RUN-GAME-CLOCK`/`RUN-EXPIRY-ENTRY` | 本批填时间空间子集（其余子集 `[设计中]`） |
 | `10-ARCH/12` D-5 表 | "时间/昼夜 → `MOD-WRL`"由本批给出实现载体（`UAnjiaoClockSubsystem`） | 已对齐 |
-| `10-ARCH/15` + `MOD-SAV`（B7） | 存档面只存 `SimSeconds` + 绝对截止时刻；自动存档触发点由 `JOB-PHASE-TICK`/`JOB-DAILY-TICK` 投递 | B7 |
+| `10-ARCH/15` + `MOD-SAV`（B7） | 存档面只存 `SimSeconds` + 绝对截止时刻；自动存档触发点由 `JOB-PHASE-TICK`/`JOB-DAILY-TICK` 投递 | **B7 已写实**：投递折成 `API-SAV-001 RequestSave(Trigger, Key)`（`10-ARCH/15` D-5 触发表）；写盘只发生在**帧边界且链外**（`SEQ-SAVE-WRITE` W4），故本表四个 `JOB-*` **零新增**；实时档计时器按第 3.2 节末的例外登记 |
 | `02-CONTRACT-REGISTRY` 34/36 组 | 两个 `JOB-*` 改登记为 `JOB-EXPIRY-TICK` 的类别（留痕，不删号） | 本批已同步 |
 | 需求层 | **零改动**。缺口按 L4 回流为 `OPEN-0220`/`0221`/`0222`（需求库 `52-OPEN` Q 组，B2）；B3 同组续立 `OPEN-0223`（体力恢复取整口径） | 已回流 |
 

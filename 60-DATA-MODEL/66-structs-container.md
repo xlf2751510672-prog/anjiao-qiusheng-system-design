@@ -32,8 +32,8 @@
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `Instances` | `TArray<TYP-ITEM-ENTRY>` | 逐件一条；**损毁件不删**（↑ `需/24-equip-item 第 3.3 节`「损毁不等于消失」） | `MOD-ITEM`（增删经 `API-ITEM-001`~`003`，耐久经 `011`） | 全体经 `API-ITEM-*` 读数 | **Y** | ↑ `INT-INVENTORY` `INT-DURA-MODEL` |
-| `NextInstanceId` | `int64` | World 级单调发号器；**必须落盘**——不落则读档后新件撞号 | `MOD-ITEM`（发号时进位） | 同上 | **Y** | `ADR-S-0011` D-7 |
-| `SchemaVersion` | `int32` | 本结构字段版本 | `MOD-SAV`（写入盖章） | `MOD-SAV`（迁移判定） | **Y** | ↑ `INV-07` |
+| `NextInstanceId` | `int64` | World 级单调发号器；**必须落盘**——不落则读档后新件撞号。读档时**逐字恢复**，`MOD-SAV` **禁止**用"当前实例数 + 1"重算（重算会复用旧号 ⇒ 串腐坏、串耐久、串预设，`GWT-OWN-04` 破） | `MOD-ITEM`（发号时进位）／`MOD-SAV`（读档逐字回填，不重算） | 同上 | **Y** | `ADR-S-0011` D-7 · `10-ARCH/15` D-10 |
+| `SchemaVersion` | `int32` | **全局版本的冗余校验副本**（≠ header 即断言报号，不参与迁移分派） | `MOD-SAV`（写入盖章） | `MOD-SAV`（读档自检） | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 #### TYP-ITEM-ENTRY  `FAnjiaoItemEntry`（载荷成员）
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
@@ -57,7 +57,7 @@
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `Slots` | `TArray<TYP-INVENTORY-SLOT>` | 逐容器一条（随身背包、腰带挂载、世界箱柜、仓储） | `MOD-ITEM`（`API-ITEM-001`~`003`） | `MOD-UI`、`MOD-SAV`、`MOD-BLD`（仓储减缓） | **Y** | ↑ `INT-INVENTORY` · ↑ `需/21-building 第 4.4 节` |
-| `SchemaVersion` | `int32` | 字段版本 | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` |
+| `SchemaVersion` | `int32` | **全局版本的冗余校验副本**（≠ header 即断言报号，不参与迁移分派） | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 #### TYP-INVENTORY-SLOT  `FAnjiaoInventorySlot`（载荷成员）
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
@@ -74,7 +74,7 @@
 |---|---|---|---|---|---|---|
 | `SlotMap` | `TMap<TYP-SLOT, int64>` | 十三槽 → 实例号。**空槽 = 键缺席**（不填 `0` 或 `-1`，那会被读成"有一件无实例的装备"） | `MOD-ITEM`（`API-ITEM-007`/`008`） | `API-CHR-013`、`API-CHT-004`、`MOD-UI` | **Y** | ↑ `INT-SLOT` · ↑ `需/24-equip-item 第 1.1 节` |
 | `ActivePresetIndex` | `int32` | 当前提示用预设序（三套之一）；**只提示不自动换** | `MOD-ITEM`（`API-ITEM-019`） | `MOD-UI` | **Y** | ↑ `需/24-equip-item 第 5.3 节` |
-| `SchemaVersion` | `int32` | 字段版本 | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` |
+| `SchemaVersion` | `int32` | **全局版本的冗余校验副本**（≠ header 即断言报号，不参与迁移分派） | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 - **结构性校验结果不落盘**（同槽不叠穿、双手武器占两槽、双持需轻量、盾只进副手、远程独立、戒指双槽不可同件两副本）：它是"这张表能不能这么填"的判定，每次由 `API-ITEM-006` 现算（`ADR-S-0011` D-6）。
 - 穿戴前置不足的后果**不在本结构表达**：它是一组贡献项 + 标记位（`API-ITEM-013` 产出），数值走 `PREREQ-*` 行，判定与呈现归 B10／B14。
@@ -85,7 +85,7 @@
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `Bindings` | `TArray<TYP-SPOILAGE-BINDING>` | 逐实例至多一条有效绑定（同实例再投即取代） | `MOD-ITEM`（`API-ITEM-018`） | `JOB-EXPIRY-TICK` 回调分派 | **Y** | ↑ `INT-SPOILAGE-MODEL` |
-| `SchemaVersion` | `int32` | 字段版本 | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` |
+| `SchemaVersion` | `int32` | **全局版本的冗余校验副本**（≠ header 即断言报号，不参与迁移分派） | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 #### TYP-SPOILAGE-BINDING  `FAnjiaoSpoilageBinding`（载荷成员）
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
@@ -105,7 +105,7 @@
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `Presets` | `TArray<TYP-PRESET-ENTRY>` | 三套（↑ `需/24-equip-item 第 5.3 节`） | `MOD-ITEM`（`API-ITEM-019`） | `MOD-UI` | **Y** | ↑ 同节 |
-| `SchemaVersion` | `int32` | 字段版本 | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` |
+| `SchemaVersion` | `int32` | **全局版本的冗余校验副本**（≠ header 即断言报号，不参与迁移分派） | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 #### TYP-PRESET-ENTRY  `FAnjiaoPresetEntry`（载荷成员）
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
@@ -157,9 +157,9 @@
 | "背包物品清单与数量" | `RUN-INVENTORY.Slots` → `InstanceIds` + `RUN-ITEM-INSTANCE.Instances[].Quantity` | Y |
 | "装备：按行 ID + 实例属性、**品质与耐久逐件存**" | `TYP-ITEM-ENTRY` 的 `RowId`／`Quality`／`CurrentDura`／`RepairCount`（逐件，不合并） | Y |
 | "已穿戴槽位" | `RUN-EQUIPPED.SlotMap`（十三槽 → 实例号） | Y |
-| "食物腐坏进度" | `RUN-SPOILAGE.Bindings`（绝对截止模拟秒）+ `62` 第 2.6 节的 `RUN-EXPIRY-QUEUE` | Y（两处，B7 汇总进 `USaveGame` 槽） |
-| 装束预设（↑ `需/24-equip-item 第 5.3 节`，需求层存档格未细分） | `RUN-ITEM-PRESET`（玩家输入，非派生） | Y |
-| 迁移（↑ `INV-07`） | 五个 `RUN-*` 各带 `SchemaVersion`；改档边界／系数／上限**不产生迁移**，只有实例新增字段才迁移 | Y |
+| "食物腐坏进度" | `RUN-SPOILAGE.Bindings`（绝对截止模拟秒）+ `62` 第 2.6 节的 `RUN-EXPIRY-QUEUE` | Y（两处＝面 `SEC-SPOILAGE` 与 `SEC-EXPIRY`，**B7 已登记进 `10-ARCH/15` 第 2.1 节面清单**） |
+| 装束预设（↑ `需/24-equip-item 第 5.3 节`，需求层存档格未细分） | `RUN-ITEM-PRESET`（玩家输入，非派生） | Y（面 `SEC-PRESET`） |
+| 迁移（↑ `INV-07`） | **全局唯一版本键 = `RUN-SAVE-HEADER.schema_version`**；五个 `RUN-*` 各带的 `SchemaVersion` 只是它的**冗余校验副本**（不参与迁移分派，`ADR-S-0013` D-1）。改档边界／系数／上限**不产生迁移**；只有实例字段增删才迁移（`ADR-S-0013` D-3） | Y |
 
 ## 4. `DT_ItemCfg` RowStruct（形状本批定；数值由内容批次落表，`CW-*`／`WP-*`／`TOOL-WEAR-*`／`MITIG-*` 四组 ⛔ 零值 —— `ARC-DATAPIPELINE` D-2）
 

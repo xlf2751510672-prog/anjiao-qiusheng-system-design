@@ -33,7 +33,7 @@
 |---|---|---|---|---|---|---|
 | `BaseSeed` | `int64` | 会话创建时注入（新档）或读档恢复；**禁止**为空或用引擎默认种子 | `MOD-CHT`（创建期一次）／`MOD-SAV`（恢复） | `UAnjiaoDiceService`（派生各域种子，`ARC-RNG` 1.2） | **Y** | ↑ `INT-DIE-ROLL` 第②条 |
 | `DrawsUsed` | `TMap<TYP-RNG-DOMAIN, int64>` | 每域一个非负计数；键集 = `61-enums` 的域枚举成员 | `API-CHT-DIE`（按实际掷出颗数进位，`ARC-RNG` 1.3） | `UAnjiaoDiceService`、`MOD-SAV` | **Y** | ↑ `INT-DIE-ROLL` 第②条 · ↑ `INV-07` |
-| `SchemaVersion` | `int32` | 本结构字段版本 | `MOD-SAV` | `MOD-SAV`（迁移判定） | **Y** | ↑ `INV-07` |
+| `SchemaVersion` | `int32` | **全局版本的冗余校验副本**（不是本结构的独立版本号；写档时由 `MOD-SAV` 从 `RUN-SAVE-HEADER.schema_version` 盖章，读档只做"≠ header 即断言报号"的自检，**不参与迁移分派**） | `MOD-SAV` | `MOD-SAV`（读档自检） | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 - **不存**：各域派生种子（由 `BaseSeed` + 域序数现算）、历史点数、引擎 `FRandom` 内部状态（换引擎版本即不可重放）。
 - **迁移**：新增域 → 迁移时补 `DrawsUsed = 0`；**不**做"重放历史抽取"（`ADR-S-0006` 的"迁移只做字段级"纪律）。
@@ -124,7 +124,7 @@
 
 | 需求层存档字段（↑ `需/11-world 第 6.2.1 节`） | 本层如何满足 | 是否落盘 |
 |---|---|---|
-| "战斗相关状态"（需求层此格未细分） | `RUN-CHT-VITALS`（HP）+ `RUN-CHT-MITIGATIONS`（注入集合）+ `RUN-RNG-STREAMS`（随机流水） | Y（三件，B7 汇总进 `USaveGame` 槽） |
+| "战斗相关状态"（需求层此格未细分） | `RUN-CHT-VITALS`（HP）+ `RUN-CHT-MITIGATIONS`（注入集合）+ `RUN-RNG-STREAMS`（随机流水） | Y（三件＝面 `SEC-VITALS`/`SEC-MITIGATION`/`SEC-RNG`，**B7 已登记进 `10-ARCH/15` 第 2.1 节面清单**，writer 仍是本文件指定的三个模块，`MOD-SAV` 只搬运载荷） |
 | 与"存档时机"相关 | `EVT-CHT-002`（跨零沿）作为候选时机之一上报 `MOD-SAV`，**本层不决定**存档策略 | N（事件载荷） |
 | 迁移（↑ `INV-07`） | 三件各带版本位；新增域/新增抗性类别 = 字段级迁移，**不做历史重放** | Y |
 

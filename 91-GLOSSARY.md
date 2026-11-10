@@ -1,6 +1,6 @@
 <!--HEAD id="DOC-GLOSSARY" kind="rules" status="框架已定" max_lines="120"
-  upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE INT-WEIGHT-CAP INT-DURA-MODEL INT-SPOILAGE-MODEL INT-QUALITY-TIER"
-  req_src="需/02-GLOSSARY.md"
+  upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE INT-WEIGHT-CAP INT-DURA-MODEL INT-SPOILAGE-MODEL INT-QUALITY-TIER INT-SAVE INV-07"
+  req_src="需/02-GLOSSARY.md 需/10-CORE/11-world.md 第 6.2.4 节"
   provides="-" consumes="-"
   load_with="00-ENTRY" blocks="-"
 -->
@@ -55,6 +55,13 @@
 | **双轴（工具次数轴 / 武器百分比轴）** | 损耗的两套计量：工具类扣**整数次数**、武器类扣**千分比**（`ADR-S-0011` D-3） | 不是"耐久统一换算成一个数"。混用即丢余数（`OPEN-0230` 卡的就是 `TOOL_USE` 这一路走哪根轴） |
 | **贡献项 ≠ 闸门** | 超重、损毁这类"能不能做某事"的结论，本模块只出**比率/状态贡献项**，闸门在 `API-CHR-007`／`API-CHT-*`（`ADR-S-0011` D-4） | 不是"再加一个入口位"。`IMMOBILE` 表达为千分比 **0** 的一条比率贡献项，而不是第二个开关；两处各判一遍 = 第二事实源 |
 | **空列接缝（`DT_ItemCfg`）** | B5 四组列：`CW-*`／`WP-*`（⛔`OPEN-0229`）、`TOOL-WEAR-*`（⛔`OPEN-0230`）、`MITIG-*`（⛔`OPEN-0226`）、`PROJ-CAP-*`（⛔`OPEN-0026`） | 与 `CritRule` 同型：**列空即 `SEQ-BOOT` 断言并报号**，本层一行不填（L3） |
+| **存档面（`SEC-*`）** | 一组同 writer 的 `RUN-*` 在一个存档槽里的**落盘单元**（`10-ARCH/15` 第 2 节清单的行）；已交 12 面（B2~B5）+ 待交 7 面（B8~B13） | 不是模块、不是结构体、不是"存档文件夹"。新增一面必须同批交**三件套**（清单行 + `schema_version` 递增 + 该级迁移函数），缺一即 `SEQ-BOOT` 断言（`ADR-S-0013` D-3） |
+| **面清单（manifest）** | "存档里有哪些面、谁是 writer、哪批交、迁移函数谁写"的唯一权威表，也是**第四层（B16）的唯一输入面** | 不是目录、不是索引文件（那是 `RUN-SAVE-INDEX`，只管"有哪些槽"）。`60-DATA-MODEL` 与 B16 都指向它，**不各写一份** |
+| **一致点（consistency point）** | 上一次 `SEQ-SAVE-WRITE` W6 成功落盘时的全部状态；链内（`SEQ-DAILY-TICK` S1~S8）**禁止**调用任何存档写入口 | 不是"每帧"、不是"S8 内部"、不是"退出时"。崩溃后回到的一致点只能是它（`50-SEQ/53` 第 3 节） |
+| **幂等键（存档侧）** | `API-SAV-001 RequestSave(Trigger, Key)` 的 `Key`：一个 `SimSeconds` 值（实时档例外，用进程内单调序号且**不落盘**）；同键重复投递只保留一条 | 不是"今天存过了吗"的布尔位（读档后不可靠），也不是触发种类。拂晓的 `PHASE_CHANGE` 与 `DAILY_ANCHOR` 同刻 ⇒ **键相等 ⇒ 只写一次盘、槽只轮转一格**（`GWT-SAV-01`） |
+| **迁移链（migration chain）** | 从档内 `schema_version` 逐级升到当前版本的纯函数序列 `Migrate_vN_to_vN+1`；**只进不退、禁跳级、禁降级**，体内不掷骰／不结算／不发 `EVT-*` | 不是"版本转换器"、不是 JSON 中转（`ADR-S-0006` D-1 已定 JSON 单向）、不是一套按结构分派的并行迁移（那是被否决的备选 A）。同一旧档升级 N 次结果逐项相同 |
+| **版本冗余副本** | `62`/`65`/`66` 里 7 处逐结构 `SchemaVersion` 的**新语义**：写档时由 `MOD-SAV` 从 `RUN-SAVE-HEADER.schema_version` 盖章，读档只做"≠ header 即断言报号"的自检 | **不是**该结构的独立版本号、**不参与**迁移分派（`ADR-S-0013` D-1）。全局只有一个版本键 |
+| **终结档（`TERMINATED_READ_ONLY`）** | 硬核死亡后由 `API-SAV-009` 转成只读的纪念槽：可列、可读 header、**拒绝 `API-SAV-004` 载入** | 不是删除、不是另存新档、不是"难度选项"。`bTerminated` 与 `Difficulty` 都在 header（属**进度面**，因为死亡后果随难度不同 ⇒ 不能进跨存档共用的设置面） |
 
 ## 二、需求层词 → 本层技术对象的拆分对照
 
@@ -73,7 +80,8 @@
 | 「抗性 / 免疫 / 易伤 / 固定减伤」 | `RUN-CHT-MITIGATIONS` 注入集合（事实源）+ `API-CHT-004` 注入口 + 管线内的互斥与顺序（派生合成）；**档位是表列取值，不是枚举成员** | `MOD-CHT`（注入与结算唯一）；逐件数值 owner 在 `36a`/`31-spells-*`（B8/B11） |
 | 「叠加 / 同类不叠加」 | `API-CHT-003` 单点无状态求值 + `TYP-STACK-KIND` 二值 + 逐池明细；池名以 `FName` 承载，**本层不建池枚举** | `MOD-CHT` 实现、各 owner 模块投递（CHR／MGC／ITEM／FOOD／BLD） |
 | 「暴击 / 大失误」 | ⛔ **本层不合成**：`API-CHT-006` 停在 `[设计中]` + `DT_CombatCfg.CritRule` 空列 + 缺值断言（`OPEN-0224`） | 需求层 `13-combat 第 2.3.7 节` 补定义体后才谈实装 |
-| 「存档」 | `INT-SAVE`（需求层字段面）+ `RUN-*`（运行时面）+ 第四层 `DB-*`（表结构面） | `MOD-SAV` |
+| 「存档」（需求层一个词，本层拆四段） | ① `INT-SAVE` + `需/11-world 第 6.2.1~6.2.4 节`（**存什么**，需求层字段面）→ ② `RUN-*`（运行时面，各模块唯一 writer）→ ③ **存档面 `SEC-*` + `RUN-SAVE-HEADER`/`INDEX`/`SETTINGS`**（落盘单元与槽模型，`10-ARCH/15`）→ ④ 第四层 `DB-*`（表结构面，B16 派生） | `MOD-SAV`（**只搬运与迁移，零业务写入**）；各面 writer 仍是其权威模块（`ARC-OWNERSHIP` D-5） |
+| `save_version`（需求层词，↑ `需/11-world 第 6.2.4 节`） | **≡ 本层 `RUN-SAVE-HEADER.schema_version`**（同义异名，**不是两个版本号**）；需求层"缺字段默认补齐"≡ `ADR-S-0006` D-3、"类型变更写迁移函数"≡ `ADR-S-0013` D-3 第一行 | `MOD-SAV`。等价关系在此登记 ⇒ **不构成 L4 冲突、不新立 `OPEN-*`**（R7 消歧在本层内可完成） |
 | 「资产/外观」（需求层 `TAB-ASSETS`，`ADR-0026` 已立项） | `asset_id`（绑定键）+ `TYP-ASSET-BINDING`（绑定表行）+ `RUN-ASSET-LEDGER`（台账快照）+ `.uasset`（本体，走 LFS） | 绑定归数据，本体归 `Content/`；**任何模块都不得自己持有资产路径** |
 | 「数据库」（用户提问，答案：**首版没有**） | 静态值 = DataTable（只读）· 进度 = `USaveGame` 版本化槽 · 调试 = JSON 单向导出 | `MOD-SAV`（写入唯一）；SQLite 只在 `ADR-S-0006` D-4 触发条件成立后评估 |
 | 「时间/昼夜/季」（需求层 `INT-GAME-DAY` 三样都要） | **一个** `RUN-GAME-CLOCK.SimSeconds`（落盘）+ 日序/时刻/相位/季（纯派生，不落盘）+ `DT_GameCalendar` 边界行（`CAL-PHASE-*`/`CAL-ANCHOR-DAILY`/`CAL-SEASON-*` ⛔） | `MOD-WRL`（唯一 writer）；其余模块只读或订阅 `EVT-WRL-*` |

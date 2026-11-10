@@ -138,10 +138,11 @@
 | `TYP-ITEM-ROW` `TYP-RECIPE-ROW` `TYP-FACILITY-ROW` `TYP-CREATURE-ROW` `TYP-SPELL-ROW` `TYP-FOOD-ROW` `TYP-EQUIP-ROW` + 内联 `TYP-ITEM-AMOUNT` `TYP-DROP-ENTRY`（需求层七类业务表逐列 → RowStruct 字段） | `60-DATA-MODEL/63-table-mapping.md` 第 2.1~2.8 节（B6 `[契约已定]`；**只交列与类型**，`slots` 不建字段、`exposure_delta` 不派生、`hostility` 零成员） | `需/30-DATA/30-SCHEMA.md` `INV-08` `ADR-S-0012` `OPEN-0008` `OPEN-0133` |
 | `RUN-CONTENT-SNAPSHOT`（启动期一次成型的只读内容快照，不落盘） | `60-DATA-MODEL/63-table-mapping.md` 第 2.9 节 + `95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md`（B6 `[契约已定]`；唯一 writer = `ARC-DATAPIPELINE`） | `INV-08` `INT-SAVE` `ADR-S-0006` `ADR-S-0012` |
 | `JOB-CLOCK-ADVANCE` `JOB-PHASE-TICK` `JOB-DAILY-TICK` `JOB-EXPIRY-TICK` `JOB-PRESSURE-TICK` + 帧预算五档 | `10-ARCH/13-tick-scheduling.md`（B2 已 `[契约已定]`；`JOB-PRESSURE-TICK` 由 B3 登记于第 3.2 节；**B4/B5 各零新 `JOB-*`**——B5 只填 `JOB-EXPIRY-TICK` 的 `EXP-SPOILAGE` 类别，`JOB-SPOILAGE-TICK` 号保持改派留痕） | `INT-GAME-DAY` `ADR-S-0004` `ADR-S-0008` `ADR-S-0009` `ADR-S-0011` |
-| `SEQ-DAILY-TICK` 日结算步序 | `50-SEQ/53-daily-tick.md`（B2 已定；S4 `API-CHR-DAILY` 已由 B3 写实，其余步的 `API-*-DAILY` 归 B8/B9/B12/B13——**B5 不占步**，其周期项全数走到期队列） | `INT-DAAILY-BALANCE` `INV-04` |
-| `API-SAV-*` 存档管线 | `10-ARCH/15-save-pipeline.md` + `MOD-SAV` | `INT-SAVE` `INV-07` |
+| `SEQ-DAILY-TICK` 日结算步序 | `50-SEQ/53-daily-tick.md`（B2 已定；S4 `API-CHR-DAILY` 已由 B3 写实，**S8 `API-SAV-DAILY` 已由 B7 写实**，其余步的 `API-*-DAILY` 归 B8/B9/B12/B13——**B5 不占步**，其周期项全数走到期队列） | `INT-DAAILY-BALANCE` `INV-04` |
+| `API-SAV-001~010` + `API-SAV-DAILY` + `EVT-SAV-001/002` 存档管线 | `10-ARCH/15-save-pipeline.md` 第 3 节（**B7 已 `[契约已定]`＝定义体在此，不在 31~38 任一契约组**；号段 `API-SAV-001~099`／`EVT-SAV-001~099` 由 B7 自己声明（L10），`MOD-SAV` 卡只指回本行） | `INT-SAVE` `INV-07` `INV-08` `ADR-S-0006` `ADR-S-0013` |
+| `RUN-SAVE-HEADER` `RUN-SAVE-INDEX` `RUN-SETTINGS` + **存档面清单（manifest）** | `10-ARCH/15-save-pipeline.md` 第 2 节（B7 已定；**2.1 已交 12 面**＝B2~B5 交付的 `RUN-*` 汇总，**2.2 待交 7 面**＝`SEC-WORLD`/`FACILITY`/`ECON`/`CLS`/`MGC`/`UNIQUE`/`DUN`，本批**零字段**；清单是第四层 B16 的唯一输入面，新面三件套缺一即 `SEQ-BOOT` 断言） | `INT-SAVE` `INV-07` `ADR-S-0006` `ADR-S-0012` `ADR-S-0013` |
 | `ARC-RNG` 随机性架构（分域流 + 种子三级来源 + 拒绝采样） | `10-ARCH/16-determinism-rng.md`（B4 已 `[契约已定]`；唯一入口的**契约正文**仍在 `30-CONTRACT/33`） | `INT-DIE-ROLL` `INT-SAVE` `ADR-S-0010` |
-| `SEQ-BOOT` / `SEQ-CHAR-CREATE` | `50-SEQ/` | 五条基础链 |
+| `SEQ-BOOT` `SEQ-LOAD` `SEQ-SAVE-WRITE` / `SEQ-CHAR-CREATE` | `50-SEQ/51-boot-load.md`（**前三条 B7 已 `[契约已定]`**：启动期快照成型与三条断言＋面清单自检、读档三段十二步、写盘七步＝全工程唯一 `Flush` 点）｜`SEQ-CHAR-CREATE` 仍 `[未开工]`（归 B10，与 `MOD-CLS` 同批） | 五条基础链 · `INT-SAVE` `INV-07` `ADR-S-0012` `ADR-S-0013` |
 
 ## 三、注册表自检（每次改完跑）
 

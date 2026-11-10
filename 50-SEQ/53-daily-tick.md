@@ -4,11 +4,11 @@
   upstream="INT-GAME-DAY INT-HUNGER-RATE INT-SPOILAGE-MODEL INT-DURA-MODEL INT-FACTION-DIPLOMACY INT-DAAILY-BALANCE INT-SAVE INV-01 INV-02 INV-04 可运行必需"
   req_src="需/10-CORE/11-world.md 第 6.2 节 需/20-SYSTEM/21-building.md 第 3.6 节 需/20-SYSTEM/22-food.md 需/20-SYSTEM/23-ecology.md"
   provides="SEQ-DAILY-TICK" consumes="MOD-WRL MOD-FOOD MOD-CHR MOD-BLD MOD-ECO MOD-ECON MOD-MGC MOD-SAV"
-  load_with="00-ENTRY 02-CONTRACT-REGISTRY 60-DATA-MODEL/61-enums.md 10-ARCH/13-tick-scheduling.md 30-CONTRACT/31-time-space.md"
+  load_with="00-ENTRY 02-CONTRACT-REGISTRY 60-DATA-MODEL/61-enums.md 10-ARCH/13-tick-scheduling.md 10-ARCH/15-save-pipeline.md 30-CONTRACT/31-time-space.md"
   blocks="-"
 -->
 
-> 状态：`[契约已定]`（2026-11-10 · B2）。**本文件是日结算顺序的唯一权威**：`JOB-DAILY-TICK` 的执行体就是这张步序表（`ARC-TICK` D-7）。
+> 状态：`[契约已定]`（2026-11-10 · B2；2026-11-11 · **B7 只写实 S8 与 I-7**，步序、顺序理由与 S0~S7 零改动）。**本文件是日结算顺序的唯一权威**：`JOB-DAILY-TICK` 的执行体就是这张步序表（`ARC-TICK` D-7）。
 > 本文件**不含任何规则与数值**：每步"做什么"由该模块的权威契约决定，本处只锁定**谁在什么时候被调用**、以及**步骤之间不可调换的理由**。
 > 各步的入口 `API-*-DAILY` 是**本时序对各模块提出的要求**（必须存在、必须可重入、必须只写自己的 `RUN-*`）；其定义体归对应批次，见第 2 节末列。
 
@@ -31,7 +31,7 @@
 | **S5** | `API-ECO-DAILY`（区块再生 / 枯竭恢复 / 补刷计时） | `MOD-ECO` | 各区块种群恢复或维持枯竭；⛔ 分母待 `OPEN-0221` | ↑ `需/23-ecology 第 1.7 节` `INT-SC-TRAILEFFECT` | B9 |
 | **S6** | `API-BLD-DAILY-ASSESS`（F0–F3 规模判定 + 住所品质） | `MOD-BLD` | 两因子同时达标才升档；结果写 `SM-SETTLEMENT-RELATION` 的输入面 | ↑ `需/21-building 第 3.6.2 节` `第 6.3 节` `INT-FOOTPRINT` | B8 B12 |
 | **S7** | `API-ECON-DAILY`（账单到期判定 / 好感漂移 / 限购额度刷新） | `MOD-ECON` | 周期账单在 S3/S4 **之后**生成——实物要从当期库存里取，顺序反了会算出虚假赤字 | ↑ `INT-FACTION-DIPLOMACY` `INT-PRICE` | B12 |
-| **S8** | `API-SAV-DAILY`（结算面板汇总 + 存档请求） | `MOD-SAV` | 汇总数据只读；存档点落盘（↑ 需求层的存档时机） | ↑ `INT-SAVE` `INV-07` | B7 |
+| **S8** | `API-SAV-DAILY SettleDailySummary`（结算面板汇总 **只读** → 投递 `RequestSave(DAILY_ANCHOR, AnchorSimSeconds)`） | `MOD-SAV` | 汇总数据只读、零 `RUN-*` 写入；**写盘不在 S8 内部**，由链尾之后的 `SEQ-SAVE-WRITE` 执行（"汇总"与"落盘"两件事的失败可分开报）；⚠ 首版锚点 06:00 = 拂晓 ⇒ 与 `JOB-PHASE-TICK` 的 `PHASE_CHANGE` 同刻，幂等键相等 ⇒ **只写一次、槽只轮转一次** | ↑ `INT-SAVE` `INV-07` · `ADR-S-0008` D-4 | **本批已写实**（`10-ARCH/15` 第 3 节） |
 
 **顺序为何不可调换**（每条都是"反了会怎样"，不是偏好）：
 - **S2 先于 S3**：产出计算必须知道"昨天剩多少还能用"，否则腐坏掉的口粮仍被计入产出结余。
@@ -50,7 +50,7 @@
 | 链执行中崩溃（进程级） | **不回滚、不重放**：`SimSeconds` 已在 S1 之前越过锚点，但 S0 的幂等键**只在链尾成功后写入** → 下次读档从上一个存档点重跑整条链 | 存档点是唯一一致点 |
 | 链超帧预算（`ADR-S-0004` D-1 的 T3 份额） | 视为**设计违例**，回到 ADR 的处置顺序（`ADR-S-0004` D-5）；**禁止**改成异步/跨帧（那会打开"半条链被读档"的窗口，见 I-1） | — |
 
-**一致点定义**：本层的"一致点"= 上一次 S8 完成的存档。链内（S1~S7）**禁止调用任何存档写入口**——这是 I-7 的全部意义：存档读到的永远是整链之后的状态。
+**一致点定义**：本层的"一致点"= 上一次 S8 完成的存档。链内（S1~S7）**禁止调用任何存档写入口**——这是 I-7 的全部意义：存档读到的永远是整链之后的状态。**B7 补写实**：S8 只"汇总 + 投递请求"，真正的 `API-SAV-002 Flush()` 发生在**链尾之后的第一个帧边界**、由 `SEQ-SAVE-WRITE`（`50-SEQ/51` 第 2.3 节）执行——它仍是"整链之后"，一致点定义不变；全工程写盘点只有那一处（`10-ARCH/15` D-5 判定）。
 
 ## 4. 时序不变量（红线）
 
@@ -60,7 +60,7 @@
 - **I-4 · 一步一权威**：每步只写自己模块的 `RUN-*`（`ARC-OWNERSHIP` D-5）。`JOB-DAILY-TICK` 自身**零业务写入**。
 - **I-5 · 幂等**：同一 `AnchorSimSeconds` 至多结算一次；重放安全（S0）。禁止用"今天跑过了吗"的布尔位（读档后不可靠）。
 - **I-6 · 快进等价**：快进 N 日 = 本链顺序跑 N 次，且结果与逐帧自然推进逐项一致（`ARC-TICK` GWT-TICK-04）。**推论**：链内不得读实时时钟、不得依赖帧号。
-- **I-7 · 存档只在 S8**：S1~S7 内不得出现存档写入口（第 3 节一致点的前提）。
+- **I-7 · 存档只在 S8**：S1~S7 内不得出现存档写入口（第 3 节一致点的前提）。**B7 后的精确形态**：S8 内也不得出现 `API-SAV-002 Flush()`——它只汇总与投递请求；写盘统一由 `SEQ-SAVE-WRITE` 在链尾之后执行（`10-ARCH/15` D-5 的"写盘时机红线"）。⇒ 判据从"S1~S7 内 grep 写入口 = 0"收紧为"**全链 S0~S8 内 grep `Flush` = 0，全工程 = 1 处**"。
 - **I-8 · 顺序即契约**：调换任一步 = 改本文件 + 出 L8 三份回执 + 更新 `98-CHANGELOG-S`；不得由配置开关或代码顺序决定。
 - **I-9 · 一周期一处结算**：需求层的每游戏日项在本链，每游戏夜项在相位档，每 7 日／30 日项走 `API-WRL-007` 的绝对截止时刻（`EXP-BILL`）。**同一规则文本不得在两三处各算一遍**（这是需求层 R1 在运行时面的形态）。
 - **I-10 · 本链不含游戏规则**：链内出现需求层规则词（"保护费""理智下降多少""枯竭阈值"）作为常量或分支 → 违 L1，应下沉到该模块的权威契约。

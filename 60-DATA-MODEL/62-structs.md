@@ -23,7 +23,7 @@
 | `TYP-CELL-KEY` / `TYP-CHUNK-KEY` | `USTRUCT`（可哈希键） | 第 2.4 节 | **Y**（作主键） | `MOD-WRL` | 格 `[契约已定]` / 区块 ⛔`OPEN-0221` |
 | `TYP-DAY-ADVANCED` / `TYP-PHASE-CHANGED` / `TYP-SEASON-CHANGED` | `USTRUCT`（事件载荷） | 第 2.5 节 | N | `JOB-*` 发布 | `[契约已定]`（季 ⛔`OPEN-0222`） |
 | `RUN-EXPIRY-QUEUE` / `RUN-EXPIRY-ENTRY` | `USTRUCT` + 容器 | 第 2.6 节 | **Y** | `MOD-WRL`（队列本身），条目由各权威模块投递 | `[契约已定]` |
-| `RUN-WORLD-STATE`（时间面） | 见 B7/B16 | 第 3 节 | Y | `MOD-WRL` | `[未开工]` |
+| `RUN-WORLD-STATE`（时间面） | 见 B9（面 `SEC-WORLD`；**B7 只在 `10-ARCH/15` 第 2.2 节登记为待交面、零字段**） | 第 3 节 | Y | `MOD-WRL` | `[未开工]` |
 | `DT_GameCalendar` / 空间参数行 | DataTable RowStruct | 第 2.7 节 | N（随包静态） | 内容表管线 B6 | `[契约已定]`（形状） |
 | `RUN-CHR-ATTRIBUTES` | `USTRUCT`（存档载荷） | 第 2.8 节 | **Y** | `MOD-CHR` | `[契约已定]` |
 | `TYP-ABILITY-MODIFIER` | `USTRUCT`（载荷成员） | 第 2.8 节 | **Y** | 投递方经 `API-CHR-004` | `[契约已定]`（`Delta` 数值 ⛔ 归 B8/B11） |
@@ -40,7 +40,7 @@
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `SimSeconds` | `int64` | 模拟秒（不暂停时 1:1 实时秒，`[技术值]` 口径见 `ADR-S-0008` D-1）；单调不减；从新游戏 0 起 | `MOD-WRL`（唯一，经 `JOB-CLOCK-ADVANCE`） | 全体（经 `API-WRL-001`） | **Y** | ↑ `INT-GAME-DAY` `INT-SAVE` |
-| `SchemaVersion` | `int32` | 本结构的字段版本号 | `MOD-SAV`（写入时盖章） | `MOD-SAV`（读档迁移判定） | **Y** | ↑ `INV-07` |
+| `SchemaVersion` | `int32` | **全局版本的冗余校验副本**（不是本结构的独立版本号）：写档时由 `MOD-SAV` 从 `RUN-SAVE-HEADER.schema_version` 盖章 | `MOD-SAV`（写入时盖章） | `MOD-SAV`（读档自检：≠ header 即断言报号，**不参与迁移分派**） | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 - **不存**：日序、当日秒、相位、季、任何倒计时（`ARC-TICK` D-5、`ADR-S-0008` D-7）。
 - **迁移面**：将来若 `OPEN-0220` 裁 B 或改日长，`SimSeconds` 的含义不变（它只是"游戏内经过了多少秒"），**无需迁移**；只有 `DT_GameCalendar` 换行即可。这正是本设计的收益。
@@ -237,7 +237,7 @@
 | 当日时刻（昼/夜） | `SimSeconds` 派生（`API-WRL-003`/`004`） | N（派生） |
 | 两季相位 | `SimSeconds` + `CAL-SEASON-*` 派生 | N；⛔ 待 `OPEN-0222` |
 - **对账结论**：需求层要存的三项，本层用**一个 `int64`** 全部满足，且不产生第二事实源（`INV-07` 的迁移面因此最小）。
-- `RUN-WORLD-STATE` 的其余字段（已探索区块、各区块已采集、种群与补刷计时）**以 `TYP-CHUNK-KEY` 为主键** → 其形状本批已定，正文归 B7/B16。
+- `RUN-WORLD-STATE` 的其余字段（已探索区块、各区块已采集、种群与补刷计时）**以 `TYP-CHUNK-KEY` 为主键** → 其形状本批已定，正文归 **B9**（存档面 `SEC-WORLD`，已在 `10-ARCH/15` 第 2.2 节登记为待交面；**B7 零字段**），第四层落盘派生归 B16。
 
 ### 3b. 与需求层角色存档面的对账（B3）
 
@@ -258,7 +258,7 @@
 
 ## 4. 持久化标记（第四层输入）
 - 本批持久化字段共三处：`RUN-GAME-CLOCK`（两项）、`RUN-EXPIRY-QUEUE`（每条目五项）、两个空间键作为**其他表的键**。
-- 版本号与迁移规则：`SchemaVersion` 已进 `RUN-GAME-CLOCK`；全局迁移脚本口径待 B7（`10-ARCH/15`）与 B16（第四层派生）。
+- 版本号与迁移规则（**B7 已收口**）：全局唯一版本键 = `RUN-SAVE-HEADER.schema_version`（`ADR-S-0013` D-1），`RUN-GAME-CLOCK.SchemaVersion` 只是它的冗余校验副本；迁移口径（只进不退、逐级纯函数、四类变更是否递增、失败语义三档）在 `ADR-S-0013`，落盘步序在 `10-ARCH/15` D-2/D-9 与 `50-SEQ/51` 的 `SEQ-LOAD` L2~L5；存档面清单（哪些 `RUN-*` 进哪个槽面）在 `10-ARCH/15` 第 2 节，**本文件不再另列**。第四层（B16）的唯一输入面 = 那张清单 + 各 `RUN-*` 的持久化列。
 - 禁止：任何 `float` 时刻、任何倒计时字段、任何 `TObjectPtr` 进载荷（`ADR-S-0006` D-2、`ARC-OWNERSHIP` D-3/D-7）。
 - **B3 补记**：属性与压力面的持久化字段全部集中在 `RUN-CHR-ATTRIBUTES`（三项）与 `RUN-CHR-PRESSURES`（六项）；`TYP-SANITY-CONTRIBUTION` 的五个字段与 `TYP-ABILITY-MODIFIER` 的四个字段**只作为子结构**随两者落盘。第 2.10 节的八条查询值/事件载荷**一律不进存档**。
 - **B3 的迁移面**：将来 `OPEN-0223` 裁"保留小数累积"时，`RegenAccumulators` 的值域含义不变（仍是分子），**不需迁移**；裁"改速率公式形态"才需要（届时 `PRS-RATE-*` 行的 `Numer`/`Denum` 两列宽度须先定，见 `ADR-S-0009` 复判触发 1）。

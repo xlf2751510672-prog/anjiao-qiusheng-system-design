@@ -28,7 +28,7 @@
 | `MOD-DUN` | DUN | `AnjiaoSim` WorldSubsystem + 运行时关卡流送（`ARC-TOPOLOGY` D-4） | `需/20-SYSTEM/26-dungeon.md` | `INT-ZONE-DIFFICULTY` `INT-DIE-ROLL` `INT-SAVE` | `API-DUN-*` `SEQ-EXTRACT` | `[未开工]` |
 | `MOD-UI` | UI | `AnjiaoPresentation` · UMG（**原生，不用 CommonUI**） | 需求层**无系统稿** ↑`可运行必需` | 引用各模块 `EVT-*` 渲染 | `API-UI-*` | `[未开工]` 需 `ADR-S-0003` |
 | `MOD-INP` | INP | `AnjiaoPresentation` · Enhanced Input | `需/10-CORE/13-combat.md` `INT-ACTION-SPEED` | `INT-ACTION-SPEED` `INT-STAND-STILL` | `API-INP-*` | `[未开工]` 需 `ADR-S-0003` |
-| `MOD-SAV` | SAV | **`AnjiaoSave` 独立 Module** · GameInstanceSubsystem | `需/40-INTERFACE.md` `INT-SAVE` 节 + `11-world 第 6.2 节` | `INT-SAVE` `INV-07` | `API-SAV-*` `RUN-SAVE-*` | `[未开工]` ★第四层接口 |
+| `MOD-SAV` | SAV | **`AnjiaoSave` 独立 Module** · `UAnjiaoSaveSubsystem`（进程级 GameInstance 层，白名单第④件＝`ARC-OWNERSHIP` D-2 的"+`MOD-SAV`"）+ **自持实时计时器**（"每若干实时分钟"档，只产生存档请求、永不写 `RUN-*`，故**不是** `JOB-*`；登记例外见 `10-ARCH/13` 第 3.2 节） | `需/40-INTERFACE.md` `INT-SAVE` 节 + `11-world 第 6.2 节` | `INT-SAVE` `INV-07` `INV-08` | `API-SAV-001~010` `API-SAV-DAILY` `EVT-SAV-001/002` `RUN-SAVE-HEADER/INDEX` `RUN-SETTINGS` `TYP-SAVE-SLOT-KIND/SAVE-TRIGGER/MIGRATE-OUTCOME` | `[契约已定]`（B7）★第四层唯一输入面＝`10-ARCH/15` 第 2 节面清单；正文（`API-SAV-*` 定义体）在 `10-ARCH/15` 不在契约组；⚠ 七个待交面（B8~B13）本批零字段、`API-SAV-007` 的战斗读数待 B10 |
 
 > 装配根与注入点 = `AnjiaoGame`（只做装配，不写业务规则）；编辑器工具 = `AnjiaoEditor`。边界规则的机械判据见 `10-ARCH/11` 第 1 节 B-1~B-5。
 
@@ -67,4 +67,4 @@
 | 要交实装 | 模块卡第 `2/5/6/7/9` 节 + 契约组第 `2-N` 节 |
 | 要评估改动冲击 | `03-TRACEABILITY` 对应行（脚本生成，勿手读全表） |
 
-**状态**：`01-MODULE-MAP` v1 ｜ 更新 2026-11-10（B5：`MOD-ITEM` 转 `[契约已定]`；**`SM-EQUIP-DURA` 独立成文于 `40-STATE/47`、`40-STATE/44` 收为 `SM-FACILITY-STATE` 独占**（节点 ID 未变＝定义位置迁移，仍 `[未开工]` 等 B8）；连同 B2 的 `MOD-WRL`、B3 的 `MOD-CHR`、B4 的 `MOD-CHT`，其余 9 模块仍 `[未开工]`）｜ 阻塞项：无（`ADR-S-0002`/`ADR-S-0011` 已接受；`ADR-S-0003` 只卡 B14）｜ ✅ 已指派（2026-11-11 用户裁定）：`OPEN-0229`（CW／WP 的接口条目与失温结算 owner）= **B9 `MOD-ECO`**——↑ `需/24-equip-item 第 2.6 节` 明写 CW **首版全量实装**且为验收口径第一条，指派后首版验收有归属批次；同批裁定 `MOD-CLS` = **B10**、`MOD-FOOD` 主体 = **B8** + 料理增益位面 = **B11**（三行状态列已标注）
+**状态**：`01-MODULE-MAP` v1 ｜ 更新 2026-11-11（**B7：`MOD-SAV` 转 `[契约已定]`**，`API-SAV-*` 定义体在 `10-ARCH/15` 而非契约组，版本与迁移口径新增 `ADR-S-0013`；B6 只动数据管线、不改模块状态；此前 B5 令 `MOD-ITEM` 转正、`SM-EQUIP-DURA` 独立成文于 `40-STATE/47`、`40-STATE/44` 收为 `SM-FACILITY-STATE` 独占（节点 ID 未变＝定义位置迁移，仍 `[未开工]` 等 B8）；连同 B2 `MOD-WRL`、B3 `MOD-CHR`、B4 `MOD-CHT`，**其余 8 模块仍 `[未开工]`**）｜ 阻塞项：无（`ADR-S-0002`/`ADR-S-0011`/`ADR-S-0013` 已接受；`ADR-S-0003` 只卡 B14）｜ ✅ 已指派（2026-11-11 用户裁定）：`OPEN-0229`（CW／WP 的接口条目与失温结算 owner）= **B9 `MOD-ECO`**——↑ `需/24-equip-item 第 2.6 节` 明写 CW **首版全量实装**且为验收口径第一条，指派后首版验收有归属批次；同批裁定 `MOD-CLS` = **B10**、`MOD-FOOD` 主体 = **B8** + 料理增益位面 = **B11**（三行状态列已标注）

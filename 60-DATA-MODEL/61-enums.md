@@ -4,12 +4,12 @@
   upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-SAVE INV-07 INV-08 INT-DAMAGE-TYPE INT-BODY-SIZE INT-DRIVE INT-RARITY-LADDER INT-TIER INT-HALF-CASTER INT-HUNGER INT-ATTR-MOD INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-SANITY-POOL INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-STAND-STILL INT-WEIGHT-CAP INT-SLOT INT-STACK INT-INVENTORY INT-DURA-MODEL INT-QUALITY-TIER INT-SPOILAGE-MODEL INT-SC-TRAILEFFECT INT-PROJECTILE INT-CRAFT-MULT INT-SPELL-DC INT-HOSTILITY TAB-ITEMS TAB-FACILITIES TAB-CREATURES TAB-SPELLS TAB-FOOD"
   req_src="需/40-INTERFACE.md 需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/24-equip-item.md 第 1 节 第 2.6 节 第 3 节 第 5 节 第 7.1 节 需/20-SYSTEM/21-building.md 第 91.1.1 节 第 1.2 节 需/20-SYSTEM/22-food.md 第 1.2 节"
   provides="TYP-* RUN-*" consumes="MOD-SAV MOD-WRL MOD-CHR MOD-ITEM MOD-BLD MOD-FOOD MOD-ECO"
-  load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 60-DATA-MODEL/63-table-mapping.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md 60-DATA-MODEL/65-structs-combat.md 60-DATA-MODEL/66-structs-container.md"
+  load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 60-DATA-MODEL/63-table-mapping.md 10-ARCH/15-save-pipeline.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md 95-DECISION/51-ADR/ADR-S-0013-save-versioning.md 60-DATA-MODEL/65-structs-combat.md 60-DATA-MODEL/66-structs-container.md"
   blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0221 OPEN-0222 OPEN-0226 OPEN-0227 OPEN-0228 OPEN-0229 OPEN-0230"
 -->
 
 > 本目录是第三层（代码）与第四层（持久化）的**唯一交接面**。字段命名在此定，代码与存档都不得自造字段。
-> 状态：`[设计中]`（2026-11-10 · B2 填**时间空间子集**＝第 2.1 节；B3 填**属性与三大压力子集**＝第 2.2 节；B4 填**战斗与随机子集**＝第 2.4 节；B5 填**物品与容器子集**＝第 2.5 节；**B6（2026-11-11）填内容表派生子集＝第 2.6 节**（域归属不变：本层只切成员名，值与语义仍在需求层原节，实装归各内容批次）；其余子集仍 `[未开工]`，逐批补）。
+> 状态：`[设计中]`（2026-11-10 · B2 填**时间空间子集**＝第 2.1 节；B3 填**属性与三大压力子集**＝第 2.2 节；B4 填**战斗与随机子集**＝第 2.4 节；B5 填**物品与容器子集**＝第 2.5 节；**B6（2026-11-11）填内容表派生子集＝第 2.6 节**（域归属不变：本层只切成员名，值与语义仍在需求层原节，实装归各内容批次）；**B7（2026-11-11）填存档管线子集＝第 2.7 节**（三条枚举的**定义体在 `10-ARCH/15`**，本层只切 UE 符号与持久化标记）；其余子集仍 `[未开工]`，逐批补）。
 > **取值域纪律**：凡需求层给出取值域的枚举，本文件只写**成员名与 UE 类型**，不重列语义与数值（L1）——语义一律 `↑ INT-*`。
 > 本文件的 `blocks` 分布：`TYP-CHUNK-KEY`（`OPEN-0221`，键形状可用、边长待需求层）· `TYP-SEASON` 的推进（`OPEN-0222`）· `TYP-VOLUME-TRACK` 的第二个取值（`OPEN-0133`）· `TYP-DAMAGE-TYPE` 的第 14 成员（`OPEN-0228`）· 第 2.5 节的 `TYP-SLOT` 三义消歧词条（`OPEN-0010`）、投射物上限（`OPEN-0026`）、堆叠键组成（`OPEN-0066`）、CW/WP 结算侧（`OPEN-0229`）与工具次数轴（`OPEN-0230`）。`OPEN-0223` 的取整口径不进本文件（它是表列取值，不是枚举成员）；`OPEN-0226`/`0227` 卡的是 `DT_CombatCfg` 列组、不卡本文件成员。
 
@@ -31,7 +31,8 @@
 | `TYP-DAMAGE-TYPE` / `TYP-RNG-DOMAIN` / `TYP-ADVANTAGE` / `TYP-ADVANTAGE-SOURCE` / `TYP-MITIGATION-KIND` / `TYP-MITIGATION-CHANNEL` / `TYP-DAMAGE-SOURCE-KIND` / `TYP-STACK-KIND` / `TYP-DAMAGE-RESULT-KIND` / `TYP-HP-CROSS-DIRECTION` | 枚举（战斗与随机面） | 本文件 第 2.4 节 | 见该节逐条 | ↑ `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-DAMAGE-TYPE` `INT-STAND-STILL` `FORM-STACK-01` | `[契约已定]`；`FLAT_REDUCE` 成员首版无来源（第 2.4 节纪律） |
 | `TYP-SLOT` / `TYP-ITEM-KIND` / `TYP-CONSUMABLE-KIND` / `TYP-QUALITY` / `TYP-RARITY` / `TYP-MATERIAL-TIER` / `TYP-DURA-BAND` / `TYP-ENCUMBRANCE-BAND` / `TYP-WEAR-CAUSE` / `TYP-MAINT-ACTION` | 枚举（物品与容器面） | 本文件 第 2.5 节 | 见该节逐条（**只有 `TYP-SLOT`、`TYP-QUALITY`、`TYP-ITEM-KIND` 随实例/穿戴面落盘**） | ↑ `INT-SLOT` `INT-STACK` `INT-INVENTORY` `INT-DURA-MODEL` `INT-QUALITY-TIER` `INT-RARITY-LADDER` `INT-WEIGHT-CAP` `INT-PROJECTILE` `INT-SC-TRAILEFFECT` + ↑ `需/24-equip-item 第 1 节`/`第 3 节`/`第 5 节`/`第 7.1 节` | `[契约已定]`；`TYP-QUALITY` 的堆叠合并 ⛔`OPEN-0066`、投射物上限 ⛔`OPEN-0026`、体积轨 ⛔`OPEN-0133`、工具次数轴 ⛔`OPEN-0230` |
 | `TYP-ITEM-CATEGORY` / `TYP-FACILITY-CATEGORY` / `TYP-FACILITY-TIER` / `TYP-CRAFT-TIER` / `TYP-DRIVE` / `TYP-BODY-SIZE` / `TYP-DURA-LAYER` / `TYP-SPELL-RESOLUTION` / `TYP-IP-STATUS` / `TYP-HOSTILITY` | 枚举（**内容表派生面**，B6） | 本文件 第 2.6 节 | 全 **N**（行标签或调用参数，由 `RowId` 查得） | ↑ `TAB-ITEMS` `TAB-FACILITIES` `TAB-FOOD` `TAB-SPELLS` `TAB-CREATURES` `INT-TIER` `INT-DRIVE` `INT-CRAFT-MULT` `INT-BODY-SIZE` `INT-DURA-MODEL` `INT-SPELL-DC` `INT-HOSTILITY` ↑ `OPEN-0017` | `[契约已定]`（九条成员）；`TYP-HOSTILITY` **零成员**（`INT-HOSTILITY` 需求层 `[待立项]`） |
-| `TYP-*` 其余（施法类型/掉落权重档/经济档位/生物敌意取值域…） | 枚举 | 待填（B9/B11/B12/B13） | — | 各 `INT-*` | `[未开工]`（B6 只切**内容表逐列映射需要**的九条，域归属不变） |
+| `TYP-SAVE-SLOT-KIND` / `TYP-SAVE-TRIGGER` / `TYP-MIGRATE-OUTCOME` | 枚举（**存档管线面**，B7） | 本文件 第 2.7 节（**定义体在 `10-ARCH/15`**，本节只切符号） | `TYP-SAVE-SLOT-KIND` = **Y**；另两条 **N**（请求参数与返回值） | ↑ `INT-SAVE` `INV-07` ↑ `需/11-world 第 6.2.2 节`/`第 6.2.3 节` · `ADR-S-0006` `ADR-S-0013` | `[契约已定]`（三条共 17 成员）；⚠ `OPEN-0227` 的读档侧处置已定为"只断言不截断"⇒ 不建截断类成员 |
+| `TYP-*` 其余（施法类型/掉落权重档/经济档位/生物敌意取值域…） | 枚举 | 待填（B9/B11/B12/B13） | — | 各 `INT-*` | `[未开工]`（B6 只切**内容表逐列映射需要**的九条，B7 只切**存档管线需要**的三条，域归属不变） |
 | 结构体全集 | `USTRUCT` | `62-structs.md`（时间空间 + 属性压力）· `65-structs-combat.md`（战斗与随机）· `66-structs-container.md`（物品与容器） | 见各文件 | — | 前两者 `[契约已定]`；`66` `[设计中]`（B5） |
 
 ## 2. 字段模板（逐条复制）
@@ -64,7 +65,7 @@
 - UE 类型：`UENUM(BlueprintType) : uint8`
 - 成员：`ZONE_LV1_4`、`ZONE_LV5_8`、`ZONE_LV9_12`、`UNDEFINED`（三档的名称与加值一律 ↑ `INT-ZONE-DIFFICULTY`，本层**只给成员名**不重列其加值；`UNDEFINED` 用于"位置不在任何分区"，**不得**当作最低档使用——见 `API-WRL-009` 失败语义）
 - 谁写：无（查表派生）；谁读：`MOD-ECO`/`MOD-DUN`/`MOD-CLS`
-- 持久化：N（区域划分本身属 `RUN-WORLD-STATE` 的世界面，B7/B16）
+- 持久化：N（区域划分本身属 `RUN-WORLD-STATE` 的世界面，归 B9 的 `SEC-WORLD`／B16；**B7 零字段**）
 - 纪律：需求层已定"敌人不随玩家等级缩放" ⇒ 本枚举**只能**由位置查得，禁止任何"按玩家等级动态升降档"的实现入口
 
 #### TYP-EXPIRY-CATEGORY  `EAnjiaoExpiryCategory`  [契约已定]
@@ -252,6 +253,19 @@
 - **本节零新增 `INT-*`**（L10），且**不新立 `OPEN-*`**：`hostility` 的取值域缺口需求层已记在 `INT-HOSTILITY` `[待立项]` 行内，本层只留接缝。
 - **为什么这九条由 B6 切而不是等内容批次**：`63` 的逐列映射要给每个字段一个 UE 类型，类型名不能悬空；本层切的只是**成员名**，语义与数值仍在需求层原节（L1），域归属与后续批次不变（`MOD-FOOD`/`MOD-BLD`/`MOD-ECO` 仍各自负责把值实装）。
 
+### 2.7 存档管线子集（B7 已定）
+
+> 纪律同前：成员名只准来自需求层某一小节或既有 `INT-*`／`ADR-S-*` 的取值域，**不重列语义与数值**（L1）。三条枚举的**定义体在 `10-ARCH/15-save-pipeline.md`**（D-4/D-5 与第 3 节签名），本节只切 UE 符号与持久化标记——这是本文件第一次出现"成员表在架构文件、符号在本文件"的分法，理由：存档面的成员集与 `API-SAV-*` 签名同生同灭，拆开会造两处真相。
+
+| 节点 | UE 名 | 成员（只列名，语义 ↑ 定义体） | 谁写 / 谁读 | 上游 | 判定与禁止 |
+|---|---|---|---|---|---|
+| `TYP-SAVE-SLOT-KIND` | `EAnjiaoSaveSlotKind` | **5**：`AUTO_1` `AUTO_2` `AUTO_3` `MANUAL` `TERMINATED_READ_ONLY` | 写：`MOD-SAV`（唯一）／读：`MOD-UI`（槽列表）、`API-SAV-004/005/009` | ↑ `需/11-world 第 6.2.2 节`（滚动三自动档 + 手动无限）`第 6.2.3 节`（硬核终结只读纪念）· `ADR-S-0006` D-1 | **持久化 Y**（在 `RUN-SAVE-HEADER.SlotKind` 与 `RUN-SAVE-INDEX` 两处，**以 header 为准**，索引是冗余）；加第六种槽须先回需求层（L3）；**禁止**把"轮转指针"做成成员（它是索引里的整数，不是槽种类）；不得用 `FString` 承载槽名以外的槽身份 |
+| `TYP-SAVE-TRIGGER` | `EAnjiaoSaveTrigger` | **8**：`PHASE_CHANGE` `DAILY_ANCHOR` `DUNGEON_ENTER` `DUNGEON_LEAVE` `LONG_REST` `REALTIME_INTERVAL` `MANUAL` `ON_EXIT` | 写：投递方（`JOB-PHASE-TICK`／`API-SAV-DAILY`／B13 地牢进出／`MOD-SAV` 实时计时器／`MOD-UI`／进程退出）／读：`MOD-SAV`（去重与闸门分派） | ↑ `需/11-world 第 6.2.2 节` 四个自动点 + 手动 + 退出 · `INT-SAVE` 硬规则① · `ADR-S-0008` D-4 | **持久化 N**（它是一次请求的参数，请求队列不入档；重启即清空）；`PHASE_CHANGE` 与 `DAILY_ANCHOR` 首版**同刻**（锚点 06:00 = 拂晓）⇒ 靠幂等键相等去重，**不得**合并成一个成员（合并就把"为什么只写一次"的理由抹掉了，`GWT-SAV-01` 失去意义）；`REALTIME_INTERVAL` 是**唯一**跑在实时时钟上的成员，其计时器不是 `JOB-*`（`10-ARCH/13` 第 3.2 节末例外登记） |
+| `TYP-MIGRATE-OUTCOME` | `EAnjiaoMigrateOutcome` | **4**：`OK` `FAILED` `VERSION_TOO_NEW` `CORRUPT` | 写：`MOD-SAV`（`API-SAV-002/004/008` 的返回值）／读：调用方与 `MOD-UI`（`EVT-SAV-002` 载荷） | ↑ `ADR-S-0013` D-5 失败语义三档 · `ADR-S-0006` D-5 | **持久化 N**（它是迁移调用的出参，不是状态；写进档就成了"上次读档结果"这个第二真相）；**禁止**加 `PARTIAL` 成员——"跳过该面继续读"是被明令否决的方案（`ADR-S-0013` 备选 D／D-5 第三行）；不得在本层给它配任何数值阈值 |
+
+- **本节零 `INT-*` 新增**（L10），且**不新立 `OPEN-*`**：`API-SAV-007` 需要的"是否战斗中"读数缺口不属取值域问题（需求层 `INT-SAVE` 硬规则① 已 `[已定]`），归 B10 交付，登记在 `04-BACKLOG` B10 行。
+- ⚠ 与本节相邻的接缝：`OPEN-0227`（上限下调使当前值越界，五量同型无需求层条文）在**读档侧**的处置已由 `ADR-S-0013` D-5 定为"只断言报号、不自动截断"⇒ 本层**不建** `TYP-CLAMP-MODE` 之类成员（建了就是给一个未裁的处置留路径）。
+
 ## 3. 与需求层 `30-DATA` 的列映射（B6 定口径）
 
 - **本文件不承载列映射**：需求层八类表 = 七类业务表 + `TAB-ASSETS`；七类业务表逐列 → RowStruct 字段的唯一落点是 `63-table-mapping.md`（B6 已定），`TAB-ASSETS` 的逐列映射唯一落点是 `64-asset-binding.md`（权威在需求层 `ADR-0026`，本层不建第二张绑定表）。
@@ -261,8 +275,9 @@
 ## 4. 持久化标记（第四层输入）
 - 本批结论：**时间面只持久化一个 `int64`**（`RUN-GAME-CLOCK.SimSeconds`，见 `62-structs`）+ 到期队列项的绝对截止时刻；`TYP-DAY-PHASE`/`TYP-SEASON`/`TYP-REGION-DIFFICULTY` 一律**不持久化**。
 - 理由：`INV-07` 要求"新增或改名必须带版本号与迁移规则"——派生量越少落盘，将来改日长/改季长时的迁移面越小（`ADR-S-0008` D-5/D-7）。
-- 其余 `RUN-*` → 存档字段 + 版本号 + 迁移规则：待填（B7/B16）。
+- **B7 已收口"版本号"这一半**：全局唯一版本键 = `RUN-SAVE-HEADER.schema_version`（`ADR-S-0013` D-1），`62`/`65`/`66` 里 7 处逐结构 `SchemaVersion` **字段保留、语义改为"全局版本的冗余校验副本"**（只用于读档自检，不参与迁移分派）。余下的"`RUN-*` → 存档字段清单"已由 `10-ARCH/15-save-pipeline.md` 第 2 节的**面清单（manifest）**承载 ⇒ 本文件不再另列一份；第四层（B16）的唯一输入面 = 那张清单 + 各 `RUN-*` 的持久化列。
 - **B4 补记（战斗与随机面）**：持久化的枚举只有 `TYP-DAMAGE-TYPE`（作抗性项字段）、`TYP-MITIGATION-KIND`、`TYP-MITIGATION-CHANNEL`（随 `TYP-MITIGATION-ENTRY`）与 `TYP-RNG-DOMAIN`（作 `TMap` 键）；`TYP-ADVANTAGE` / `TYP-ADVANTAGE-SOURCE` / `TYP-DAMAGE-SOURCE-KIND` / `TYP-DAMAGE-RESULT-KIND` / `TYP-HP-CROSS-DIRECTION` 一律**不持久化**——它们是结算链内的瞬时解释量（`ADR-S-0010` D-7）。`TYP-STACK-KIND` 随各 owner 的贡献项落盘，本身不单独成字段。
 - **B5 补记（物品与容器面）**：持久化的枚举只有三个——`TYP-SLOT`（作 `RUN-EQUIPPED` 与预设行的键）、`TYP-ITEM-KIND` 与 `TYP-QUALITY`（随 `RUN-ITEM-INSTANCE`，↑ `需/11-world 第 6.2.1 节` 要求逐件存）；`TYP-DURA-BAND` / `TYP-ENCUMBRANCE-BAND`（派生档）、`TYP-RARITY` / `TYP-MATERIAL-TIER`（行标签）、`TYP-CONSUMABLE-KIND` / `TYP-WEAR-CAUSE` / `TYP-MAINT-ACTION`（表列与调用参数）**一律不持久化**。⇒ 改档边界、改系数表、改稀有度权重**都不产生存档迁移**（`INV-07`），迁移面只剩"实例字段增删"。**耐久当前值不是枚举**（它是实例上的整数，见 `66-structs-container`），本文件不承载。
 - **B3 补记（属性与压力面）**：持久化的枚举只有 `TYP-ABILITY`（作键）、`TYP-SANITY-POOL` 与 `TYP-CONTRIBUTION-MODE`（随池贡献项）；`TYP-PRESSURE-BAND` / `TYP-PRESSURE-ID` / `TYP-REST-KIND` **一律不持久化**——同一理由（`ADR-S-0009` D-2）：派生量与查询参数越少落盘，改阈值档位的迁移面越小（`INV-07`）。
 - **B6 补记（内容表派生面）**：第 2.6 节九条枚举**全部不持久化**（`TYP-ITEM-CATEGORY`/`TYP-FACILITY-CATEGORY`/`TYP-FACILITY-TIER`/`TYP-CRAFT-TIER`/`TYP-DRIVE`/`TYP-BODY-SIZE`/`TYP-DURA-LAYER`/`TYP-SPELL-RESOLUTION`/`TYP-IP-STATUS`）——它们是内容表行的标签，由 `RowId` 查得且从不逐件变化；⇒ **给某件物品换分类、换工艺档、换驱动都不产生存档迁移**（`INV-07`），第四层（B16）在本节**零输入**。运行时若需要"这一件的驱动是什么"，只能查快照（`63` 第 2.9 节），不得写进 `RUN-*`（`ADR-S-0012` D-2/D-4）。
+- **B7 补记（存档管线面）**：持久化的枚举只有 `TYP-SAVE-SLOT-KIND` 一个（作 `RUN-SAVE-HEADER.SlotKind`，`RUN-SAVE-INDEX` 里那份是冗余）；`TYP-SAVE-TRIGGER` / `TYP-MIGRATE-OUTCOME` **一律不持久化**（请求参数与返回值）。⇒ **改自动存档触发点、改失败码分档、改槽轮转顺序都不产生存档迁移**（`INV-07`）；`ADR-S-0013` D-3 第四行另定一条反向纪律：**改任何枚举的成员名 = 递增 `schema_version`**（成员名以 `FName`／整型序数进档，改名等于换语义）。本节的三条枚举**零游戏数值**，第四层（B16）在本节的输入只有一个字段。
