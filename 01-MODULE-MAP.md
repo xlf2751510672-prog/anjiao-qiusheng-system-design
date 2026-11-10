@@ -2,7 +2,7 @@
   upstream="INT-GAME-DAY INT-ZONE-DIFFICULTY INT-WEIGHT-CAP INT-FACTION-DIPLOMACY"
   req_src="需/01-IMPACT.md 需/90-DOC-RULES.md 第四章"
   provides="MOD-*" consumes="-"
-  load_with="00-ENTRY" blocks="ADR-S-0002"
+  load_with="00-ENTRY" blocks="-"
 -->
 
 # 01-MODULE-MAP · 模块清单与依赖图
@@ -13,22 +13,24 @@
 
 模块码前 11 个**沿用需求层** `90-DOC-RULES` 第四章；后 3 个是本层为"可运行必需"新增（L2 例外档）。
 
-| 节点 | 码 | UE 侧形态（待 `ADR-S-0002` 确认） | 需求层源头 | 关键上游 INT-* | provides | 状态 |
+| 节点 | 码 | 落哪个 C++ Module（`ADR-S-0002` **已定**） | 需求层源头 | 关键上游 INT-* | provides | 状态 |
 |---|---|---|---|---|---|---|
-| `MOD-WRL` | WRL | 世界/时间/区域/聚落势力 Subsystem | `需/10-CORE/11-world.md` | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-ZONE-DIFFICULTY` `INT-FACTION-DIPLOMACY`(定义) | `API-WRL-*` `EVT-WRL-*` | `[未开工]` |
-| `MOD-CHR` | CHR | 角色实体 + 三大次生属性组件 | `需/10-CORE/12-character.md` | `INT-ATTR-MOD` `INT-WEIGHT-CAP` `INT-HUNGER/VIGOR/SANITY` `INT-AC` `INT-RING-TIER` | `API-CHR-*` `EVT-CHR-*` | `[未开工]` |
-| `MOD-CHT` | CHT | 战斗服务 + **骰子/伤害唯一入口** | `需/10-CORE/13-combat.md` | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` `INT-ACTION-SPEED` `INT-STAND-STILL` | `API-CHT-*` | `[未开工]` ★`INV-01/02` 落点 |
-| `MOD-MGC` | MGC | 法术位/专注/冷却服务 | `需/10-CORE/14-magic.md` | `INT-SPELL-SLOT` `INT-SPELL-DC` `INT-CONCENTRATION` `INT-SPELL-COOLDOWN` `INT-HALF-CASTER` `INT-BUFF-SLOT` | `API-MGC-*` | `[未开工]` |
-| `MOD-CLS` | CLS | 等级/经验曲线数据驱动 | `需/10-CORE/15-class.md` | `INT-LEVEL-CAP` `INT-PROFICIENCY` | `API-CLS-*` | `[未开工]` |
-| `MOD-BLD` | BLD | 设施实体 + 生产链调度 | `需/20-SYSTEM/21-building.md` | `INT-FOOTPRINT` `INT-DURA-MODEL`(设施) `INT-DRIVE` `INT-TIER` | `API-BLD-*` `EVT-BLD-*` | `[未开工]` |
-| `MOD-FOOD` | FOOD | 食谱/腐坏/buff 结算 | `需/20-SYSTEM/22-food.md` | `INT-HUNGER-RATE` `INT-SPOILAGE-MODEL` `INT-CRAFT-MULT` `INT-BUFF-SLOT` `FORM-STACK-01` | `API-FOOD-*` | `[未开工]` |
-| `MOD-ECO` | ECO | 生物/刷新/掉落/索敌结算 | `需/20-SYSTEM/23-ecology.md` | `INT-BODY-SIZE` `INT-SC-TRAILEFFECT`(结算) `INT-ZONE-DIFFICULTY` `INT-DIE-ROLL` | `API-ECO-*` `EVT-ECO-*` | `[未开工]` |
-| `MOD-ITEM` | ITEM | 背包/容器/装备/耐久权威 | `需/20-SYSTEM/24-equip-item.md` | `INT-STACK` `INT-SLOT` `INT-INVENTORY` `INT-RARITY-LADDER` `INT-WEIGHT-CAP` `INT-DURA-MODEL`(装备) `INT-QUALITY-TIER` | `API-ITEM-*` `EVT-ITEM-*` | `[未开工]` ★体积轨 `[待立项]` |
-| `MOD-ECON` | ECON | 价格/收购/黑市/好感执行 | `需/20-SYSTEM/25-economy.md` | `INT-PRICE` `INT-PRICE-BUY` `INT-PRICE-SELL` `INT-FACTION-DIPLOMACY`(定价减免) | `API-ECON-*` | `[未开工]` |
-| `MOD-DUN` | DUN | 地牢实例生成 + 远征/撤离权威 | `需/20-SYSTEM/26-dungeon.md` | `INT-ZONE-DIFFICULTY` `INT-DIE-ROLL` `INT-SAVE` | `API-DUN-*` `SEQ-EXTRACT` | `[未开工]` |
-| `MOD-UI` | UI | HUD/提示/输入反馈（表现层） | 需求层**无系统稿** ↑`可运行必需` | 引用各模块 `EVT-*` 渲染 | `API-UI-*` | `[未开工]` 需 `ADR-S-*` |
-| `MOD-INP` | INP | Enhanced Input 映射与动作锁定 | `需/10-CORE/13-combat.md` `INT-ACTION-SPEED` | `INT-ACTION-SPEED` `INT-STAND-STILL` | `API-INP-*` | `[未开工]` 需 `ADR-S-*` |
-| `MOD-SAV` | SAV | 存档/读档/版本迁移管线 | `需/40-INTERFACE.md` `INT-SAVE` 节 + `11-world 第 6.2 节` | `INT-SAVE` `INV-07` | `API-SAV-*` `RUN-SAVE-*` | `[未开工]` ★第四层接口 |
+| `MOD-WRL` | WRL | `AnjiaoSim` 服务 + 时间基准挂 `AnjiaoSim` 的 GameInstance 层 | `需/10-CORE/11-world.md` | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-ZONE-DIFFICULTY` `INT-FACTION-DIPLOMACY`(定义) | `API-WRL-*` `EVT-WRL-*` | `[未开工]` |
+| `MOD-CHR` | CHR | `AnjiaoSim` · `UActorComponent`（三大压力） | `需/10-CORE/12-character.md` | `INT-ATTR-MOD` `INT-WEIGHT-CAP` `INT-HUNGER/VIGOR/SANITY` `INT-AC` `INT-RING-TIER` | `API-CHR-*` `EVT-CHR-*` | `[未开工]` |
+| `MOD-CHT` | CHT | `AnjiaoSim` 实现 + **接口声明在 `AnjiaoCore`**（骰子/伤害唯一入口） | `需/10-CORE/13-combat.md` | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` `INT-ACTION-SPEED` `INT-STAND-STILL` | `API-CHT-*` | `[未开工]` ★`INV-01/02` 落点 |
+| `MOD-MGC` | MGC | `AnjiaoSim` 服务 + 角色侧 Component（首版**不引入 GAS**，`ADR-S-0005`） | `需/10-CORE/14-magic.md` | `INT-SPELL-SLOT` `INT-SPELL-DC` `INT-CONCENTRATION` `INT-SPELL-COOLDOWN` `INT-HALF-CASTER` `INT-BUFF-SLOT` | `API-MGC-*` | `[未开工]` |
+| `MOD-CLS` | CLS | `AnjiaoSim` · 数据驱动，无 Actor | `需/10-CORE/15-class.md` | `INT-LEVEL-CAP` `INT-PROFICIENCY` | `API-CLS-*` | `[未开工]` |
+| `MOD-BLD` | BLD | `AnjiaoSim` WorldSubsystem（生成权唯一）+ Actor 装配在 `AnjiaoPresentation` | `需/20-SYSTEM/21-building.md` | `INT-FOOTPRINT` `INT-DURA-MODEL`(设施) `INT-DRIVE` `INT-TIER` | `API-BLD-*` `EVT-BLD-*` | `[未开工]` |
+| `MOD-FOOD` | FOOD | `AnjiaoSim` 服务（buff 走 `TYP-BUFF` 隔离） | `需/20-SYSTEM/22-food.md` | `INT-HUNGER-RATE` `INT-SPOILAGE-MODEL` `INT-CRAFT-MULT` `INT-BUFF-SLOT` `FORM-STACK-01` | `API-FOOD-*` | `[未开工]` |
+| `MOD-ECO` | ECO | `AnjiaoSim` WorldSubsystem（刷新/索敌结算） | `需/20-SYSTEM/23-ecology.md` | `INT-BODY-SIZE` `INT-SC-TRAILEFFECT`(结算) `INT-ZONE-DIFFICULTY` `INT-DIE-ROLL` | `API-ECO-*` `EVT-ECO-*` | `[未开工]` |
+| `MOD-ITEM` | ITEM | `AnjiaoSim` · 背包 Component + 容器/耐久服务 | `需/20-SYSTEM/24-equip-item.md` | `INT-STACK` `INT-SLOT` `INT-INVENTORY` `INT-RARITY-LADDER` `INT-WEIGHT-CAP` `INT-DURA-MODEL`(装备) `INT-QUALITY-TIER` | `API-ITEM-*` `EVT-ITEM-*` | `[未开工]` ★体积轨 `[待立项]` |
+| `MOD-ECON` | ECON | `AnjiaoSim` 服务（定价单入口） | `需/20-SYSTEM/25-economy.md` | `INT-PRICE` `INT-PRICE-BUY` `INT-PRICE-SELL` `INT-FACTION-DIPLOMACY`(定价减免) | `API-ECON-*` | `[未开工]` |
+| `MOD-DUN` | DUN | `AnjiaoSim` WorldSubsystem + 运行时关卡流送（`ARC-TOPOLOGY` D-4） | `需/20-SYSTEM/26-dungeon.md` | `INT-ZONE-DIFFICULTY` `INT-DIE-ROLL` `INT-SAVE` | `API-DUN-*` `SEQ-EXTRACT` | `[未开工]` |
+| `MOD-UI` | UI | `AnjiaoPresentation` · UMG（**原生，不用 CommonUI**） | 需求层**无系统稿** ↑`可运行必需` | 引用各模块 `EVT-*` 渲染 | `API-UI-*` | `[未开工]` 需 `ADR-S-0003` |
+| `MOD-INP` | INP | `AnjiaoPresentation` · Enhanced Input | `需/10-CORE/13-combat.md` `INT-ACTION-SPEED` | `INT-ACTION-SPEED` `INT-STAND-STILL` | `API-INP-*` | `[未开工]` 需 `ADR-S-0003` |
+| `MOD-SAV` | SAV | **`AnjiaoSave` 独立 Module** · GameInstanceSubsystem | `需/40-INTERFACE.md` `INT-SAVE` 节 + `11-world 第 6.2 节` | `INT-SAVE` `INV-07` | `API-SAV-*` `RUN-SAVE-*` | `[未开工]` ★第四层接口 |
+
+> 装配根与注入点 = `AnjiaoGame`（只做装配，不写业务规则）；编辑器工具 = `AnjiaoEditor`。边界规则的机械判据见 `10-ARCH/11` 第 1 节 B-1~B-5。
 
 ## 二、依赖图（箭头 = 上游变更冲击下游）
 
@@ -50,10 +52,10 @@
    [横切] MOD-SAV ◄─ 各模块 RUN-*    MOD-UI ◄─ 各模块 EVT-*    MOD-INP ─► MOD-CHT/BLD/ITEM
 ```
 
-**三条工程侧约定**（待 `ADR-S-0002` 正式拍板，现为本层工作假设）：
-1. **模拟与表现分离**：`MOD-UI` 只读 `EVT-*` 与快照，任何模块不得反向调用 UI。
+**三条工程侧约定**（✅ 已定 · `ADR-S-0002` + `10-ARCH/11` 第 1 节；违反 = 编译期/链接期错误，不靠自觉）：
+1. **模拟与表现分离**：`MOD-UI` 只读 `EVT-*` 与快照，任何模块不得反向调用 UI —— 由 `AnjiaoSim` 的 `.Build.cs` 不含 UMG/Slate 强制（判据 B-2）。
 2. **单向下层**：`MOD-WRL/CHR` 不得依赖 `BLD/FOOD/ECO/ITEM/ECON/DUN`。出现反向依赖 = 循环，停下走 L4。
-3. **随机与伤害不旁路**：任何模块要掷骰或结算伤害，只能调 `API-CHT-*`（`INT-DIE-ROLL`/`INT-DAMAGE-PIPELINE` 唯一入口）。
+3. **随机与伤害不旁路**：任何模块要掷骰或结算伤害，只能调 `API-CHT-*`（`INT-DIE-ROLL`/`INT-DAMAGE-PIPELINE` 唯一入口）；实现只存在于 `AnjiaoSim`（判据 B-1/B-4 + GWT-TOPO-02）。
 
 ## 三、节级切片指引（本层控量的主要手段）
 

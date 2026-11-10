@@ -1,5 +1,5 @@
 <!--HEAD id="DOC-OPEN-S" kind="map" status="框架已定" max_lines="200"
-  upstream="OPEN-0024 OPEN-0032 OPEN-0041 OPEN-0050 OPEN-0066 OPEN-0079 OPEN-0133 OPEN-0139 OPEN-0175 OPEN-0176 OPEN-0179 OPEN-0203"
+  upstream="OPEN-0024 OPEN-0032 OPEN-0041 OPEN-0050 OPEN-0066 OPEN-0079 OPEN-0133 OPEN-0139 OPEN-0175 OPEN-0176 OPEN-0179 OPEN-0203 OPEN-0218 OPEN-0219"
   req_src="需/50-DECISION/52-OPEN.md"
   provides="-" consumes="MOD-* API-*"
   load_with="00-ENTRY 04-BACKLOG" blocks="-"
@@ -27,13 +27,18 @@
 | `OPEN-0032` | `API-ECON-PRICE` 卖价适用范围 | B12 | 按"仅注册商人"保守实现，标 `⛔` | 否 |
 | `OPEN-0175` | `TYP-SC` 数值口径 | B5/B9 | 取值走 `INT-SC-TRAILEFFECT` 引用 | 否 |
 | `OPEN-0179` | 制作域账目（`63-table-mapping` 配方表行数） | B6/B8 | 数据管线按"表为准"，不依赖账目结论 | 否（**唯一需用户拍板项**，已同意延后） |
+| `OPEN-0218` ★**需用户拍板** | 资产绑定键无列可落：`TYP-ASSET-BINDING.RowRef` / `Data/DT_AssetBinding` 的**权威归属**（`60-DATA-MODEL/64` 第 3 节七行全标 `⛔`） | B6 **B17** | **过渡实现**已按推荐 A（需求层新增 `TAB-ASSETS`）定形状：字段不变，拍板后只把表搬到指定归属 | **否**（形状与过渡落点已定，不阻塞 B2–B16；仅阻塞"正式列契约回写需求层"） |
+| `OPEN-0219` `[待修复·非拍板]` | RowStruct 幽灵列：`exposure_delta`（`INT-EXPOSURE` ❌作废）、`wear_layer` 的 L1（`ADR-0006` 已取消） | B6 B8 | 派生时**跳过该两项**并就地标 `⛔OPEN-0219`；不据此实现暴露度或设施 HP 条 | 否（等用户授权需求层回改，本层不动） |
 
 ## 二、本层待立技术决策（`ADR-S-*`，非需求缺口）
 
 | ADR-S | 主题 | 状态 | 卡住 |
 |---|---|---|---|
-| `ADR-S-0001` | 本层建档：库结构、L 系列规则、ID 命名空间、施工包机制 | 提议 | B1 起全部 |
-| `ADR-S-0002` | UE 工程拓扑：Module/Plugin/构建目标/World 划分与对象归属 | 提议 | B1 |
+| `ADR-S-0001` | 本层建档：库结构、L 系列规则、ID 命名空间、施工包机制 | ✅ **已接受**（B1 已按其执行：结构未变，44 骨架 → 逐批填） | 无（已解除 B1 起阻塞） |
+| `ADR-S-0002` | UE 工程拓扑：Windows 版本钉子 + 6 个 Module 与依赖方向 + 工程目录 | ✅ **已接受**（方案 C 分层分块） | 无（B1 结） |
+| `ADR-S-0005` | Windows 工具链与外部依赖白名单（**零第三方 C++ 库**、不引 GAS/Mass/CommonUI） | ✅ **已接受**（B1 新增） | 用户侧 B18 安装时回填版本实测 |
+| `ADR-S-0006` | 持久化：**首版不用任何数据库**；`USaveGame` 版本化槽 + 纯数据 `RUN-*` + JSON 只作调试导出 | ✅ **已接受**（B1 新增） | 为 B7/B16 前置 |
+| `ADR-S-0007` | 资产策略：**灰盒先行 + `asset_id` 绑定契约 + 台账驱动逐个替换** | ✅ **已接受**（B1 新增；正式列契约 ⛔`OPEN-0218`） | 为 B17 前置 |
 | `ADR-S-0003` | UI 与输入模块的边界（需求层无系统稿，本层 `↑可运行必需`） | 未立 | B14 |
 | `ADR-S-0004` | 帧预算与频率档基线（`[技术值]` 的唯一来源） | 未立 | B2 B4 |
 

@@ -1,45 +1,74 @@
 # ADR-S-0002 · UE 工程拓扑与模块形态 ｜ 格式沿用需求层 `90-DOC-RULES` 5.2 节
 
-<!--HEAD id="ADR-S-0002" kind="adr" status="提议" max_lines="100"
-  upstream="可运行必需 INT-GAME-DAY INT-SAVE INT-DIE-ROLL"
+<!--HEAD id="ADR-S-0002" kind="adr" status="已接受" max_lines="120"
+  upstream="INT-GAME-DAY INT-SAVE INT-DIE-ROLL INT-WEIGHT-CAP"
   req_src="需/PROJECT-BRIEF.md 需/01-IMPACT.md"
   provides="ARC-TOPOLOGY" consumes="MOD-*"
   load_with="00-ENTRY 01-MODULE-MAP 10-ARCH/11-process-topology.md"
   blocks="-"
 -->
 
-**状态**：提议（**需用户拍板 + 需 UE 工程实况**） ｜ **日期**：2026-11-10 ｜ **提出方**：助手
+**状态**：已接受（用户 2026-11-10 指示"两条 ADR 都按推荐实现"） ｜ **日期**：2026-11-10 ｜ **执行**：助手
 
 ## 背景
 
-`01-MODULE-MAP` 给出 13 个逻辑模块与依赖方向，但"逻辑模块"落到 UE5 C++ 有若干种物理形态（同 Module 内目录 / 多 Module / 插件 / Subsystem vs Actor Component）。**形态决定**：构建目标、编译时长、跨模块调用是否合法、GC 边界、以及第四层存档 schema 的挂载点。
-本 ADR 未定之前，B1 之后的所有批次都会各写各的调用方式——这正是需求层 R6 用 `INT-*` 消灭过的那类事故（"负重"四处引用、无人定义公式）。
+`01-MODULE-MAP` 的 13 个逻辑模块落到 UE5 C++ 必须有物理形态，否则跨模块调用方式各写一套。用户实况（2026-11-10 口述）：**MacBook 只处理文档，家里 Windows 写代码，技术栈按 Windows 定**，工具链 = 虚幻引擎 5 + Visual Studio。
 
-## 需要用户提供的输入（缺这些只能停在提议）
+## 备选与否决
 
-1. UE 版本与工程名（需求层 R14 提过文档最终迁入 `<UE 工程>/docs/`，是否已建工程？）
-2. 目标平台与是否单机单存档（影响 `MOD-SAV` 与 `MOD-DUN` 实例化策略）
-3. 是否允许插件化（第三方插件会牵动构建依赖与 Windows/Mac 双端一致性）
-4. 两位开发机（MacBook 文档 / Windows 实装）之间谁是"代码事实源"——本层已定"文档是事实源，代码偏离即 bug"，沿用需求层 6.3 节
+| 方案 | 否决/采纳理由 |
+|---|---|
+| A 单体 Module | 依赖方向只能靠 code review 守，`INV-01`/`INV-02`（随机与伤害不旁路）失去编译期保障 → **否** |
+| B 每模块一 Module（13 个） | 边界最硬但构建图复杂、双端配置成本高，对单人项目过重 → **否** |
+| **C 分层分块（5 + 1 个 Module）** | 模块数适中，**依赖方向由 `.Build.cs` 在编译期强制**，且第四层持久化有唯一挂载块 → **采** |
+| D 每模块一插件 | 与单机小项目不匹配，打包与热重载成本最高 → **否** |
 
-## 备选（各写代价）
+## 结论（定案）
 
-| 方案 | 物理形态 | 代价 |
+### 1. 版本钉子（Windows 侧，全部具名）
+
+| 件 | 钉值 | 依据 |
 |---|---|---|
-| **A 单体 Module + 目录分区** | 一个 `Anjiao` Runtime Module，内部按 `Public/Private/<模块码>` 分目录 | 编译粒度粗，跨模块乱调无法用构建系统挡住；L1「随机/伤害不旁路」只能靠 code review 而非编译期约束 |
-| **B 每模块一个 Module（13 个）** | 按需求层模块码 1:1 建 Module，依赖写进 `.Build.cs` | 前期配置成本高、循环依赖风险显式化（好事但会拖 B1）；小模块过多导致构建图复杂 |
-| **C 三层分块（推荐候选）** | `AnjiaoCore`（TYP/RUN/枚举 + 数据管线）→ `AnjiaoSim`（WRL/CHR/CHT/MGC/CLS/BLD/FOOD/ECO/ITEM/ECON/DUN）→ `AnjiaoGame`（Actor/Component 装配）+ `AnjiaoUI/Inp` 表现块 + `AnjiaoSave` | 模块数适中且**编译期强制单向依赖**（模拟层不得引用 UI）；代价是 Sim 层 11 个系统同块，边界靠目录与本层契约守 |
-| **D 插件化每模块** | 每模块一 Plugin | 与单机小型项目不匹配，热重载与打包复杂度最高 |
+| 引擎 | **UE 5.8**（`.uproject` `EngineAssociation = "5.8"`），两台机器同一小版本 | Epic 官方 5.8 支持表；UE 5.8 于 2026-06 发布 |
+| IDE | **Visual Studio 2022 17.14+**（首发推荐）；VS 2026 18.0+ 引擎支持但**不作首发前提** | 官方文档列 5.8 支持 VS 2022 17.14+ / 2026 18.0+；社区反馈 VS 2026 初期兼容问题多，入门建议 VS 2022 "plug and play" |
+| 工具集 | **MSVC v14.50** + **Windows SDK 10.0.26100+** | 官方 Setting Up Visual Studio 推荐值 |
+| 交付平台 | Windows 64-bit，Development Editor + Development/Shipping Game | 单人搜刮生存，无需跨平台首发 |
 
-**推荐 C** 的理由（不作结论，等拍板）：它把需求层三条不变量变成编译期约束——`INV-01/02`（随机与伤害只走一个入口）可由"骰子/管线 API 只存在于 Core+Sim 的 CHT 目录"保证；表现层不得被模拟层依赖可由构建图直接挡死；第四层 `RUN-* → 存档` 有唯一挂载块。
+> 钉子是本层自有的**技术选择**，不属于需求层数值（L1 例外）；换版本必须新立 `ADR-S-*`，不得在代码或本文以外处另写版本判断。
 
-## 结论
+### 2. Module 划分（编译期依赖方向 = 本 ADR 的核心产出）
 
-**未定**。本 ADR 保持 `提议`，`01-MODULE-MAP` 与 `10-ARCH/11`、`12` 的状态保持 `[未开工]`，直到用户拍板 + 给出工程实况。
-拍板后动作：本 ADR 转 `已接受` → 填 `10-ARCH/11-process-topology.md` 与 `12-runtime-objects.md` → `01-MODULE-MAP` 的"UE 侧形态"列去掉待确认 → B2 起可开工。
+| Module | 类型 | 承载 | 允许依赖 | 禁止 |
+|---|---|---|---|---|
+| `AnjiaoCore` | Runtime | `TYP-*` 枚举/结构体、`RUN-*` 数据形状、**全部 API/EVT 接口的抽象声明**（骰子服务、伤害管线、定价查询等） | `Core` `CoreUObject` `Engine` | 任何 Actor 逻辑、任何 UI、任何实现细节 |
+| `AnjiaoSim` | Runtime | 11 个逻辑模块（WRL CHR CHT MGC CLS BLD FOOD ECO ITEM ECON DUN）的 `Subsystem` / `Service` 实现；`ARC-RNG` 与伤害管线的唯一实现处 | `AnjiaoCore` `Engine` `NavigationSystem` | `Slate` `SlateCore` `UMG` `EnhancedInput` —— **出现即视为破约** |
+| `AnjiaoSave` | Runtime | `MOD-SAV`：`RUN-*` ↔ 存档文件、版本号与迁移（`INV-07`） | `AnjiaoCore` `Engine` | 依赖 `AnjiaoSim`（存档不认识系统实现，只认数据形状） |
+| `AnjiaoPresentation` | Runtime | `MOD-UI` + `MOD-INP` + Actor/Component 装配 + 反馈 | `AnjiaoCore` `Engine` `UMG` `EnhancedInput` | 直接 include `AnjiaoSim` 内部头（只能通过 Core 接口 + EVT） |
+| `AnjiaoGame` | Runtime | 项目主 Module：World/GameMode/装配根、把 Sim 实现注入 Core 接口 | 以上全部 | 写业务规则（只做装配） |
+| `AnjiaoEditor` | Editor | 导入与校验工具：需求层 `30-DATA` → DataTable 导入、资产台账校验、`docs/` 检查脚本入口 | `AnjiaoCore` `UnrealEd` | 进 Shipping 构建 |
+
+**为什么"接口声明在 Core、实现在 Sim"**：这样表现层能编译通过而不知道实现是谁，模拟层永远不可能反向依赖 UI ——需求层担心的"改 A 崩 B"在本层变成链接期错误，不靠自觉。
+
+### 3. 工程与目录
+
+```
+<工程根>/Anjiao.uproject            EngineAssociation = "5.8"
+      /Source/AnjiaoCore|AnjiaoSim|AnjiaoSave|AnjiaoPresentation|AnjiaoGame|AnjiaoEditor
+      /Content/{Placeholder,Art,Audio,UI,Data}/   ← 见 ADR-S-0007 资产策略
+      /Config/{DefaultGame,DefaultInput,DefaultEngine}.ini
+      /docs/design-requirements/     ← P4 时迁入现需求库（39 份）
+      /docs/system-design/           ← P4 时迁入本库（现 53 份）
+```
+`.gitignore` 必排：`Binaries/ Intermediate/ DerivedDataCache/ Saved/ Build/ .vs/ *.sln`；`.uasset/.umap/.fbx/.png/.wav` 一律 Git LFS（见 `ADR-S-0005` 工具链）。
+
+### 4. 不改动项（明确留痕）
+
+- 13 个 `MOD-*` 节点本身不变：一个 Module 装多个模块是物理打包，不是逻辑合并；`03-TRACEABILITY` 的映射照旧。
+- `MOD-SAV` 从"横切"升格为独立 Module：因为它是第四层的唯一接口方。
+- 工程名 `Anjiao` 是**可改的外观**：改名只动 `.uproject` 与 Module 前缀，不影响任何节点 ID（L10 ID 永不重编号）。
 
 ## 影响面
 
-- 本层：`ARC-TOPOLOGY` `ARC-OWNERSHIP` `JOB-*` 全部；`13-tick-scheduling` 的宿主对象选择；`60-DATA-MODEL` 的 `TYP-*` 归属 Module；`MOD-SAV` 与第四层的交接面
+- 本层：`10-ARCH/11-process-topology.md`（已按本 ADR 写实）、`10-ARCH/12-runtime-objects.md`、`10-ARCH/13-tick-scheduling.md` 的 `JOB-*` 宿主选择、`60-DATA-MODEL/*` 的归属 Module、`04-BACKLOG` B1 结清、B2 起解除阻塞
 - 上游：`INV-01` `INV-02` `INV-07` `INT-GAME-DAY` `INT-SAVE` `INT-DIE-ROLL`
-- 不触碰：需求层任何规则与数值
+- 待用户后续确认（不阻塞 B2）：VS 2022 还是 VS 2026、工程名是否叫 `Anjiao`
