@@ -5,7 +5,7 @@
   req_src="需/40-INTERFACE.md 需/30-DATA/30-SCHEMA.md"
   provides="TYP-* RUN-*" consumes="MOD-SAV MOD-WRL MOD-CHR"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 60-DATA-MODEL/65-structs-combat.md"
-  blocks="OPEN-0221 OPEN-0222"
+  blocks="OPEN-0221 OPEN-0222 OPEN-0226 OPEN-0227 OPEN-0228"
 -->
 
 > 本目录是第三层（代码）与第四层（持久化）的**唯一交接面**。字段命名在此定，代码与存档都不得自造字段。
@@ -144,6 +144,7 @@
 - 谁写：无（作字段与参数）；谁读：`API-CHT-004`/`API-CHT-DAMAGE`、`MOD-ITEM`（`36a` 逐件标注）、`MOD-ECO`（生物天然抗性）
 - 持久化：**Y**（随 `TYP-MITIGATION-ENTRY` 落盘，见 `65-structs-combat` 第 2.4 节）
 - 禁止：① 第 14 种类型（新增类型须先回需求层改 `INT-DAMAGE-TYPE`，L3/R6）；② 用 `FName` 或 `FString` 传伤害类型（grep 到即违例，`GWT-CHT-08`）；③ 把"无类型"当成员（`NONE`）——环境类伤害同样必须归一类
+- ⚠ **`OPEN-0228` 的落点就在本枚举**：周期性状态扣血（压力归零那类）该归 13 类中的哪一类，需求层没表态；本层**既不加第 14 成员、也不塞 `NONE`**，该调用路径停在 `[设计中]`、缺值即断言报号。若需求层最终裁"它不算伤害"，本枚举不受影响（改的是 `MOD-CHR` 侧入口）
 
 #### TYP-RNG-DOMAIN  `EAnjiaoRngDomain`  [契约已定]
 - 成员：`COMBAT`（命中与伤害骰）、`LOOT`（掉落）、`SPAWN`（刷怪与每日刷新）、`GENERATION`（世界与地牢生成）、`SAMPLING`（其余抽样：抽样、噪声、非玩法随机）
@@ -171,7 +172,7 @@
 - **档位不进枚举**：四档 25/50/75/100 是**表列取值**（`DT_CombatCfg` 的 `MULT`/`CAP` 行），本枚举只切"哪一类"——同 `OPEN-0223` 用表列而不造枚举成员的手法
 - 谁写：`API-CHT-004` 的注入方；谁读：`API-CHT-DAMAGE`（互斥判定与顺序）
 - 持久化：**Y**（随 `TYP-MITIGATION-ENTRY`）
-- ⚠ `FLAT_REDUCE` 首版**无人注入**（需求层未指派数值 owner）：成员保留是因为管线有这一步（↑ 第①条），空集是"无来源"的忠实表达，不是实现值（`20-MODULE/23` 第 8 节）
+- ⚠ `FLAT_REDUCE` 首版**无人注入**（需求层未指派数值 owner ⛔`OPEN-0226`）：成员保留是因为管线有这一步（↑ 第①条），空集是"无来源"的忠实表达，不是实现值（`20-MODULE/23` 第 8 节）
 
 #### TYP-MITIGATION-CHANNEL  `EAnjiaoMitigationChannel`  [契约已定]
 - 成员：`EQUIP`（装备／饰品词条）、`SPELL`（法术）、`CLASS_FEATURE`（职业能力——需求层"非装备非法术"的**唯一例外**，野蛮人狂暴一系）
@@ -186,6 +187,7 @@
 - 谁写：管线调用方；谁读：`EVT-CHT-001` 载荷、`MOD-UI`
 - 持久化：N（只进事件载荷）
 - 禁止：用它区分"能不能减免"（减免只看抗性集合，↑ `INT-DAMAGE-PIPELINE` 第②条）
+- ⚠ **`PRESSURE` 不是伤害类型**：它是"这滴血谁扣的"的解释分类，`TYP-DAMAGE-TYPE` 里对应那一档**需求层还没定** ⛔`OPEN-0228`（周期性状态扣血是否算"伤害"、类型填什么，`需/12-character 第 3.5.1 节` 只写"扣 HP"）。本枚举**不因此新增成员**，`MOD-CHR` → `API-CHT-DAMAGE` 的那条调用路径停在 `[设计中]`，缺值即断言并报号
 
 #### TYP-STACK-KIND  `EAnjiaoStackKind`  [契约已定]
 - 成员：`ADDITIVE`（加值型 → 池内取最高）、`RATIO`（比率型 → 千分比定点连乘）
@@ -205,7 +207,7 @@
 - 成员：`TO_ZERO`（当前值跨到零）、`FROM_ZERO`（自零恢复为正）
 - 谁写：`API-CHT-005` 的沿检测；谁读：`EVT-CHT-002` 订阅方
 - 持久化：N（只进事件载荷）
-- 禁止：加 `DOWNED`/`DEAD` 之类成员——HP 归零后的后果需求层未在接口层定义，本层不判死亡（`20-MODULE/23` 第 8 节观察项）
+- 禁止：加 `DOWNED`/`DEAD` 之类成员——归零的后果需求层**已在世界层定义**（↑ `需/11-world 第 6.1 节`「HP 归零即直接死亡，无濒死机制」），那不是枚举、也不由本管线播报；本层只给**沿**，死亡结论由消费方按该节判定（`30-CONTRACT/33` 第 3 节纪律②）。若将来需求层增设"倒下／重伤"档，先回 `40-INTERFACE` 立项再动本枚举（L3/R6）
 
 ## 3. 与需求层 `30-DATA` 的列映射
 - 待填（B6：对照 `需/30-DATA/30-SCHEMA.md` 八类表逐列给 RowStruct 字段，落 `63-table-mapping.md`）。

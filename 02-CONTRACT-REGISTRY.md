@@ -2,7 +2,7 @@
   upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-AC INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-ACTION-SPEED INT-STAND-STILL INT-SLOT INT-STACK INT-INVENTORY INT-SPOILAGE-MODEL INT-RARITY-LADDER INT-QUALITY-TIER INT-PRICE INT-FACTION-DIPLOMACY INT-SPELL-SLOT INT-BUFF-SLOT INT-DURA-MODEL INT-SC-TRAILEFFECT INT-TIER INT-BODY-SIZE INT-SAVE INT-PROFICIENCY INT-SPELL-DC INT-DAMAGE-TYPE INT-CONCENTRATION INT-SPELL-COOLDOWN INT-RING-TIER INT-HALF-CASTER INT-LEVEL-CAP INT-PROJECTILE INT-DRIVE INT-CRAFT-MULT INT-HUNGER-RATE INT-PRICE-BUY INT-PRICE-SELL INT-HOSTILITY INT-GATHER-METHOD INT-CARCASS-SPOIL INT-BLACK-MARKET INT-DEMAND-DRIFT INT-RESTAURANT-PREMIUM INT-SANITY-POOL"
   req_src="需/40-INTERFACE.md"
   provides="API-* EVT-* SM-* SEQ-* TYP-* RUN-* JOB-*" consumes="INT-*"
-  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0024 OPEN-0221 OPEN-0222 OPEN-0223 OPEN-0224 OPEN-0225"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0024 OPEN-0221 OPEN-0222 OPEN-0223 OPEN-0224 OPEN-0225 OPEN-0226 OPEN-0227 OPEN-0228"
 -->
 
 # 02-CONTRACT-REGISTRY · 本层契约注册表
@@ -50,8 +50,11 @@
 | `INT-SPELL-DC` | `[已定]` | **不在本组**：DC 纯函数归 `30-CONTRACT/36`（B11）；本组只被它作为调用方引用 | 依赖 `INT-ATTR-MOD`/`INT-PROFICIENCY` |
 | `INT-ACTION-SPEED` | `[已定 · 初值待校准]` | **不在本组**：`SM-ACTION-LOCK` 与输入门控归 B10（`MOD-AGI`/`MOD-CHT` 的时序面） | 本组零动作锁定实现；初值 `[待玩测]` 不写进代码常量 |
 | `INT-STAND-STILL` | `[已定 · 细则待定]` | **不在本组**：判定归 B10；本组只把"是否因此劣势"做成 `API-CHT-006` 的**输入位**（`TYP-ADVANTAGE-SOURCE.STAND_SHORT`） | ⛔`OPEN-0024` 只卡细则，不卡骰子实现 |
-| ⛔ **无接口级口径：暴击与大失误如何合成**（需求层三处各写一半） | 需求层未合成 · 本层按 L4 新立 | `API-CHT-006`（**本批唯一不准入实装条**）+ `DT_CombatCfg` 的 `CRIT-*` 组（**空列**） | `OPEN-0224`；缺值即 `SEQ-BOOT` 断言并报号（`GWT-CHT-07`），**本层不择一口径** |
+| ⛔ **无接口级口径：暴击与大失误如何合成**（需求层三处各写一半） | 需求层未合成 · 本层按 L4 新立 | `API-CHT-006`（**本批唯一不准入实装的契约条**；第十九批另有一条**调用路径**停在 `[设计中]`，见下表 `OPEN-0228`）+ `DT_CombatCfg` 的 `CRIT-*` 组（**空列**） | `OPEN-0224`；缺值即 `SEQ-BOOT` 断言并报号（`GWT-CHT-07`），**本层不择一口径** |
 | ⛔ **无定义体：HP 上限式里的"力量加成"**（`需/15-class 第 2 节` 2 级起） | 需求层同句双名词 · 本层按 L4 新立 | `API-CHT-005` 的**上限侧** + `DT_CombatCfg` 的 `HP-TERM-STR` 组（**空列**） | `OPEN-0225`；只卡上限式，`CurrentHp`／扣减／治疗／沿事件不受影响 |
+| ⛔ **接口写了这一步、内容层没给来源**：`INT-DAMAGE-PIPELINE` 第③步"固定减伤"的数值 owner | 需求层未指派 · 本层按 L4 新立（第十九批） | `API-CHT-DAMAGE` 第③步 + `API-CHT-004` 的 `FLAT_REDUCE` 档 + `DT_CombatCfg` 的 `MITIG-*` 组（**空列**） | `OPEN-0226`；减伤条目首版空集，**不编来源表**；真正等它的是 B8 装备注入 |
+| ⛔ **接口只定公式与值域、没写越界处置**：上限下调时当前值是否截断 | 需求层五量同型无条文 · 本层按 L4 新立（第十九批） | `API-CHT-005` 与 `API-CHR-008` 的失败语义 + `DT_CombatCfg` 的 `TRUNC-*` 组（**空列**） | `OPEN-0227`；本层择"断言 + 报号、不静默截断"（最保守的不动作） |
+| ⛔ **接口说"所有伤害"走入口，内容层那行只说"扣 HP"**：周期性状态扣血的管线归属与类型 | 需求层未表态 · 本层按 L4 新立（第十九批） | `MOD-CHR`（`API-CHR-007` 归零扣血位）→ `API-CHT-DAMAGE` 的**一条调用路径** + `TYP-DAMAGE-TYPE` 的类型实参 | `OPEN-0228`；**该路径标 `[设计中]`、不准入**；管线本体与其余调用方照常 `[契约已定]`；不加第 14 个类型成员 |
 
 ### `30-CONTRACT/34-container-item.md` — 归属 `MOD-ITEM` ｜ API-ITEM-001~099 ｜ EVT-ITEM-001~099
 

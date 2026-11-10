@@ -6,11 +6,11 @@
   provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
   consumes="MOD-CHR"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 40-STATE/41-primary-pressures.md"
-  blocks="OPEN-0223"
+  blocks="OPEN-0223 OPEN-0227 OPEN-0228"
 -->
 
 > 本文件的定义体是 `API-CHR-*` / `EVT-CHR-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。
-> 状态：`[契约已定]`（2026-11-10 · B3）。口径依据（next-due 批量补算、档位不落盘、取整走表列）在 `ADR-S-0009`，节拍档与幂等在 `ARC-TICK`，本文件不重抄。`blocks="OPEN-0223"` **只卡 `API-CHR-009` 的取整口径**，其余 13 条可交实装；两处需求层未定（`INT-SANITY-POOL`、体积轨）以接缝形态出现在各条 `⛔` 行。
+> 状态：`[契约已定]`（2026-11-10 · B3）。口径依据（next-due 批量补算、档位不落盘、取整走表列）在 `ADR-S-0009`，节拍档与幂等在 `ARC-TICK`，本文件不重抄。`blocks` 三项**都不卡整条**：`OPEN-0223` 只卡 `API-CHR-009` 的恢复侧取整、`OPEN-0227` 只卡"上限下调越界时的处置"（第十九批二次回流）、`OPEN-0228` 只卡 `API-CHR-007` 归零扣血位转交 `API-CHT-DAMAGE` 时的**类型实参**（同批；本组仍照常出位，卡的是 `CG-DICE` 侧那一条调用路径）；其余 13 条可交实装。两处需求层未定（`INT-SANITY-POOL`、体积轨）以接缝形态出现在各条 `⛔` 行。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -89,17 +89,17 @@
 - 幂等 / 副作用：幂等，无副作用
 - 失败语义：阈值表缺行 → 启动期 `SEQ-BOOT` 断言失败并报行 ID（**不得**回退"全不阻断"）
 - 调用方清单：`MOD-MGC`（环位与施法闸门）、`MOD-BLD`（开工闸门）、`MOD-CHT`（劣势与归零扣血）、`MOD-ECO`（低理智刷怪条件位）、`MOD-UI`（图标与提示）
-- ⛔ 缺口：低理智刷怪的**概率/种类/数量**需求层 `[待定]`，归 B9/B13，本组只出"该不该触发"的位
+- ⛔ 缺口：① 低理智刷怪的**概率/种类/数量**需求层 `[待定]`，归 B9/B13，本组只出"该不该触发"的位；② **`OPEN-0228`** —— "归零扣 HP 位"转交 `API-CHT-DAMAGE` 时该填哪个伤害类型，需求层未表态（它只在该行写了"扣 HP"，未声明是否算伤害）。本组**不出具体调用**：该位仍照常输出，`MOD-CHT` 侧的这条调用路径停在 `[设计中]`，缺值即断言报号（`GWT-CHT-09`）
 
 ### API-CHR-008  `ApplyHungerDelta(Delta, CauseId)`  [契约已定]
 - 上游：↑ `INT-HUNGER`（上限/阈值）· `INT-HUNGER-RATE`（日代谢）· `需/21-building 第 3.3 节`（建造额外消耗，数值 owner 在该稿）
 - 签名：`int32 ApplyHungerDelta(int32 Delta, FName CauseId)` → 应用后的值
 - 前置条件：`Delta` 必须由**权威数值 owner** 算出（日代谢＝本模块 `API-CHR-DAILY`；进食＝`MOD-FOOD`；建造＝`MOD-BLD`）；`CauseId` 必填以便面板解释
-- 后置条件：结果钳在 `[0, 上限]`（唯一允许的钳制，因需求层把值域本身定死）；单日总消耗封顶与长休倍率由 `API-CHR-DAILY` 计账，**本函数不重复计**（同一规则算两遍 = 违 `SEQ-DAILY-TICK` I-9）
+- 后置条件：结果钳在 `[0, 上限]`（唯一允许的钳制，因需求层把值域本身定死；**上限下调导致的越界不在此自动截断** ⛔`OPEN-0227`，见本条 `⛔` 行与 `API-CHT-005`）；单日总消耗封顶与长休倍率由 `API-CHR-DAILY` 计账，**本函数不重复计**（同一规则算两遍 = 违 `SEQ-DAILY-TICK` I-9）
 - 幂等 / 副作用：非幂等；副作用 = 写 `RUN-CHR-PRESSURES` + 跨档时发 `EVT-CHR-001`
 - 失败语义：`CauseId` 为空 → Development 断言（无法解释的掉值 = 玩家看不懂的扣减）
 - 调用方清单：`API-CHR-DAILY`、`MOD-FOOD`（B5 口粮）、`MOD-BLD`（B8 施工消耗）
-- ⛔ 缺口：缺粮惩罚档与食物回复量 ↑ `需/22-food`（B5），本组不填
+- ⛔ 缺口：① 缺粮惩罚档与食物回复量 ↑ `需/22-food`（B5），本组不填；② **`OPEN-0227`** —— 上限**下调**时（装备卸下、buff 到期、读档）当前值是否自动截断，需求层对饥饿／体力／理智／负重／HP 五量同型地没有条文。本组沿用 B3 已定的"钳在值域"口径但**不把它当成对越界的裁决**：越界处置一律在 `API-CHT-005` 侧断言并报号，`OPEN-0227` 关闭后若裁"自动截断"，本条与 `API-CHT-005` 同批改一句
 
 ### API-CHR-009  `SpendVigor(Delta, CauseId)`  [契约已定]（恢复不经函数，由 `JOB-PRESSURE-TICK` 驱动）
 - 上游：↑ `INT-VIGOR`（恢复式与归零效果）· `ADR-S-0009` D-1/D-5
@@ -174,7 +174,7 @@
 
 ## 9. 不许出现的写法
 
-- 复述需求层数值（应写 `↑ INT-*`）；给未定项拍值（L3）——本组红线两条：**不得给 `OPEN-0223` 猜一种取整**、**不得给 `INT-SANITY-POOL` 填贡献值**。
-- 在 `API-CHR-*` 内自算 AC 合计、自算伤害或自调随机数（↑ `INV-01`/`INV-02`）：归零扣 HP 只能转 `API-CHT-DAMAGE`，低理智刷怪只能由 `MOD-ECO` 订阅事件后自行判。
+- 复述需求层数值（应写 `↑ INT-*`）；给未定项拍值（L3）——本组红线四条：**不得给 `OPEN-0223` 猜一种取整**、**不得给 `INT-SANITY-POOL` 填贡献值**、**不得给 `OPEN-0227` 择"截断"或"不截断"**、**不得给 `OPEN-0228` 填伤害类型实参**（后两条 = 第十九批二次回流，落点见 `CG-DICE` 的 `GWT-CHT-09`）。
+- 在 `API-CHR-*` 内自算 AC 合计、自算伤害或自调随机数（↑ `INV-01`/`INV-02`）：归零扣 HP 只能转 `API-CHT-DAMAGE`（该转交的类型实参 ⛔`OPEN-0228`），低理智刷怪只能由 `MOD-ECO` 订阅事件后自行判。
 - 写 `UCLASS` 名与宿主细节（归 `20-MODULE/22` 第 4 节）；把"档"或"效果位"存进存档载荷（`ADR-S-0009` D-2/D-7）。
 - 用"今天是否结算过"的布尔位做幂等（读档后不可靠）——幂等键一律 `AnchorSimSeconds`。

@@ -5,7 +5,7 @@
   req_src="需/40-INTERFACE.md 第三节 需/10-CORE/13-combat.md 第 3.4 节 第 3.4.2 节 需/10-CORE/12-character.md 第 3.1 节"
   provides="TYP-* RUN-*" consumes="MOD-CHT MOD-SAV MOD-ITEM MOD-MGC MOD-FOOD"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/33-dice-damage.md 10-ARCH/16-determinism-rng.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 60-DATA-MODEL/61-enums.md"
-  blocks="OPEN-0224 OPEN-0225"
+  blocks="OPEN-0224 OPEN-0225 OPEN-0226 OPEN-0227 OPEN-0228"
 -->
 
 > 状态：`[契约已定]`（2026-11-10 · B4）。本文件是 `62-structs.md` 的**同族分册**——`62` 已接近行数预算（`L5`），故自 B4 起按"面"分家：`62` = 时钟／到期／属性与压力，`65` = 骰子／伤害／叠加，后续批次依此新增分册（`66` 容器物品、`67` 经济势力……逐批立）。**分册之间不重复定义同一节点**，跨面引用一律写节点 ID。
@@ -64,7 +64,7 @@
 
 - **不存**：`MaxHp`（= 需求层上限式经 `API-CHT-003` 现算）、`SchemaVersion` 之外的等级／职业快照（那是 `RUN-CHR-*` 与 `RUN-CLS-*` 的面）、倒下／死亡标记（派生沿）。
 - ⛔ **`OPEN-0225`**：上限式里的"力量加成"项在需求层无定义体 → 该只求值项走 `DT_CombatCfg` 的 `HP-*` 行，缺值即启动断言；**`CurrentHp` 面不受影响**。
-- **上限下调使当前值越界**：本层不自动截断，只在结算入口与读档校验处断言并报号（`ADR-S-0010` D-3 观察项）。
+- **上限下调使当前值越界**：本层不自动截断，只在结算入口与读档校验处断言并报号 —— ⛔**`OPEN-0227`**（需求层对 HP／三压力／负重五量同型地没有条文；`ADR-S-0010` D-3 观察项）。
 
 ### 2.4 RUN-CHT-MITIGATIONS / TYP-MITIGATION-ENTRY  `FAnjiaoMitigations` ｜ `FAnjiaoMitigationEntry`  [契约已定]
 > 管线"类型判定 + 固定减伤"两步的事实源 = **这个集合**；合成后的倍率是派生值，不落盘。
@@ -86,7 +86,7 @@
 | `InjectionSeq` | `int64` | 同刻二级决胜键（取 `NextInjectionSeq` 分配） | `API-CHT-004` | 同 API | **Y** | `ADR-S-0010` D-5 |
 
 - **不存**：合成后的总倍率、免疫判定的缓存、"上一次结算用了哪条"——全部每次现算（`GWT-CHT-08`）。
-- `FLAT_REDUCE` 保留在枚举里但**首版无人注入**：管线已有这一步（↑ 第①条），无来源表时不填值即是"空集"，比删掉这一步或自造来源都忠实。
+- `FLAT_REDUCE` 保留在枚举里但**首版无人注入**：管线已有这一步（↑ 第①条），无来源表时不填值即是"空集"，比删掉这一步或自造来源都忠实。⛔**`OPEN-0226`** —— 需求层全库只有 `36a-armor` 的玛瑙戒一行像"定减"，而那行同时能读成"抗性减半"，且没有任何一处把该步的数值 owner 指派给某个模块；B8 装备注入路径等这一号关闭。
 
 ### 2.5 TYP-STACK-CONTRIBUTION / TYP-STACK-OUTCOME  `FAnjiaoStackContribution` ｜ `FAnjiaoStackOutcome`  [契约已定]
 > `API-CHT-003` 的入参与出参；**求值服务无状态**，故这两者都不是运行时状态。
@@ -116,7 +116,8 @@
 | `TYP-HP-ZERO-CROSS` | `FAnjiaoHpZeroCrossEvent` | `TargetRowId`（`FName`，同第 2.6 节口径）、`Direction`（跨零／自零恢复，`TYP-HP-CROSS-DIRECTION`）、`AtSimSeconds` | `EVT-CHT-002` |
 
 - 纪律同 `62` 第 2.10 节：查询值与事件载荷**一律不落盘**；载荷只带**身份 + 数值 + 绝对时刻**，不带"该怎么反应"。
-- ⛔ **同一内容行的多实例区分**（例：三只同狼行 ID 的怪各自血量）：需求层与本层 B2/B3 都未给"运行时实例身份"的形状，本批**不预造节点**——载荷以 `FName` 行 ID 表达身份，实例序号待实体生命周期批次（B10 队伍／B13 地牢生成）定形后统一引入（届时只加一列 `InstanceOrdinal`，签名与调用方不动）。
+- ⛔ **同一内容行的多实例区分**（例：三只同狼行 ID 的怪各自血量）：**逐实例**这一事实需求层已定 —— ↑ `需/11-world 第 6.2.1 节`（装备按 `equip_id` + 实例属性、品质与耐久逐件存）＋ ↑ `需/23-ecology 第 1.3.1 节`（1 个实体 = 1 只）。缺的只是**本层的工程形状**：载荷暂以 `FName` 行 ID 表达身份，实例序号待实体生命周期批次（B10 队伍／B13 地牢生成）出一条 `ADR-S` 后统一引入（届时只加一列 `InstanceOrdinal`，签名与调用方不动）。
+- ⛔ **`OPEN-0228`**：`TYP-DAMAGE-REQUEST.Type` 对"周期性状态扣血"（饥饿归零那类）该填什么，需求层未表态。注意 `TYP-DAMAGE-SOURCE-KIND` 里的"压力连锁"是**来源分类**、不参与减免判定，不能拿它当伤害类型代偿；`INT-DAMAGE-TYPE` 的现有成员里也没有对应档。本层**不新增枚举成员、不猜口径**，`MOD-CHR` → `API-CHT-DAMAGE` 的这条调用路径停在 `[设计中]`，缺值即断言报号（`30-CONTRACT/33` 的 `GWT-CHT-09`）。
 - `EVT-CHT-001` 带 `HpBefore`/`HpAfter` 是**呈现需要**（飘字与战报），不构成第二事实源——它不进存档。
 
 ## 3. 与需求层 `INT-SAVE` 的时间面对账
@@ -140,14 +141,14 @@
 | `RoundingMode` | `TYP-ROUNDING-MODE`（复用 `62`） | 求值舍入口径 | `[契约已定]`（形状）；战斗侧首版无 `RATE` 行 |
 | `SourceRef` | `FString` | 逐行写需求层出处（`需/13-combat 第 3.4.2 节` / `↑ INT-DAMAGE-TYPE` / `↑ OPEN-0224`），使"表里为什么是这个数"可机械审计 | `[契约已定]` |
 
-- **两组空列 = 两个接缝**：`CRIT-*` 行（`OPEN-0224` 六问）与 `HP-TERM-STR` 行（`OPEN-0225` 力量加成）。本批**一行都不填**；`SEQ-BOOT` 读到 `API-CHT-006`/`API-CHT-005` 所需的行缺失 → 断言失败并报号（`GWT-CHT-07`），**禁止**回退默认值。
+- **四组空列 = 四个接缝**：`CRIT-*` 行（`OPEN-0224` 六问）、`HP-TERM-STR` 行（`OPEN-0225` 力量加成）、`MITIG-*` 行（`OPEN-0226` 固定减伤的来源与档位）、`TRUNC-*` 行（`OPEN-0227` 上限下调是否截断）。本批**一行都不填**；`SEQ-BOOT` 读到 `API-CHT-006`/`005`/`DAMAGE` 所需的行缺失 → 断言失败并报号（`GWT-CHT-07`/`09`），**禁止**回退默认值。`OPEN-0228` 不落本表（它缺的是**类型成员**，不是数值），走 `61-enums` 的 `TYP-DAMAGE-TYPE` 断言。
 - 与 `DT_PressureCfg`／`DT_GameCalendar` 同理：本表是**本层自有技术配置**，不是需求层 `30-SCHEMA` 的业务表，不参与 `TAB-ASSETS` 绑定口径。
 - 为什么集中一张表：暴击档、抗性档位、上限项这三处若各自硬编码，`API-CHT-006` 与 `API-CHT-005` 与 `API-CHT-004` 就要各写一遍阈值（`L1`），且需求层关闭 `OPEN-0224` 后改动面从"填表"变成"改代码 + 迁用例"。
 
 ## 5. 本批不定义（防越界清单）
 
 - 武器／法术／怪物伤害骰与倍率的**具体数值**：↑ `需/36b-weapons`、`需/31-spells-*`、`需/23-ecology`（呈现与数据落地归 B6 管线，绑定归 `64`）。
-- HP 归零后的后果（倒下／死亡／重伤）与任何"死亡"枚举：需求层未在接口层定义 → 本层**不建** `TYP-DEATH-*` 之类节点（`20-MODULE/23` 第 8 节观察项）。
+- HP 归零后的后果与任何"死亡"枚举：需求层的结论是**归零即直接死亡、无濒死机制**（↑ `需/11-world 第 6.1 节`），那是**世界层规则、不是数据面**，且需求层没有"倒下／重伤"档 ⇒ 本层**不建** `TYP-DEATH-*` 之类节点；`EVT-CHT-002` 只给跨零沿，死亡判定由消费方按该节做（`20-MODULE/23` 第 8 节）。
 - 法术 DC、环位、专注、动作时长与站定细则：↑ `INT-SPELL-DC` `INT-CONCENTRATION` `INT-ACTION-SPEED` `INT-STAND-STILL`（B10/B11）。
 - buff 槽位与增益呈现载荷（↑ `INT-BUFF-SLOT`，需求层字段面在 B11）：本批**不预留节点**。
 - 体积轨、掉落表、价格：与本面无关，`63`/`66`/`67` 各自的面。
