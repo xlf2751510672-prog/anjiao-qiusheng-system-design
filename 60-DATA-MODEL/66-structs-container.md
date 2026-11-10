@@ -161,7 +161,7 @@
 | 装束预设（↑ `需/24-equip-item 第 5.3 节`，需求层存档格未细分） | `RUN-ITEM-PRESET`（玩家输入，非派生） | Y |
 | 迁移（↑ `INV-07`） | 五个 `RUN-*` 各带 `SchemaVersion`；改档边界／系数／上限**不产生迁移**，只有实例新增字段才迁移 | Y |
 
-## 4. `DT_ItemCfg` RowStruct（形状本批定，数值由 B6 落表）
+## 4. `DT_ItemCfg` RowStruct（形状本批定；数值由内容批次落表，`CW-*`／`WP-*`／`TOOL-WEAR-*`／`MITIG-*` 四组 ⛔ 零值 —— `ARC-DATAPIPELINE` D-2）
 
 | 字段 | UE 类型 | 语义 | 状态 |
 |---|---|---|---|
@@ -184,7 +184,7 @@
 
 ## 5. 本批不定义（防越界清单）
 
-- 物品业务表的**列与数值**（重量、价格、类别基准耐久、材质与品质系数、稀有度权重、逐件 CW/WP/SC 值）：↑ `需/30-DATA/30-SCHEMA.md`、`需/36a-armor`、`需/36b-weapons`、`需/32-recipes-materials`；呈现与落地归 B6，绑定归 `64`。
+- 物品业务表的**列与数值**（重量、价格、类别基准耐久、材质与品质系数、稀有度权重、逐件 CW/WP/SC 值）：↑ `需/30-DATA/30-SCHEMA.md`、`需/36a-armor`、`需/36b-weapons`、`需/32-recipes-materials`；呈现与落地归内容批次（派生管线见 `ARC-DATAPIPELINE` D-2），绑定归 `64`。
 - **经济定价与交易**（稀有度 × 品质 → 价格）：归 B12（`67-structs-economy`），本批只把 `TYP-RARITY`／`TYP-QUALITY` 作为**表行常量**引用。
 - **设施侧两层耐久**（L2 耗材税 + L3 状态衰减）：归 B8，状态机是 `SM-FACILITY-STATE`（`40-STATE/44`，保持 `[未开工]`）；两侧**不共用 HP、不共用公式、不共用状态机**（↑ `需/24-equip-item 第 3.5 节`、↑ `ADR-0006`）。
 - **维修的执行侧**（锻打台／缝纫架、工时、驱动、体力扣除节拍）与**弹药回收的产出结算**：归 B8；本批只出 `TYP-REPAIR-QUOTE` 与 `EVT-ITEM-005`。
