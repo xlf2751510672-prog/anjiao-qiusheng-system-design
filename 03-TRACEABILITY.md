@@ -16,8 +16,8 @@
 | ADR-S-0002 | adr | 已接受 | 95-DECISION/51-ADR/ADR-S-0002-ue-project-topology.md | `INT-GAME-DAY` `INT-SAVE` `INT-DIE-ROLL` `INT-WEIGHT-CAP` | 需/PROJECT-BRIEF.md 需/01-IMPACT.md | - |
 | ADR-S-0005 | adr | 已接受 | 95-DECISION/51-ADR/ADR-S-0005-windows-toolchain.md | `可运行必需` `INV-01` `INV-02` `INT-DIE-ROLL` | 需/PROJECT-BRIEF.md | - |
 | ADR-S-0006 | adr | 已接受 | 95-DECISION/51-ADR/ADR-S-0006-persistence.md | `INT-SAVE` `INV-07` `INV-08` | 需/40-INTERFACE.md 需/10-CORE/11-world.md | - |
-| ADR-S-0007 | adr | 已接受 | 95-DECISION/51-ADR/ADR-S-0007-asset-strategy.md | `可运行必需` `TAB-ITEMS` `INT-FOOTPRINT` `INT-BODY-SIZE` `INT-SAVE` | 需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/23-ecology.md | OPEN-0218 |
-| ARC-ASSET | arch | 契约已定 | 10-ARCH/18-asset-pipeline.md | `可运行必需` `INT-FOOTPRINT` `INT-BODY-SIZE` `INT-RARITY-LADDER` `INT-DAMAGE-TYPE` | 需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/24-equip-item.md | OPEN-0218 |
+| ADR-S-0007 | adr | 已接受 | 95-DECISION/51-ADR/ADR-S-0007-asset-strategy.md | `可运行必需` `TAB-ASSETS` `TAB-ITEMS` `INT-FOOTPRINT` `INT-BODY-SIZE` `INT-SAVE` | 需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/23-ecology.md | - |
+| ARC-ASSET | arch | 契约已定 | 10-ARCH/18-asset-pipeline.md | `可运行必需` `INT-FOOTPRINT` `INT-BODY-SIZE` `INT-RARITY-LADDER` `INT-DAMAGE-TYPE` | 需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/24-equip-item.md | - |
 | ARC-DATAPIPELINE | arch | 未开工 | 10-ARCH/14-data-pipeline.md | `可运行必需` `INT-RARITY-LADDER` `INT-SPOILAGE-MODEL` | 需/30-DATA/30-SCHEMA.md | - |
 | ARC-OWNERSHIP | arch | 契约已定 | 10-ARCH/12-runtime-objects.md | `可运行必需` `INT-SAVE` `INT-WEIGHT-CAP` `INT-SANITY` | 需/40-INTERFACE.md 需/30-DATA/30-SCHEMA.md | - |
 | ARC-RNG | arch | 未开工 | 10-ARCH/16-determinism-rng.md | `INT-DIE-ROLL` `INV-01` | 需/10-CORE/13-combat.md | OPEN-0079 |
@@ -70,7 +70,7 @@
 | SM-SETTLEMENT-RELATION | state | 未开工 | 40-STATE/45-settlement-relation.md | `INT-FACTION-DIPLOMACY` | 需/20-SYSTEM/25-economy.md | - |
 | TAB-*→TYP-* | model | 未开工 | 60-DATA-MODEL/63-table-mapping.md | `可运行必需` `INT-SPOILAGE-MODEL` `INT-PROJECTILE` `INT-CRAFT-MULT` | 需/30-DATA/30-SCHEMA.md | - |
 | TYP-* | model | 未开工 | 60-DATA-MODEL/61-enums.md | `INT-DAMAGE-TYPE` `INT-BODY-SIZE` `INT-DRIVE` `INT-RARITY-LADDER` `INT-TIER` `INT-HALF-CASTER` `INT-HUNGER` | 需/40-INTERFACE.md | - |
-| TYP-ASSET-* | model | 设计中 | 60-DATA-MODEL/64-asset-binding.md | `可运行必需` `TAB-ITEMS` `TAB-FACILITIES` `TAB-CREATURES` `TAB-EQUIPMENT` `TAB-FOOD` `TAB-SPELLS` `INT-FOOTPRINT` `INT-BODY-SIZE` | 需/30-DATA/30-SCHEMA.md | OPEN-0218 |
+| TYP-ASSET-* | model | 契约已定 | 60-DATA-MODEL/64-asset-binding.md | `可运行必需` `TAB-ASSETS` `TAB-ITEMS` `TAB-FACILITIES` `TAB-CREATURES` `TAB-EQUIPMENT` `TAB-FOOD` `TAB-SPELLS` `INT-FOOTPRINT` `INT-BODY-SIZE` | 需/30-DATA/30-SCHEMA.md | - |
 
 ## 反向索引（上游 ID → 本层节点）
 
@@ -145,6 +145,7 @@
 | `OPEN-0203` | DOC-OPEN-S(95-DECISION/97-OPEN-S.md) |
 | `OPEN-0218` | DOC-OPEN-S(95-DECISION/97-OPEN-S.md) |
 | `OPEN-0219` | DOC-OPEN-S(95-DECISION/97-OPEN-S.md) |
+| `TAB-ASSETS` | ADR-S-0007(95-DECISION/51-ADR/ADR-S-0007-asset-strategy.md) TYP-ASSET-*(60-DATA-MODEL/64-asset-binding.md) |
 | `TAB-CREATURES` | TYP-ASSET-*(60-DATA-MODEL/64-asset-binding.md) |
 | `TAB-EQUIPMENT` | TYP-ASSET-*(60-DATA-MODEL/64-asset-binding.md) |
 | `TAB-FACILITIES` | TYP-ASSET-*(60-DATA-MODEL/64-asset-binding.md) |

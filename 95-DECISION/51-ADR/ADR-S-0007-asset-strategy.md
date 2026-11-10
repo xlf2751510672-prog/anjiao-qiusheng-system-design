@@ -1,11 +1,11 @@
 # ADR-S-0007 · 资产策略：灰盒先行 + 绑定契约 + 逐个替换 ｜ 格式沿用需求层 `90-DOC-RULES` 5.2 节
 
 <!--HEAD id="ADR-S-0007" kind="adr" status="已接受" max_lines="200"
-  upstream="可运行必需 TAB-ITEMS INT-FOOTPRINT INT-BODY-SIZE INT-SAVE"
+  upstream="可运行必需 TAB-ASSETS TAB-ITEMS INT-FOOTPRINT INT-BODY-SIZE INT-SAVE"
   req_src="需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/23-ecology.md"
   provides="ADR-S-0007 TYP-*" consumes="MOD-*"
   load_with="00-ENTRY 10-ARCH/11-process-topology.md 10-ARCH/18-asset-pipeline.md 60-DATA-MODEL/64-asset-binding.md"
-  blocks="OPEN-0218"
+  blocks="-"
 -->
 
 **状态**：已接受（用户 2026-11-10 指示："暂时用虚幻引擎的默认组件/方块，之后我通过 AI 生成的资产给你，你再依次把方块替换掉；我不懂这块，按你的建议"） ｜ **日期**：2026-11-10 ｜ **决策人**：用户 ｜ **执行**：助手
@@ -15,7 +15,7 @@
 用户的路线本身是对的（先可运行、后好看），但它有一个隐藏前提：**"替换"必须是改一行的事，而不是改十个地方的事**。若一开始把方块硬编进蓝图，后期每个 AI 资产都要打开若干关卡/蓝图逐个换，单人必然半途而废。
 所以本 ADR 的核心不是"用什么资产"，而是**让替换成为结构性动作**：内容与呈现之间必须有一个绑定层，绑定层只认 ID。
 
-⚠ **一项前提不在本层权限内**：绑定键应该写在需求层 `30-SCHEMA` 的哪一列 —— 该项已按 L4 回流为需求层 `OPEN-0218`（七类内容表无资产列，grep 证据在该行）。本 ADR 只做**技术侧的过渡实现**，不替用户裁决列契约。
+✅ **该前提已由需求层闭环**（2026-11-10 第十四批）：本 ADR 曾按 L4 把"绑定键写在需求层哪一列"回流为需求层 `OPEN-0218`；用户择 **A** → 需求层 `ADR-0026` 在 `30-SCHEMA` **新立第八类表 `TAB-ASSETS`**（`asset_id`·`row_ref`·`kind`·`placeholder`·`final`·`status`）。本 ADR 的"过渡实现"因此转为**正式派生**：绑定数据的权威源是 `TAB-ASSETS`，本层 `DT_AssetBinding` 由它生成，**形状不变、位置搬定**（这正是当初选 A 的理由：七类业务表零改动）。
 
 ## 备选与否决
 
@@ -42,10 +42,10 @@ Content/
 
 ### D-2 · 绑定契约：代码与蓝图只认 `asset_id`，永不认路径
 
-- 每行内容数据（物品/设施/生物/法术特效/食物/装备）通过一个 **`asset_id`** 找到它的呈现资产；运行时经只读快照 `TYP-ASSET-BINDING` 解析为 `TSoftObjectPtr<>`（软引用，按需加载）。
-- 呈现分四类槽，一行可同时有若干：`mesh`（网格）· `icon`（UI 图标）· `sound`（交互音效）· `vfx`（特效/材质）。**缺项走默认回退**（缺 mesh → 灰盒方块；缺 icon → 纯色占位图），所以资产**可以一个一个补，不必一批补齐**。
-- 绑定表本身是数据，不是代码：加一件物品 = 加两行（`TAB-ITEMS` 一行 + 绑定表一行）。
-- ⛔ `OPEN-0218`：绑定表**权威归属**（需求层新增 `TAB-ASSETS` 第八类表 vs 各表加列 vs 全归本层）待用户拍板。**过渡实现**：本层 `60-DATA-MODEL/64` 定义的 `Data/DT_AssetBinding` 承担绑定，字段形状按推荐 A 设计，拍板后只需搬位置、不需改形状。
+- 每行内容数据（物品/设施/生物/法术特效/食物/装备）通过一个 **`asset_id`** 找到它的呈现资产；`asset_id` 即需求层 `TAB-ASSETS` 的行 ID，运行时经只读快照 `TYP-ASSET-BINDING`（一行 = 一个业务行 × 一个槽）解析为软引用 `FSoftObjectPath`，按需加载。
+- 呈现分四类槽（= `TAB-ASSETS.kind`）：`Mesh`（网格）· `Icon`（UI 图标）· `Sound`（交互音效）· `Vfx`（特效/材质）。一行业务内容最多四行绑定，**缺项走默认回退**（缺 Mesh → 灰盒方块；缺 Icon → 纯色占位图），所以资产**可以一个一个补，不必一批补齐**。
+- 绑定表本身是数据，不是代码：加一件物品 = 加两行起（`TAB-ITEMS` 一行 + `TAB-ASSETS` 至少一行）。
+- ✅ **权威归属已定**（原 `⛔OPEN-0218`，需求层 `ADR-0026` 选 A）：绑定数据在需求层 `TAB-ASSETS`，本层 `60-DATA-MODEL/64` 的 `Data/DT_AssetBinding` 是它的**生成产物 + 工程列补充**，本层不得另立第二份绑定。
 
 **判定**：全工程 grep 资产路径字面量（`/Game/Art/`、`.StaticMesh'`）命中 = 0（绑定表与引擎默认除外）；任何 Actor 蓝图节点的 Mesh 组件默认值指向 `Placeholder/` = 0（必须留空，运行时由绑定表填）。
 
@@ -95,11 +95,11 @@ Content/
 
 ### D-7 · 台账即进度（本 ADR 的最终目的）
 
-`Data/DT_AssetBinding` 的 `tier`（当前档）列 + 需求层 `TAB-*` 行数 = 一句话可答的两个问题：**"现在有多少还是方块"**、**"哪个系统还全是方块"**。这让"后期逐个替换"从主观愿望变成可跟踪的队列（进 `04-BACKLOG`，不靠记忆）。
+`TAB-ASSETS` 的 `status` 列（`未绑`/`灰盒`/`已替换`/`退回`）+ 本层 `DT_AssetBinding` 的 `Tier` 列（L0–L3）+ 需求层 `TAB-*` 行数 = 一句话可答的两个问题：**"现在有多少还是方块"**、**"哪个系统还全是方块"**。这让"后期逐个替换"从主观愿望变成可跟踪的队列（进 `04-BACKLOG` B17，不靠记忆）。
 
 ## 影响面
 
 - 本层：`10-ARCH/11` D-1（`Content/` 结构）· `10-ARCH/18`（新增，管线正文）· `60-DATA-MODEL/64`（新增，绑定契约）· `91-GLOSSARY`（灰盒/占位/资产台账/绑定键）· `04-BACKLOG`（新增 B17 资产替换队列）· `01-MODULE-MAP`（`MOD-ITEM`/`MOD-BLD`/`MOD-ECO` 呈现归属不变，只经绑定）
-- 上游：`TAB-ITEMS`/`TAB-FACILITIES`/`TAB-CREATURES`/`TAB-EQUIPMENT`/`TAB-FOOD`/`TAB-SPELLS`（被绑定的行 ID）· `INT-FOOTPRINT`·`INT-BODY-SIZE`（灰盒尺寸来源）· `INT-ACTION-SPEED`（D-4 节奏表达）· `INV-06`（同一物品一份权威文本 → 呈现也只有一处）
-- **需求层**：`OPEN-0218` ⏳ 待用户拍板（本 ADR 的过渡实现不依赖其结论，拍板后只搬表不改形状）
+- 上游：**`TAB-ASSETS`（绑定数据权威源，需求层 `ADR-0026` 新立）** · `TAB-ITEMS`/`TAB-FACILITIES`/`TAB-CREATURES`/`TAB-EQUIPMENT`/`TAB-FOOD`/`TAB-SPELLS`（被绑定的行 ID）· `INT-FOOTPRINT`·`INT-BODY-SIZE`（灰盒尺寸来源）· `INT-ACTION-SPEED`（D-4 节奏表达）· `INV-06`（同一物品一份权威文本 → 呈现也只有一处，需求层已把这句扩到呈现面）
+- **需求层**：`OPEN-0218` ✅（2026-11-10 用户择 A → `ADR-0026` 新立 `TAB-ASSETS`）· `OPEN-0219` ✅（幽灵列回改完毕）→ 本 ADR **无遗留待决前提**
 - 明确不做：首版不追求风格统一、不做资产后处理管线（Substance/Houdini）、不做自定义绑骨动画、不做 DLC 级资源分包/热更

@@ -43,7 +43,7 @@
 | 「价格」 | `API-ECON-PRICE` 单函数三口径（买/卖/黑市） | `MOD-ECON` |
 | 「一次攻击」 | `SEQ-ATTACK`（时序）内只调 `API-CHT-DIE` + `API-CHT-DAMAGE`，任何模块不得自算 | `MOD-CHT` |
 | 「存档」 | `INT-SAVE`（需求层字段面）+ `RUN-*`（运行时面）+ 第四层 `DB-*`（表结构面） | `MOD-SAV` |
-| 「资产/外观」（需求层未立项，⛔`OPEN-0218`） | `asset_id`（绑定键）+ `TYP-ASSET-BINDING`（绑定表）+ `RUN-ASSET-LEDGER`（台账快照）+ `.uasset`（本体，走 LFS） | 绑定归数据，本体归 `Content/`；**任何模块都不得自己持有资产路径** |
+| 「资产/外观」（需求层 `TAB-ASSETS`，`ADR-0026` 已立项） | `asset_id`（绑定键）+ `TYP-ASSET-BINDING`（绑定表行）+ `RUN-ASSET-LEDGER`（台账快照）+ `.uasset`（本体，走 LFS） | 绑定归数据，本体归 `Content/`；**任何模块都不得自己持有资产路径** |
 | 「数据库」（用户提问，答案：**首版没有**） | 静态值 = DataTable（只读）· 进度 = `USaveGame` 版本化槽 · 调试 = JSON 单向导出 | `MOD-SAV`（写入唯一）；SQLite 只在 `ADR-S-0006` D-4 触发条件成立后评估 |
 
 ## 三、单位与写法（层间口径）
