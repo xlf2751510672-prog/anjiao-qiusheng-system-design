@@ -1,10 +1,10 @@
 # 数据模型：枚举全集：时间相位/季/区域难度 + 伤害类型/体型/驱动/稀有度/设施档/施法类型
 
 <!--HEAD id="TYP-*" kind="model" status="设计中" max_lines="300"
-  upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-SAVE INV-07 INT-DAMAGE-TYPE INT-BODY-SIZE INT-DRIVE INT-RARITY-LADDER INT-TIER INT-HALF-CASTER INT-HUNGER INT-ATTR-MOD INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-SANITY-POOL"
+  upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-SAVE INV-07 INT-DAMAGE-TYPE INT-BODY-SIZE INT-DRIVE INT-RARITY-LADDER INT-TIER INT-HALF-CASTER INT-HUNGER INT-ATTR-MOD INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-SANITY-POOL INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-STAND-STILL"
   req_src="需/40-INTERFACE.md 需/30-DATA/30-SCHEMA.md"
   provides="TYP-* RUN-*" consumes="MOD-SAV MOD-WRL MOD-CHR"
-  load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md"
+  load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 60-DATA-MODEL/65-structs-combat.md"
   blocks="OPEN-0221 OPEN-0222"
 -->
 
@@ -28,7 +28,8 @@
 | `TYP-CONTRIBUTION-MODE` | 枚举 | 本文件 第 2.2 节 | **Y** | ⛔ 同上（本层表示选择 `[技术值]`） | `[契约已定]` |
 | `TYP-REST-KIND` | 枚举 | 本文件 第 2.2 节 | N（只进事件载荷） | ↑ `需/13-combat 第 2.3.8 节` | `[契约已定]` |
 | `TYP-RING-BLOCK-TIER` / `TYP-REGEN-RATE-TIER` / `TYP-VOLUME-TRACK` / `TYP-CFG-KIND` / `TYP-ROUNDING-MODE` | 枚举（辅助） | 本文件 第 2.3 节 | N | ↑ 三压力接口 + 本层 `[技术值]` | `[契约已定]`；后两条的第二个取值 ⛔`OPEN-0133`/`OPEN-0223` |
-| `TYP-*` 其余（伤害类型/体型/驱动/稀有度/设施档/施法类型…） | 枚举 | 待填（B4~B13） | — | 各 `INT-*` | `[未开工]` |
+| `TYP-DAMAGE-TYPE` / `TYP-RNG-DOMAIN` / `TYP-ADVANTAGE` / `TYP-ADVANTAGE-SOURCE` / `TYP-MITIGATION-KIND` / `TYP-MITIGATION-CHANNEL` / `TYP-DAMAGE-SOURCE-KIND` / `TYP-STACK-KIND` / `TYP-DAMAGE-RESULT-KIND` / `TYP-HP-CROSS-DIRECTION` | 枚举（战斗与随机面） | 本文件 第 2.4 节 | 见该节逐条 | ↑ `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-DAMAGE-TYPE` `INT-STAND-STILL` `FORM-STACK-01` | `[契约已定]`；`FLAT_REDUCE` 成员首版无来源（第 2.4 节纪律） |
+| `TYP-*` 其余（体型/驱动/稀有度/设施档/施法类型…） | 枚举 | 待填（B5/B8/B11/B12） | — | 各 `INT-*` | `[未开工]` |
 | 结构体全集 | `USTRUCT` | `62-structs.md` | 见该文件 | — | 时间空间子集 + 属性压力子集 `[契约已定]` |
 
 ## 2. 字段模板（逐条复制）
@@ -133,8 +134,78 @@
 | `TYP-CFG-KIND` | `EAnjiaoCfgKind` | `BAND_EDGE`、`PERIOD`、`RATE`、`MULT`、`FLAG`、`CAP` | `DT_PressureCfg` 的 `Kind` 列（`62-structs` 第 2.11 节） | N（表随包静态） | 本层 `[技术值]` `[契约已定]` |
 | `TYP-ROUNDING-MODE` | `EAnjiaoRoundingMode` | `FLOOR`、`CEIL`、`ACCUMULATE`（**三值只是 `OPEN-0223` 三个备选的形状，不是三种都合法**） | `DT_PressureCfg.RoundingMode` 列 → `JOB-PRESSURE-TICK` | N | ⛔ **`OPEN-0223`**：需求层未裁定 ⇒ 本列**留空**，启动期断言失败并报号（`GWT-ATTR-08`）。裁决后只填一行，成员名与签名不动 |
 
-### 2.4 其余子集（待填）
-- 待填（B4 伤害类型、B5 稀有度、B8 驱动与设施档、B11 施法类型…）。每批填时**沿用 第 2.1 节的六列格式**：UE 类型 / 成员 / 上游 `↑` / 谁写谁读 / 是否持久化 / 禁止事项。
+### 2.4 战斗与随机子集（B4 已定）
+
+> 本节的共同纪律：**枚举成员只是把需求层已定的中文口径切成可判定的符号**，任何档位数值、倍率、骰面都不出现在本节（L1）；语义一律 `↑`。UE 类型一律 `UENUM(BlueprintType) : uint8`，除注明外**不持久化为独立字段**（只随所属载荷成员落盘）。
+
+#### TYP-DAMAGE-TYPE  `EAnjiaoDamageType`  [契约已定]
+- 成员（13 个，与需求层的 13 类**一一对应、顺序即口径**）：`BLUNT`、`PIERCE`、`SLASH`、`FIRE`、`COLD`、`LIGHTNING`、`ACID`、`POISON`、`FORCE`、`PSYCHIC`、`RADIANT`、`NECROTIC`、`THUNDER`
+- 取值域语义：↑ `INT-DAMAGE-TYPE`（定义体 `需/13-combat 第 3.4 节`）；本文件**不写中文名对照**（那是内容表与 `MOD-UI` 的呈现映射，B6/B14）
+- 谁写：无（作字段与参数）；谁读：`API-CHT-004`/`API-CHT-DAMAGE`、`MOD-ITEM`（`36a` 逐件标注）、`MOD-ECO`（生物天然抗性）
+- 持久化：**Y**（随 `TYP-MITIGATION-ENTRY` 落盘，见 `65-structs-combat` 第 2.4 节）
+- 禁止：① 第 14 种类型（新增类型须先回需求层改 `INT-DAMAGE-TYPE`，L3/R6）；② 用 `FName` 或 `FString` 传伤害类型（grep 到即违例，`GWT-CHT-08`）；③ 把"无类型"当成员（`NONE`）——环境类伤害同样必须归一类
+
+#### TYP-RNG-DOMAIN  `EAnjiaoRngDomain`  [契约已定]
+- 成员：`COMBAT`（命中与伤害骰）、`LOOT`（掉落）、`SPAWN`（刷怪与每日刷新）、`GENERATION`（世界与地牢生成）、`SAMPLING`（其余抽样：抽样、噪声、非玩法随机）
+- 上游：↑ `INT-DIE-ROLL` 列举的用途分类（第①条的"命中、伤害骰、掉落、刷新、生成"）；五分为本层落地选择 `[技术值]`（`ARC-RNG` 1.2）
+- 谁写：无（作参数与 `RUN-RNG-STREAMS.DrawsUsed` 的键）；谁读：`API-CHT-DIE`、`MOD-SAV`
+- 持久化：**Y**（作 `TMap` 键）
+- 判定：新增域 = `RUN-RNG-STREAMS` 迁移（补一条 `DrawsUsed = 0`，`65` 第 2.1 节）；**禁止**用域名字符串或 `int32` 裸下标代替本枚举
+
+#### TYP-ADVANTAGE  `EAnjiaoAdvantage`  [契约已定]
+- 成员：`NONE`、`ADVANTAGE`、`DISADVANTAGE`（三值**互斥完备**：同时存在时按抵消处理，结果即 `NONE`）
+- 取值域语义：↑ `INT-DIE-ROLL` 第③条（双骰取高/取低，全工程仅 `API-CHT-DIE` 一处实现）；抵消规则 ↑ `需/13-combat 第 2.3.6 节`
+- 谁写：调用方（`API-CHT-006` 的 `TYP-ATTACK-INTENT`）；谁读：`API-CHT-DIE`
+- 持久化：N（只在结算链内瞬时存在）
+- 禁止：① 第四值（"双重优势"之类）——需求层未定义，且会破坏"双骰"这一唯一实现；② 消费方自己掷两次再挑（那等于把唯一实现复制出去，↑ `INV-01`）
+
+#### TYP-ADVANTAGE-SOURCE  `EAnjiaoAdvantageSource`  [契约已定]
+- 成员 = **需求层已定来源**，逐个挂上游：`STAND_SHORT`（站定不足，↑ `INT-STAND-STILL`）、`VIGOR_ZERO`（体力归零强制劣势，经 `API-CHR-007` 的位）、`COVER`（掩护，↑ `需/13-combat 第 2.3.6 节`）、`SPELL_EFFECT`（法术造成的优劣势，↑ `需/14-magic`）
+- 谁写：判定方（`STAND_SHORT` 的判定归 B10，⛔`OPEN-0024`；`VIGOR_ZERO` 归 `MOD-CHR`）；谁读：`API-CHT-006` 组装 `TYP-ADVANTAGE`
+- 持久化：N
+- 判定：本枚举是**解释与叠加用途**（哪几条来源同时成立），不携带倍率；成员增加须先在需求层找到该来源，禁止本层发明（L3）
+
+#### TYP-MITIGATION-KIND  `EAnjiaoMitigationKind`  [契约已定]
+- 成员：`RESIST`（抗性）、`IMMUNE`（免疫，管线里终止）、`VULNER`（易伤）、`FLAT_REDUCE`（固定减伤）
+- 上游：↑ `INT-DAMAGE-PIPELINE` 第①②条 · ↑ `INT-DAMAGE-TYPE`（抗性四档与易伤 ×2）
+- **档位不进枚举**：四档 25/50/75/100 是**表列取值**（`DT_CombatCfg` 的 `MULT`/`CAP` 行），本枚举只切"哪一类"——同 `OPEN-0223` 用表列而不造枚举成员的手法
+- 谁写：`API-CHT-004` 的注入方；谁读：`API-CHT-DAMAGE`（互斥判定与顺序）
+- 持久化：**Y**（随 `TYP-MITIGATION-ENTRY`）
+- ⚠ `FLAT_REDUCE` 首版**无人注入**（需求层未指派数值 owner）：成员保留是因为管线有这一步（↑ 第①条），空集是"无来源"的忠实表达，不是实现值（`20-MODULE/23` 第 8 节）
+
+#### TYP-MITIGATION-CHANNEL  `EAnjiaoMitigationChannel`  [契约已定]
+- 成员：`EQUIP`（装备／饰品词条）、`SPELL`（法术）、`CLASS_FEATURE`（职业能力——需求层"非装备非法术"的**唯一例外**，野蛮人狂暴一系）
+- 上游：↑ `需/13-combat 第 3.4.3 节`「伤害抗性来源」
+- 谁写：注入方；谁读：`API-CHT-004` 的注入校验
+- 持久化：**Y**
+- 禁止：**`FOOD` 与 `RACE` 不得成为成员**（需求层明确"食物不给元素抗性、玩家人类白板无种族抗性"，↑ 同节 + ↑ `OPEN-0115` 作废口径）；"装备最多 2 种类型抗性""不得堆出全类型 50% 以上"两条平衡红线是**注入校验**，owner 在 B8 装备批次，本枚举不含校验逻辑
+
+#### TYP-DAMAGE-SOURCE-KIND  `EAnjiaoDamageSourceKind`  [契约已定]
+- 成员：`WEAPON`（武器攻击）、`SPELL`（法术与戏法）、`ENVIRONMENT`（陷阱、失温、掉落伤害等）、`PRESSURE`（三大压力归零的连锁扣血，经 `API-CHR-007` 的位转交）
+- 性质：本层**解释用分类** `[技术值]`（`ADR-S-0010` D-7）——战报、飘字、`MOD-UI` 需要知道"这滴血谁扣的"；需求层未给伤害来源分类，故本枚举不携带任何规则
+- 谁写：管线调用方；谁读：`EVT-CHT-001` 载荷、`MOD-UI`
+- 持久化：N（只进事件载荷）
+- 禁止：用它区分"能不能减免"（减免只看抗性集合，↑ `INT-DAMAGE-PIPELINE` 第②条）
+
+#### TYP-STACK-KIND  `EAnjiaoStackKind`  [契约已定]
+- 成员：`ADDITIVE`（加值型 → 池内取最高）、`RATIO`（比率型 → 千分比定点连乘）
+- 上游：↑ `FORM-STACK-01` 第③条
+- 谁写：各贡献项投递方；谁读：`API-CHT-003`
+- 持久化：**Y**（随各 owner 的修改器／贡献项列表，见 `62` 的 `TYP-ABILITY-MODIFIER` 与 `65` 的第 2.5 节）
+- 禁止：第三种合算方式（如"取最低""叠加求和"）——需求层只定这两类；新语义先回需求层（R6/L3）。**池名不在本节建枚举**：池的成员分类来自多处需求节，本层用 `FName` 承载（`65` 第 2.5 节），避免造出一套与需求层不同名的第二分类
+
+#### TYP-DAMAGE-RESULT-KIND  `EAnjiaoDamageResultKind`  [契约已定]
+- 成员：`DAMAGED`（正常扣血）、`IMMUNED`（免疫终止，未掷减免）、`MITIGATED_TO_ZERO`（减免后归零）
+- 性质：本层**结算结果分类** `[技术值]`，供事件与面板解释；三者都不改变"HP 只能经 `API-CHT-005` 变"这条
+- 谁写：`API-CHT-DAMAGE`；谁读：`EVT-CHT-001`、`MOD-UI`
+- 持久化：N
+- 禁止：加 `MISS`——失手在 `API-CHT-006` 的命中判定里已终止，根本不会进入管线（↑ 第①条的顺序契约）
+
+#### TYP-HP-CROSS-DIRECTION  `EAnjiaoHpCrossDirection`  [契约已定]
+- 成员：`TO_ZERO`（当前值跨到零）、`FROM_ZERO`（自零恢复为正）
+- 谁写：`API-CHT-005` 的沿检测；谁读：`EVT-CHT-002` 订阅方
+- 持久化：N（只进事件载荷）
+- 禁止：加 `DOWNED`/`DEAD` 之类成员——HP 归零后的后果需求层未在接口层定义，本层不判死亡（`20-MODULE/23` 第 8 节观察项）
 
 ## 3. 与需求层 `30-DATA` 的列映射
 - 待填（B6：对照 `需/30-DATA/30-SCHEMA.md` 八类表逐列给 RowStruct 字段，落 `63-table-mapping.md`）。
@@ -144,4 +215,5 @@
 - 本批结论：**时间面只持久化一个 `int64`**（`RUN-GAME-CLOCK.SimSeconds`，见 `62-structs`）+ 到期队列项的绝对截止时刻；`TYP-DAY-PHASE`/`TYP-SEASON`/`TYP-REGION-DIFFICULTY` 一律**不持久化**。
 - 理由：`INV-07` 要求"新增或改名必须带版本号与迁移规则"——派生量越少落盘，将来改日长/改季长时的迁移面越小（`ADR-S-0008` D-5/D-7）。
 - 其余 `RUN-*` → 存档字段 + 版本号 + 迁移规则：待填（B7/B16）。
+- **B4 补记（战斗与随机面）**：持久化的枚举只有 `TYP-DAMAGE-TYPE`（作抗性项字段）、`TYP-MITIGATION-KIND`、`TYP-MITIGATION-CHANNEL`（随 `TYP-MITIGATION-ENTRY`）与 `TYP-RNG-DOMAIN`（作 `TMap` 键）；`TYP-ADVANTAGE` / `TYP-ADVANTAGE-SOURCE` / `TYP-DAMAGE-SOURCE-KIND` / `TYP-DAMAGE-RESULT-KIND` / `TYP-HP-CROSS-DIRECTION` 一律**不持久化**——它们是结算链内的瞬时解释量（`ADR-S-0010` D-7）。`TYP-STACK-KIND` 随各 owner 的贡献项落盘，本身不单独成字段。
 - **B3 补记（属性与压力面）**：持久化的枚举只有 `TYP-ABILITY`（作键）、`TYP-SANITY-POOL` 与 `TYP-CONTRIBUTION-MODE`（随池贡献项）；`TYP-PRESSURE-BAND` / `TYP-PRESSURE-ID` / `TYP-REST-KIND` **一律不持久化**——同一理由（`ADR-S-0009` D-2）：派生量与查询参数越少落盘，改阈值档位的迁移面越小（`INV-07`）。

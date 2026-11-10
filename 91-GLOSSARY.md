@@ -1,5 +1,5 @@
 <!--HEAD id="DOC-GLOSSARY" kind="rules" status="框架已定" max_lines="120"
-  upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY"
+  upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE"
   req_src="需/02-GLOSSARY.md"
   provides="-" consumes="-"
   load_with="00-ENTRY" blocks="-"
@@ -41,6 +41,14 @@
 | **池贡献项（`TYP-SANITY-CONTRIBUTION`）** | 理智四池的存储单元（`Pool`/`Value`/`Mode`/`SourceId`/可选到期），**列表本身是事实源**，"每池最优"只是可重算缓存（`ADR-S-0009` D-3） | 不是"理智值的一个加数"。若实现成直接写进总值，那条来源一消失就找不到该退到哪一档（`GWT-ATTR-06`） |
 | **定点累加器** | 恢复量除法余数的存储形态：`int32` 分子/分母累计，**攒满 1 点才进位**（`ADR-S-0009` D-5） | 不是 `float` 余数（浮点会让同种子两次跑差 1 点）。它同时是 `OPEN-0223` 三种取整口径的**共同容器**：裁决后只改 `RoundingMode` 一列 |
 | **注入式修改器（`API-CHR-004`）** | 属性加值的登记动作：本模块只入列表并要求 `SourceId` 唯一，**合算语义交给 `MOD-CHT` 的叠加服务**（`ADR-S-0009` D-4） | 不是"本模块算好了再存结果"。列表内出现 `Order`/`StackRule` 字段 = 把 B4 的规则偷抄进 B3（R1/L1） |
+| **随机域（`TYP-RNG-DOMAIN`）** | 一条独立随机流水的身份（`COMBAT`／`LOOT`／`SPAWN`／`GENERATION`／`SAMPLING`），域种子由 `BaseSeed` + 域序数一次性派生（`ARC-RNG` 1.2） | 不是"模块 ID"、不是"调用方名字"；新增域 = 存档迁移（补一条计数），不是加个字符串 |
+| **流水步数（`DrawsUsed`）** | 某域已消耗的抽取次数；一次掷几颗就加几，优势/劣势恒为 2（`ARC-RNG` 1.3） | 不是全局计数器、不是"随机数版本号"。不落盘则读档后重放旧序列，玩家可用存档刷暴击 |
+| **拒绝采样** | 把一个定长随机词无偏地映射到 `[1, M]` 的手法（`ARC-RNG` 1.3） | 不是"多掷一次看是否有效"、不是 `% M`。目的是**换面数不换实现**，用例可跨面数复用 |
+| **同步纯链（管线）** | `API-CHT-DAMAGE` 的执行形态：调用返回即终态，`MOD-CHT` 因此零 `JOB-*`（`ADR-S-0010` D-2） | 不是"性能更好"。是"命中与倒下的因果不许跨帧"与"快进等价"两条判据的唯一实现方式 |
+| **决胜键（`InjectedAtSimSeconds` + `InjectionSeq`）** | "同目标同类型取较新注入的一条"的可重放实现：先比绝对模拟秒，相等再比单调序号（`ADR-S-0010` D-5） | 不是数组尾索引、不是注册先后、不是指针地址——四者读档后都可能与真实顺序不一致 |
+| **千分比定点** | 比率型加值与倍率的存储形态：`int32` 表示千分之几，乘法链按 `SourceId` 字典序枚举（`ADR-S-0010` D-4） | 不是 `float` 百分比（浮点会让同种子两次跑差出点数）；字典序是为整型除法的舍入定序，不是审美 |
+| **逐池明细（`TYP-STACK-DETAIL`）** | 叠加求值输出的一部分：胜出行 + 被压制的行集合，使"同型词条互相压制"可向玩家解释 | 不是"最终值"、不是调试日志。需求层 `FORM-STACK-01` 的"须向玩家可解释"就是靠它落地 |
+| **暴击档接缝（`DT_CombatCfg.CritRule`）** | `OPEN-0224` 在本层的形状：六个开关全部做成表列，**列空即启动断言** | 不是"还没填的默认值"。填它 = 需求层关闭该号之后的动作，本层无权填（L3） |
 
 ## 二、需求层词 → 本层技术对象的拆分对照
 
@@ -55,6 +63,9 @@
 | 「掉落」 | `API-DUN-LOOT`（输入形状）+ 概率表（需求层未出，`⛔OPEN-0139`） | `MOD-DUN` 出流程，`MOD-ITEM` 出物 |
 | 「价格」 | `API-ECON-PRICE` 单函数三口径（买/卖/黑市） | `MOD-ECON` |
 | 「一次攻击」 | `SEQ-ATTACK`（时序）内只调 `API-CHT-DIE` + `API-CHT-DAMAGE`，任何模块不得自算 | `MOD-CHT` |
+| 「抗性 / 免疫 / 易伤 / 固定减伤」 | `RUN-CHT-MITIGATIONS` 注入集合（事实源）+ `API-CHT-004` 注入口 + 管线内的互斥与顺序（派生合成）；**档位是表列取值，不是枚举成员** | `MOD-CHT`（注入与结算唯一）；逐件数值 owner 在 `36a`/`31-spells-*`（B8/B11） |
+| 「叠加 / 同类不叠加」 | `API-CHT-003` 单点无状态求值 + `TYP-STACK-KIND` 二值 + 逐池明细；池名以 `FName` 承载，**本层不建池枚举** | `MOD-CHT` 实现、各 owner 模块投递（CHR／MGC／ITEM／FOOD／BLD） |
+| 「暴击 / 大失误」 | ⛔ **本层不合成**：`API-CHT-006` 停在 `[设计中]` + `DT_CombatCfg.CritRule` 空列 + 缺值断言（`OPEN-0224`） | 需求层 `13-combat 第 2.3.7 节` 补定义体后才谈实装 |
 | 「存档」 | `INT-SAVE`（需求层字段面）+ `RUN-*`（运行时面）+ 第四层 `DB-*`（表结构面） | `MOD-SAV` |
 | 「资产/外观」（需求层 `TAB-ASSETS`，`ADR-0026` 已立项） | `asset_id`（绑定键）+ `TYP-ASSET-BINDING`（绑定表行）+ `RUN-ASSET-LEDGER`（台账快照）+ `.uasset`（本体，走 LFS） | 绑定归数据，本体归 `Content/`；**任何模块都不得自己持有资产路径** |
 | 「数据库」（用户提问，答案：**首版没有**） | 静态值 = DataTable（只读）· 进度 = `USaveGame` 版本化槽 · 调试 = JSON 单向导出 | `MOD-SAV`（写入唯一）；SQLite 只在 `ADR-S-0006` D-4 触发条件成立后评估 |

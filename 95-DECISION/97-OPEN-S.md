@@ -1,5 +1,5 @@
 <!--HEAD id="DOC-OPEN-S" kind="map" status="框架已定" max_lines="200"
-  upstream="OPEN-0024 OPEN-0032 OPEN-0041 OPEN-0050 OPEN-0066 OPEN-0079 OPEN-0133 OPEN-0139 OPEN-0175 OPEN-0176 OPEN-0179 OPEN-0203 OPEN-0218 OPEN-0219 OPEN-0220 OPEN-0221 OPEN-0222 OPEN-0223"
+  upstream="OPEN-0024 OPEN-0032 OPEN-0041 OPEN-0050 OPEN-0066 OPEN-0079 OPEN-0133 OPEN-0139 OPEN-0175 OPEN-0176 OPEN-0179 OPEN-0203 OPEN-0218 OPEN-0219 OPEN-0220 OPEN-0221 OPEN-0222 OPEN-0223 OPEN-0224 OPEN-0225"
   req_src="需/50-DECISION/52-OPEN.md"
   provides="-" consumes="MOD-* API-*"
   load_with="00-ENTRY 04-BACKLOG" blocks="-"
@@ -15,7 +15,7 @@
 
 | OPEN | 卡住的本层节点 | 批次 | 本层占位做法 | 是否阻塞 |
 |---|---|---|---|---|
-| `OPEN-0079` | `API-CHT-DIE` `API-CHT-DAMAGE` 定义体 | B4 | 入口签名先定，取值域留表 | **是**（B4 是红线批次） |
+| ~~`OPEN-0079`~~ ✅**已结**（需求层第五批立项 · `ADR-0003` 提议→已接受 + **`ADR-0017` 补定义体并转 `[已定]`**；本层 B4 于 2026-11-10 解除三处陈旧 `blocks`） | `API-CHT-DIE` `API-CHT-DAMAGE` 定义体 | B4 | 原写法保留：入口签名先定、取值域留表。**现状与原文的差异只有一处**：需求层已把"骰子入口能力（dN／N dM／调整值／优劣势／可种子化）+ 伤害管线四条契约"写进 `40-INTERFACE` 定义体并转 `[已定]`，故 B4 不再需要接缝；`INT-DIE-ROLL`/`INT-DAMAGE-PIPELINE` 的**具体数值**（武器伤害骰、减免档位、暴击参数）仍一律 ↑ 或走 `DT_CombatCfg` | **无**（红线批次已交契约；`API-CHT-006` 另由 `OPEN-0224` 卡住，与本号无关） |
 | `OPEN-0133` | `INT-STACK/SLOT/INVENTORY` 体积轨 | B5 | **首版不实装**，接缝预留字段位 | 否（明确不实装即不阻塞） |
 | `OPEN-0139` | `API-DUN-LOOT` 概率表 | B13 | 输入形状先定，表待需求层出 | 否（B13 靠后） |
 | `OPEN-0176` | 战利品唯一数值源归属 | B13 | 只引用 `24-equip-item 第 4.6 节` | 否 |
@@ -23,7 +23,7 @@
 | `OPEN-0050` `OPEN-0058` | `SM-SANITY` 分池与封顶 | B3 | 池结构先定（4 池 + 池内取高），值走表。**B3 已交形状**：`API-CHR-010`/`011` 入口 + `TYP-SANITY-CONTRIBUTION` 容器（`62-structs` 第 2.9 节）；各池贡献值与封顶数值仍 `⛔` | 否 |
 | `OPEN-0066` | `INT-QUALITY-TIER` 是否合并堆叠 | B5 | 接缝 | 否 |
 | `OPEN-0041` `OPEN-0195` | 刀具定义（`API-ECO-GATHER` 钩子） | B9 | 接缝；采集路径枚举先不冻结 | 否 |
-| `OPEN-0024` | `SM-ACTION-LOCK` 站定细则 | B10 | 判定函数先定，阈值 `[待玩测]` | 否 |
+| `OPEN-0024` | `SM-ACTION-LOCK` 站定细则；B4 起还包括 `TYP-ADVANTAGE-SOURCE.STAND_SHORT` 的**成立判定** | B4 B10 | 判定函数先定，阈值 `[待玩测]`；**B4 只把它做成 `API-CHT-006` 的优劣势输入位**，判定归调用方（B10） | 否（不卡骰子实现） |
 | `OPEN-0032` | `API-ECON-PRICE` 卖价适用范围 | B12 | 按"仅注册商人"保守实现，标 `⛔` | 否 |
 | `OPEN-0175` | `TYP-SC` 数值口径 | B5/B9 | 取值走 `INT-SC-TRAILEFFECT` 引用 | 否 |
 | `OPEN-0179` | 制作域账目（`63-table-mapping` 配方表行数） | B6/B8 | 数据管线按"表为准"，不依赖账目结论 | 否（**需用户拍板项之一**，已同意延后） |
@@ -31,6 +31,8 @@
 | `OPEN-0221` | `API-WRL-010` `GetChunkKey()` / `TYP-CHUNK-KEY` / `FAnjiaoChunkKey` / `CAL-SPACE-CHUNK` | B2 B9 | 接缝：键的形状与取整规则已定，**边长不猜值**；表空 → 启动断言失败并报号（`GWT-TS-07`、`GWT-WRL-07`） | **否**（时钟与格基准不依赖它；`EXP-RESPAWN` 补刷计时要等） |
 | `OPEN-0222` | `API-WRL-005` `GetSeason()` / `EVT-WRL-004` / `TYP-SEASON` / `CAL-SEASON-*` | B2 B9 | 接缝：只定类型与查询形状，季长走表不写死；`TYP-SEASON` **禁止加 `UNKNOWN` 成员**（`61-enums` 第 2 节） | **否**（首版可无季相玩法） |
 | `OPEN-0223`（B3 第十七批新立） | `API-CHR-009` `SpendVigor()` 的**恢复侧**、`RUN-CHR-PRESSURES.RegenAccumulators` 字段宽度、`DT_PressureCfg.RoundingMode` / `TYP-ROUNDING-MODE` 取值 | B3 B7 | 接缝：需求层 `需/12-character 第 3.5.2 节` 把 `1 + (体质调整值 ÷ 5)` 的取整写为 `[待定]`，而 `需/40-INTERFACE.md` 第二节声称"无接口级待定"（需求层 R12 冲突）→ 本层**不择一**：三种口径收敛成表里一列（`ADR-S-0009` D-5），缺值即启动断言并报号（`GWT-ATTR-08`）。裁决后**只填表**，签名、`JOB-PRESSURE-TICK`、池容器一字不动 | **否**（扣减侧、档位、闸门、日代谢不受影响；只卡恢复节奏的实装与 B7 的字段宽度） |
+| `OPEN-0224`（B4 第十八批新立） | **`API-CHT-006` `ResolveAttack()`**（本批唯一按 L7 停在 `[设计中]`、不准入实装的契约）、`DT_CombatCfg` 的 `CRIT-*` 组（六列全空） | B4 B10 B13 | 接缝：需求层三处各写一半（nat20 是否自动命中／大失误后果／暴击范围是否能力参数／倍率式还是额外骰／固定加值是否翻倍／必定暴击是否跳过命中判定），互不相容且未在接口层合成（需求层 R12）→ 本层**六个问题全部做成从 `DT_CombatCfg.CritRule` 读入的参数、一个默认值都不填**；缺值即启动断言并报号（`GWT-CHT-07`）。`API-CHT-DIE` 的后置条件已预留**自然值**回传，裁决后只填表、签名与调用方一字不动 | **是**（阻塞 `API-CHT-006` 一条；本组其余 7 条不受影响，B10 战斗环的命中流程因此只能先实现到"调 `API-CHT-006`"这一层） |
+| `OPEN-0225`（B4 第十八批新立） | `API-CHT-005` `ApplyHpDelta()` 的**上限侧**（`MaxHp` 现算公式里的"力量加成"项）、`DT_CombatCfg` 的 `HP-TERM-STR` 组 | B4 B7 B10 | 接缝：需求层 `需/15-class 第 2 节`"2 级起 = 固定值 + 体质调整值 + **力量加成**"与 `需/12-character 第 3.1 节`"1 级 = 2×固定值 + 体质调整值 + 力量**调整值**"同句两读，接口层无定义体（需求层 R7 同形异义风险）→ 本层**不合成**：HP 上限式的每一项做成 `DT_CombatCfg` 一行、`HP-TERM-STR` 组留空，缺值即 `SEQ-BOOT` 断言并报号 | **否**（`CurrentHp`／扣减／治疗／`EVT-CHT-002` 沿事件均可交实装；只卡上限式的实装与 B7 的字段解释） |
 | ~~`OPEN-0218`~~ ✅**已闭**（2026-11-10 需求层 `ADR-0026`，用户择 A） | 资产绑定键无列可落：本层绑定契约的**权威归属** | B6 **B17** | **已转正**：需求层新立第八类表 `TAB-ASSETS`（六列），本层 `64-asset-binding` 与之**一对一**（前 6 列原样 + 后 8 列本层 `[技术值]`）；`60-DATA-MODEL/64` 第 3 节七行 `⛔` 全部撤除 | **无**（本层阻塞解除，B2 起可直接派生） |
 | ~~`OPEN-0219`~~ ✅**已闭**（同批，用户授权修） | RowStruct 幽灵列：`exposure_delta`（`INT-EXPOSURE` ❌作废）、`wear_layer` 的 L1（`ADR-0006` 已取消） | B6 B8 | 需求层已回改：`exposure_delta` 作废留痕、`wear_layer` 收为 `L2`/`L3`、`TAB-ITEMS.durability` 已决留痕。本层 B6 派生时**仍跳过作废留痕列**（规则不变，只是不再需要 `⛔` 标注） | **无** |
 
@@ -47,6 +49,7 @@
 | `ADR-S-0004` | 帧预算与频率档基线（`[技术值]` 的唯一来源） | ✅ **已接受**（B2 立，`T0~T4` 五档 + 预算表；`10-ARCH/13` D-1 直接引用） | 无（已解除 B2 阻塞；B4 沿用） |
 | `ADR-S-0008` | 游戏时钟单一真源：**`int64 SimSeconds` + 纯派生日/相位/季 + 绝对截止时刻 + 快进同链** | ✅ **已接受**（B2 立；`OPEN-0220` 已于 2026-11-10 第十六批裁 **A+C** 结案、`blocks` 撤除 → ⛔ 残留仅 `OPEN-0222` 季长，只影响表内取值，不影响契约） | 为 B7 存档面、B9 补刷、B12 账单的前置 |
 | `ADR-S-0009` | 三大压力结算口径：**next-due 绝对模拟秒 + 批量补算 / 档位与效果全派生不落盘 / 理智池以贡献项列表为源 / 叠加求值外包 `MOD-CHT` / 定点累加器 / 阈值与周期集中 `DT_PressureCfg`** | ✅ **已接受**（B3 立，2026-11-10；用户批准施工清单＝授权按本层推荐推进。**只定"程序怎么长"，零数值改动**；`blocks="OPEN-0223"` 只卡 D-5 的取整口径） | 为 B4（求值与归零扣血）、B5（口粮注入）、B7（存档面）、B11（环位闸门）的前置 |
+| `ADR-S-0010` | 骰子与伤害管线口径：**分域随机流 + 流水计数落盘 / 同步纯链且本批零 `JOB-*` / HP 当前值归 CHT 而 `MaxHp` 现算 / 叠加求值单点无状态且千分比定点 / 注入决胜键 `InjectedAtSimSeconds`→`InjectionSeq` / 暴击参数全表化 + 缺值断言 / 只存事实不存结论** | ✅ **已接受**（B4 立，2026-11-10；用户已批准"新建 `65-structs-combat.md` + L4 只登 `OPEN-0224`/`0225` 两项"两项拍板。**同样零数值改动**；`blocks` 三项：`OPEN-0024` 只卡劣势输入位的判定、`OPEN-0224` 卡 D-6 的整组暴击参数、`OPEN-0225` 卡 D-3 的 `MaxHp` 上限式） | 为 B5（治疗与绷带）、B7（`RUN-RNG-STREAMS` 存档面与迁移）、B10（战斗环 `SEQ-ATTACK`）、B11（法术伤害与专注中断）、B12/B13（袭击与掉落判定走 `API-CHT-DIE`）的前置 |
 
 ## 三、本表维护规则
 

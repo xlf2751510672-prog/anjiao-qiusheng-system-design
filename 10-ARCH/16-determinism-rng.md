@@ -1,25 +1,77 @@
 # 随机性唯一入口的实现契约（INV-01 落点） ｜ `ARC-RNG` 架构决定
 
-<!--HEAD id="ARC-RNG" kind="arch" status="未开工" max_lines="400"
-  upstream="INT-DIE-ROLL INV-01"
-  req_src="需/10-CORE/13-combat.md"
-  provides="API-CHT-DIE" consumes="-"
-  load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY"
-  blocks="OPEN-0079"
+<!--HEAD id="ARC-RNG" kind="arch" status="契约已定" max_lines="400"
+  upstream="INT-DIE-ROLL INV-01 INV-07"
+  req_src="需/10-CORE/13-combat.md 需/40-INTERFACE.md 第三节"
+  provides="API-CHT-DIE TYP-RNG-DOMAIN RUN-RNG-STREAMS" consumes="MOD-CHT"
+  load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 30-CONTRACT/33-dice-damage.md"
+  blocks="-"
 -->
 
-> 状态：`[未开工]`。本层三份"必须先冻结"的架构判断之一（其余见 `04-BACKLOG` B1）。
+> 状态：`[契约已定]`（2026-11-10 · B4）。**口径决策在 `ADR-S-0010` D-1**（为什么分域、为什么流水计数要落盘、为什么禁止在渲染路径掷骰）；本文件只回答**"那一条流水具体怎么长"**——种子派生、逐骰消耗、取模偏差、单线程访问四条。数值一律标 `[技术值]`（L1 例外档），因为需求层不关心程序内部怎么产生一个 d20。
 
-## 1. 决定（待填，一条一段）
-- 待填。每条必须可判定，并写明它服务于哪条需求层不变量（`INV-*`）或哪条 `INT-*`。
+## 1. 决定（一条一段）
+
+### 1.1 唯一入口 = `API-CHT-DIE`，服务宿主 = `AnjiaoSim` 的无 UObject 纯函数集
+
+- `UAnjiaoDiceService`（`AnjiaoCore` 声明接口 / `AnjiaoSim` 实现，`ARC-TOPOLOGY` B-1）持有各域流水状态；`AnjiaoPresentation`/`AnjiaoGame` **不得**构造或持有它。
+- 服务对象不是 `UObject`，因此不进 GC、不出现在 `.uasset` 里，MacBook 文档层与 Windows 实装层对它的描述完全一致（`ADR-S-0007` 的资产口径不受影响）。
+- 服务的骰池参数（面数、骰数、调整值）由**调用方从内容表读出后传入**，服务不查表——查表就把"武器伤害骰"的规则塞进了基础设施（违 `ARC-OWNERSHIP` D-2）。
+
+### 1.2 域划分与种子派生
+
+- `TYP-RNG-DOMAIN` 的成员逐一覆盖 ↑ `INT-DIE-ROLL` 列举的五类用途：**命中与伤害骰／掉落／刷怪与刷新／世界与地牢生成／其余抽样**（成员名与落点见 `61-enums`；域数增加须同步 `RUN-RNG-STREAMS` 的键集，属第四层迁移动作）。
+- `StreamSeed[Domain] = MixSeed(BaseSeed, DomainOrdinal)`，`MixSeed` = 64 位定长混合（SplitMix64 变体，`[技术值]`），一次性派生、不随 `DrawsUsed` 变化。
+  - **为什么用序数而非名字**：`FName` 的哈希受字符串表注册顺序影响，跨会话可能变；序数来自本层枚举，稳定可重放。
+- `BaseSeed` 来源优先级：① 存档里的 `RUN-RNG-STREAMS.BaseSeed`（读档路径）→ ② 新档创建时由会话设置／`SEQ-CHAR-CREATE`（B14）注入 → ③ 单测显式传入。**没有第 ④ 项**：不允许落到引擎默认种子（那等于测试不可重放，`GWT-CHT-01` 的另一面）。
+
+### 1.3 逐骰消耗规则（重放一致性的前提）
+
+- 一次 `Roll` 消耗的流水步数 = **实际掷出的骰子颗数**：`N dM` 消耗 N 次；优势／劣势消耗 2 次（↑ 双骰取高/取低，全工程仅此一处实现）；正常 1 次。
+- **不预生成、不批量抽**、不按"表达式复杂度"折算——任何一条都会让读档后的序列与连续游玩分岔。
+- 取点数：从该域 `uint64` 流取一个词，用**拒绝采样**映射到 `[1, M]`（`[技术值]`，Lemire 有界乘法的简化版：取模偏差必须消除）。
+  - **为什么不用 `% M`**：面数是 2 的幂时取模无偏，其余面数都有偏；d20 对 64 位词的偏差虽极小，但"极小"不是一个可以写进契约的判据——一旦某张内容表把随机项换成大数（例如千分比抽样），同一个 `% M` 就变成可利用的偏置。统一走拒绝采样，好处是**换面数不换实现**，用例可跨面数复用。
+  - 拒绝采样本身可能循环多次 → **循环次数由流决定，不引入实时性**，因此仍可重放。
+
+### 1.4 访问与线程
+
+- 流水只在**游戏逻辑线程**访问；骰子调用一律发生在同步结算链内（`ADR-S-0010` D-2），因此**不需要线程安全**，也不许加锁（锁会把消耗顺序变成调度结果，破坏确定性）。
+- 禁止异步任务／Worker 线程／`Async` 包装里调 `API-CHT-DIE`（Development 断言线程为游戏线程）。
+- 禁止在 `T0`（帧内）路径调用：掷骰不幂等，一帧多点一次会永久改变后续序列（`ADR-S-0010` D-1 的消费方纪律）。
+
+### 1.5 存档面
+
+- `RUN-RNG-STREAMS` = `BaseSeed` + `TMap<域, int64 DrawsUsed>`（载荷见 `65-structs-combat` 第 3 节）。
+- **为什么必须落盘**：不落则读档后同存档重跑会重放旧序列——玩家可用"存档−SL"刷出想要的暴击，且 `GWT-CHT-03` 的用例失去意义。
+- 迁移面：新增域 = 迁移时在表里补一条 `DrawsUsed = 0`（↑ `INV-07`）；**不**做"重放历史抽取"。
 
 ## 2. 备选与否决理由
-- 待填：被否决的方案 + 否决代价。落定后同步进 `95-DECISION/51-ADR/`（L8）。
+
+| 方案 | 否决 / 采纳理由 |
+|---|---|
+| 全局单条流水 | ❌ 因果耦合：改一次掉落抽取会挪动后续所有战斗骰（详见 `ADR-S-0010` 备选 B）。需求层已定分域（↑ 第②条） |
+| 每实体（每怪／每件掉落）一条流水 | ❌ 流水键变成"实体存活集合"，读档后键序与数量都不稳定，且没有语义收益 |
+| 用引擎 `FMath::RandomRange` / `FRand` 就地取 | ❌ 违 `INV-01`，且无法注入种子、无法断言消耗步数 |
+| 每次掷骰前重置种子（"确定性 = 同输入同输出"的误读） | ❌ 会让同一场战斗内所有骰子相关事件重复同一序列，等价于没有随机性 |
+| 只存 `BaseSeed`、不存 `DrawsUsed` | ❌ 读档后序列回卷（1.5 的理由） |
+| **分域 + 逐骰消耗 + 拒绝采样 + 逻辑线程单点（本文件采）** | ✅ 与 `ADR-S-0008`（唯一时间真源）、`ADR-S-0009`（三条路径共用同一段代码）同构：确定性来自"状态最少 + 顺序可重放" |
 
 ## 3. 落点与影响面
+
 | 受影响节点 | 影响 | 需同步的下游 |
 |---|---|---|
-| 待填 | | 查 `03-TRACEABILITY` 反向索引 |
+| `30-CONTRACT/33`（`API-CHT-DIE`） | 签名固定为本文件的唯一掷骰面；域参数进入签名 | `61-enums` 的 `TYP-RNG-DOMAIN`、`65-structs-combat` 的 `TYP-DICE-EXPR`/`TYP-DICE-RESULT` |
+| `20-MODULE/23`（`MOD-CHT`） | 第 4 节的 `UAnjiaoDiceService` 宿主与线程口径由 1.1/1.4 定 | `ARC-TOPOLOGY`（`AnjiaoCore` 声明／`AnjiaoSim` 实现） |
+| `10-ARCH/13`（`ARC-TICK`） | 不新增 `JOB-*`；但"随机消耗与 tick 同序"成为 `GWT-TICK-04` 的隐含前提 | 快进路径（`API-WRL-008`）不掷骰，骰子只在结算链内 |
+| `MOD-DUN` / `MOD-ECO` / `MOD-WRL` | 掉落、刷怪、每日刷新、地牢生成全部改为传各自域调用本入口（↑ `INT-DIE-ROLL` 第④条：概率数值仍归各稿） | B9/B12/B13 批次 |
+| `MOD-SAV`（B7） | `RUN-RNG-STREAMS` 进存档槽与版本号；新增域须迁移 | 第四层 `DB-*` |
+| 测试与工具 | 单测可直接构造服务并注入 `BaseSeed`（无需 Actor）→ B4 判据"纯函数可全覆盖" | `10-ARCH/17` 冒烟构建的 GWT 用例入口 |
 
 ## 4. 待验证断言
-- 待填（Given/When/Then）。未写成断言前不得转 `[契约已定]`。
+
+- **GWT-RNG-01**（可重放）：Given 同一 `BaseSeed` 与同一调用序列（域、表达式顺序相同），When 跑两遍，Then 每个 `TYP-DICE-RESULT` 的逐骰点数与自然值逐项相等。
+- **GWT-RNG-02**（域隔离）：Given `COMBAT` 域序列已知，When 在两次战斗掷骰之间向 `LOOT` 域任意抽取，Then `COMBAT` 结果不变（`GWT-CHT-03` 的服务级实例）。
+- **GWT-RNG-03**（消耗可预测）：Given 空流水，When 掷 `1d20 正常`／`2d6+3`／`1d8 劣势`，Then `DrawsUsed` 分别 +1、+2、+2；表达式里的调整值与面数不改变消耗步数以外的行为。
+- **GWT-RNG-04**（无偏差）：Given 面数取遍内容表实际用到的每个 `M`，When 各抽若干万次，Then 每面频率与 1/M 的偏差在拒绝采样给出的置信区间内（用例阈值 `[技术值]`，实装期定）。
+- **GWT-RNG-05**（线程与档位）：Given Development 构建，When 从非游戏线程或 `T0` 渲染路径调用，Then 断言失败并报出调用栈标识（1.4 的两条禁令各一例）。
+- **GWT-RNG-06**（读档延续）：Given 存档后读档，When 继续同一调用序列，Then 结果与不中断连续游玩逐项相等（1.5 的落盘判据）。
