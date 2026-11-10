@@ -95,6 +95,7 @@
 | `JOB-*` | 档 | 宿主 | 定义处 | 批次 |
 |---|---|---|---|---|
 | `JOB-RAID-ROLL`（征税/洗劫队判定） | T3 相位档（每游戏夜，↑ `需/21-building 第 3.6.4 节`） | 进程级 | `30-CONTRACT/35-economy-faction.md` | B12 |
+| **`JOB-PRESSURE-TICK`**（三大压力周期推进：体力恢复、黑暗扣理智、归零级联） | T2 1Hz（每项按 `PRS-PERIOD-*` 行的 **next-due 绝对模拟秒** 批量补算，`ADR-S-0009` D-1） | World 级（玩家角色组件挂载） | 口径 = `ADR-S-0009` D-1/D-5；入口 = `30-CONTRACT/32-attributes.md`；迁移 = `40-STATE/41` | **B3** |
 | 生物刷新/枯竭判定 | T3 日档 + `EXP-RESPAWN` | World 级 | `30-CONTRACT/37-ecology-gathering.md` | B9 |
 | 生产链进度推进 | T2 | World 级 | `30-CONTRACT/36-magic-facility.md` | B8 |
 | 动作锁定窗口 | T1 | World 级 | `40-STATE/43-action-lock.md` | B10 |
@@ -106,11 +107,12 @@
 | `30-CONTRACT/31`（`CG-TIME`） | 12 条 `API-WRL-*` 的时间语义与时钟对齐；4 条 `EVT-WRL-*` 是本表 D-4 的产物 | 本批已写实 |
 | `50-SEQ/53`（`SEQ-DAILY-TICK`） | D-7 的步序权威落点 | 本批已写实 |
 | `20-MODULE/21`（`MOD-WRL`） | 第 4 节宿主清单、第 6 节调度表 = 本表四个 `JOB-*` 的实现归属 | 本批已写实 |
+| `20-MODULE/22`（`MOD-CHR`，B3） | `JOB-PRESSURE-TICK` 的档位与宿主登记在第 3.2 节；其"同帧至多一次、不跨日结算边界"沿用 D-1 与 `ADR-S-0004` T2 行的分摊口径 | B3 已同步 |
 | `60-DATA-MODEL/61`/`62` | `TYP-DAY-PHASE`/`TYP-SEASON`/`TYP-GAME-CLOCK`/`TYP-CELL-KEY`/`TYP-CHUNK-KEY` + `RUN-GAME-CLOCK`/`RUN-EXPIRY-ENTRY` | 本批填时间空间子集（其余子集 `[设计中]`） |
 | `10-ARCH/12` D-5 表 | "时间/昼夜 → `MOD-WRL`"由本批给出实现载体（`UAnjiaoClockSubsystem`） | 已对齐 |
 | `10-ARCH/15` + `MOD-SAV`（B7） | 存档面只存 `SimSeconds` + 绝对截止时刻；自动存档触发点由 `JOB-PHASE-TICK`/`JOB-DAILY-TICK` 投递 | B7 |
 | `02-CONTRACT-REGISTRY` 34/36 组 | 两个 `JOB-*` 改登记为 `JOB-EXPIRY-TICK` 的类别（留痕，不删号） | 本批已同步 |
-| 需求层 | **零改动**。缺口按 L4 回流为 `OPEN-0220`/`0221`/`0222`（需求库 `52-OPEN` Q 组） | 已回流 |
+| 需求层 | **零改动**。缺口按 L4 回流为 `OPEN-0220`/`0221`/`0222`（需求库 `52-OPEN` Q 组，B2）；B3 同组续立 `OPEN-0223`（体力恢复取整口径） | 已回流 |
 
 ## 5. 可验证断言（交实装时转成自动化测试）
 

@@ -2,7 +2,7 @@
   upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-AC INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-ACTION-SPEED INT-STAND-STILL INT-SLOT INT-STACK INT-INVENTORY INT-SPOILAGE-MODEL INT-RARITY-LADDER INT-QUALITY-TIER INT-PRICE INT-FACTION-DIPLOMACY INT-SPELL-SLOT INT-BUFF-SLOT INT-DURA-MODEL INT-SC-TRAILEFFECT INT-TIER INT-BODY-SIZE INT-SAVE INT-PROFICIENCY INT-SPELL-DC INT-DAMAGE-TYPE INT-CONCENTRATION INT-SPELL-COOLDOWN INT-RING-TIER INT-HALF-CASTER INT-LEVEL-CAP INT-PROJECTILE INT-DRIVE INT-CRAFT-MULT INT-HUNGER-RATE INT-PRICE-BUY INT-PRICE-SELL INT-HOSTILITY INT-GATHER-METHOD INT-CARCASS-SPOIL INT-BLACK-MARKET INT-DEMAND-DRIFT INT-RESTAURANT-PREMIUM INT-SANITY-POOL"
   req_src="需/40-INTERFACE.md"
   provides="API-* EVT-* SM-* SEQ-* TYP-* RUN-* JOB-*" consumes="INT-*"
-  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0079 OPEN-0221 OPEN-0222"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0079 OPEN-0221 OPEN-0222 OPEN-0223"
 -->
 
 # 02-CONTRACT-REGISTRY · 本层契约注册表
@@ -23,16 +23,19 @@
 | ⛔ **无上游接口：区块边长**（需求层未按 R6 立项，本层不得自立编号） | 需求层未立项 | `API-WRL-010` + `FAnjiaoChunkKey` + `CAL-SPACE-CHUNK` 行 | `OPEN-0221`；表空则启动断言失败（GWT-TS-07），**不准入实装** |
 | ⛔ **无 `INT-*`：一季多少游戏日** | 需求层未定义 | `API-WRL-005` + `EVT-WRL-004` + `CAL-SEASON-*` 行 | `OPEN-0222`；同上 |
 
-### `30-CONTRACT/32-attributes.md` — 归属 `MOD-CHR` ｜ API-CHR-001~099 ｜ EVT-CHR-001~099
+### `30-CONTRACT/32-attributes.md` — 归属 `MOD-CHR` ｜ API-CHR-001~099 ｜ EVT-CHR-001~099 ｜ `status=[契约已定]`（B3）
 
-| 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
+| 上游 INT-* | 需求层状态 | 本层形态（具体号） | 备注 |
 |---|---|---|---|
-| `INT-ATTR-MOD` | `[已定]` | 纯函数 `API-CHR-*` | 六属性→调整值唯一实现 |
-| `INT-WEIGHT-CAP` | `[已定 · 派生数值待定]` | `API-CHR-*` 负重查询 + `SM-ENCUMBRANCE` | 体积轨 `[待立项]` 不实装 |
-| `INT-HUNGER` / `INT-VIGOR` / `INT-SANITY` | `[已定]` | `RUN-PRIMARY-PRESSURES` + `SM-HUNGER` `SM-VIGOR` `SM-SANITY` | 三压力是本层三条独立状态机 |
-| `INT-AC` | `[已定]` | `API-CHR-*` 派生查询（只读，不结算） | 结算归 CHT |
-| `INT-RING-TIER` | `[已定]` | 纯函数 `API-CHR-*` | 归 CHR 定义、MGC 引用 |
-| `INT-SANITY-POOL` | ⛔`[待立项]` | 只留接缝 `API-CHR-*` 贡献值入口 | `OPEN-0050` `OPEN-0058` |
+| `INT-ATTR-MOD` | `[已定]` | 纯函数 `API-CHR-002` + 读写口 `API-CHR-001`/`003`/`004` | 六属性→调整值唯一实现；**不钳上界**（↑ 需求层"不设硬顶"）；004 首版无人调用，接口先行 |
+| `INT-WEIGHT-CAP` | `[已定 · 派生数值待定]` | `API-CHR-005` `GetCarryCapacityKg()`（上限）+ `SM-ENCUMBRANCE`（`40-STATE/42`，占用与惩罚档归 B5 `MOD-ITEM`） | 首版只重量轨；`VolumeTrack` 恒 `NOT_IMPLEMENTED`。**体积轨** ⛔`OPEN-0133`（`INT-SLOT` 未立项）不实装 |
+| `INT-HUNGER` / `INT-VIGOR` / `INT-SANITY` | `[已定]` | `RUN-CHR-PRESSURES`（`62-structs` 第 2.9 节）+ `SM-HUNGER` `SM-VIGOR` `SM-SANITY`（`40-STATE/41`）+ `API-CHR-006`~`009` | 三压力 = 本层三条**派生档位**状态机（态不落盘，`ADR-S-0009` D-2）；`API-CHR-007` 是全工程唯一压力闸门 |
+| `INT-HUNGER-RATE` | `[已定]` | `API-CHR-DAILY`（= `SEQ-DAILY-TICK` **S4**）+ `DT_PressureCfg` 周期行 | 日代谢数值 owner 在 `需/22-food 第 3.1 节`（B5），本组只按口径应用 |
+| `INT-SANITY-POOL` | ⛔`[待立项]` | `API-CHR-010`/`011` + `TYP-SANITY-CONTRIBUTION`（`62-structs` 第 2.9 节） | 池结构、容器形状与入口已定；**各池贡献值与封顶数值不猜**（需求层 `OPEN-0050` `OPEN-0058` 仍 ⏳） |
+| `INT-RING-TIER` | `[已定]` | 纯函数 `API-CHR-012` `GetRingTierSplit()` | 归 CHR 定义、MGC 引用；奇数归偏高阶由 ↑ 决定 |
+| `INT-AC` | `[已定]` | `API-CHR-013` `GetArmorClassInputs()`（**只出来源，不求和**） | 合计与判定归 `MOD-CHT`（B4，↑ `13-combat 第 3.3.3 节`） |
+| `FORM-STACK-01` | `[已定]` | `API-CHR-004` 只注入／撤销 | 叠加求值服务归 `MOD-CHT`（`30-CONTRACT/33`，B4）；本组零叠加规则 |
+| ⛔ **无接口级口径：体力恢复的取整**（`需/12-character 第 3.5.2 节` 明写 `[待定]`） | 需求层 `[待定]` · 本层按 L4 新立 | `API-CHR-009` 恢复侧 + `DT_PressureCfg.RoundingMode` + `TYP-ROUNDING-MODE` | `OPEN-0223`；缺值即启动断言失败并报号（`GWT-ATTR-08`），**不准入实装、本层不择一** |
 
 ### `30-CONTRACT/33-dice-damage.md` — 归属 `MOD-CHT` ｜ API-CHT-001~099 ｜ EVT-CHT-001~099
 
@@ -110,10 +113,11 @@
 |---|---|---|
 | `RUN-WORLD-STATE` | `60-DATA-MODEL/62-structs.md` | `INT-SAVE` `INV-07` |
 | `RUN-GAME-CLOCK` `RUN-EXPIRY-QUEUE` | `60-DATA-MODEL/62-structs.md`（B2 已定，writer=`MOD-WRL`） | `INT-GAME-DAY` `INT-SAVE` |
+| `RUN-CHR-ATTRIBUTES` `RUN-CHR-PRESSURES` | `60-DATA-MODEL/62-structs.md` 第 2.8/2.9 节（B3 已定，writer=`MOD-CHR`；档位与效果**不落盘**） | `INT-ATTR-MOD` `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-SAVE` |
 | `TYP-*` 枚举全集 | `60-DATA-MODEL/61-enums.md` | 各 `INT-*` 取值域 |
 | `TAB-* → RowStruct` 映射 | `60-DATA-MODEL/63-table-mapping.md` | `需/30-DATA/30-SCHEMA.md` |
-| `JOB-CLOCK-ADVANCE` `JOB-PHASE-TICK` `JOB-DAILY-TICK` `JOB-EXPIRY-TICK` + 帧预算五档 | `10-ARCH/13-tick-scheduling.md`（B2 已 `[契约已定]`） | `INT-GAME-DAY` `ADR-S-0004` `ADR-S-0008` |
-| `SEQ-DAILY-TICK` 日结算步序 | `50-SEQ/53-daily-tick.md`（B2 已定；各步的 `API-*-DAILY` 归 B3/B5/B8/B9/B12/B13） | `INT-DAAILY-BALANCE` `INV-04` |
+| `JOB-CLOCK-ADVANCE` `JOB-PHASE-TICK` `JOB-DAILY-TICK` `JOB-EXPIRY-TICK` `JOB-PRESSURE-TICK` + 帧预算五档 | `10-ARCH/13-tick-scheduling.md`（B2 已 `[契约已定]`；`JOB-PRESSURE-TICK` 由 B3 登记于第 3.2 节） | `INT-GAME-DAY` `ADR-S-0004` `ADR-S-0008` `ADR-S-0009` |
+| `SEQ-DAILY-TICK` 日结算步序 | `50-SEQ/53-daily-tick.md`（B2 已定；S4 `API-CHR-DAILY` 已由 B3 写实，其余步的 `API-*-DAILY` 归 B5/B8/B9/B12/B13） | `INT-DAAILY-BALANCE` `INV-04` |
 | `API-SAV-*` 存档管线 | `10-ARCH/15-save-pipeline.md` + `MOD-SAV` | `INT-SAVE` `INV-07` |
 | `SEQ-BOOT` / `SEQ-CHAR-CREATE` | `50-SEQ/` | 五条基础链 |
 

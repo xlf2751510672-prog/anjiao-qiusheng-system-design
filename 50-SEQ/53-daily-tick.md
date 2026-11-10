@@ -27,7 +27,7 @@
 | **S1** | 广播"新的一天"并锁定当期日序 | `MOD-WRL` | 发 `EVT-WRL-001`；**日序在日界 00:00 已由派生自动 +1**（锚点 06:00 时读数即新日，本步不"递增"任何东西，只是广播与定格当期），`EVT-WRL-004`（跨季时）在此之后发 | ↑ `INT-GAME-DAY`；⛔`OPEN-0222` | 本批（`30-CONTRACT/31`） |
 | **S2** | `API-FOOD-DAILY`（到期队列的腐坏类）+ `API-MGC-DAILY`（冷却/增益时限） | `MOD-FOOD` / `MOD-MGC` | 到期的变质、冷却结束、效果移除；库存条目数可断言**只减不增** | ↑ `INT-SPOILAGE-MODEL` `INT-SPELL-COOLDOWN` `INT-BUFF-SLOT` | B5 / B11 |
 | **S3** | `API-BLD-DAILY`（生产链产出 + 设施 L3 衰减） | `MOD-BLD` | 产出入库、耗材税与衰减推进；`INV-04` 净产出等式在本步后可断言 | ↑ `INT-DURA-MODEL` `INT-DRIVE` `INT-TIER` `INV-04` | B8 |
-| **S4** | `API-CHR-DAILY`（三大压力日推进：代谢/口粮消耗） | `MOD-CHR` | 饥饿/体力/理智按日变化；口粮不足时的惩罚档 | ↑ `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-HUNGER-RATE` | B3 |
+| **S4** | `API-CHR-DAILY`（三大压力日推进：代谢/口粮消耗） | `MOD-CHR` | 饥饿/体力/理智按日变化；本步只保证"按 `PeriodNextDueSimSeconds` 补算到当期"（`ADR-S-0009` D-1，幂等键 = S0 的 `AnchorSimSeconds`）；**缺粮惩罚档的数值归 `MOD-FOOD`**，`MOD-CHR` 只接受其调用参数 | ↑ `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-HUNGER-RATE` | 本批（`30-CONTRACT/32`） |
 | **S5** | `API-ECO-DAILY`（区块再生 / 枯竭恢复 / 补刷计时） | `MOD-ECO` | 各区块种群恢复或维持枯竭；⛔ 分母待 `OPEN-0221` | ↑ `需/23-ecology 第 1.7 节` `INT-SC-TRAILEFFECT` | B9 |
 | **S6** | `API-BLD-DAILY-ASSESS`（F0–F3 规模判定 + 住所品质） | `MOD-BLD` | 两因子同时达标才升档；结果写 `SM-SETTLEMENT-RELATION` 的输入面 | ↑ `需/21-building 第 3.6.2 节` `第 6.3 节` `INT-FOOTPRINT` | B8 B12 |
 | **S7** | `API-ECON-DAILY`（账单到期判定 / 好感漂移 / 限购额度刷新） | `MOD-ECON` | 周期账单在 S3/S4 **之后**生成——实物要从当期库存里取，顺序反了会算出虚假赤字 | ↑ `INT-FACTION-DIPLOMACY` `INT-PRICE` | B12 |
@@ -71,5 +71,5 @@
 - **GWT-DAILY-02**（幂等）：Given 同一 `AnchorSimSeconds`，When 连续投递两次日结算（模拟重放/快进重叠），Then 第二次在 S0 短路，链内各步调用计数为 0，且**不产生错误**。
 - **GWT-DAILY-03**（等价性）：Given 同一初始存档，When 分别以「逐帧推进 3 日」与「`API-WRL-008` 一次快进 3 日」结算，Then 每一步的产出/消耗/判定结果与调用序列逐项相等（I-6）。
 - **GWT-DAILY-04**（一致点）：Given 链在 S5 处被注入错误（测试桩），When 读档，Then 状态等于**上一次 S8 完成时**的存档，S5~S7 的效果不残留、也不重复计入。
-- **GWT-DAILY-05**（红线）：Given 链内任一实现体，When 静态扫描 `FRand`/`FMath::RandRange` 与直接写 `RUN-PRIMARY-PRESSURES` 的赋值点，Then 命中 = 0（I-2/I-4）。
+- **GWT-DAILY-05**（红线）：Given 链内任一实现体，When 静态扫描 `FRand`/`FMath::RandRange` 与直接写 `RUN-CHR-PRESSURES` 的赋值点，Then 命中 = 0（I-2/I-4）。
 - **GWT-DAILY-06**（接缝不越界）：Given `OPEN-0221`/`0222` 未关闭，When 启动，Then S5 的区块再生与 S1 的跨季广播各自报"接缝未回填"，**不得**以默认参数静默参与结算（L3）。

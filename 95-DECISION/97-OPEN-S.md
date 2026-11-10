@@ -1,5 +1,5 @@
 <!--HEAD id="DOC-OPEN-S" kind="map" status="框架已定" max_lines="200"
-  upstream="OPEN-0024 OPEN-0032 OPEN-0041 OPEN-0050 OPEN-0066 OPEN-0079 OPEN-0133 OPEN-0139 OPEN-0175 OPEN-0176 OPEN-0179 OPEN-0203 OPEN-0218 OPEN-0219 OPEN-0220 OPEN-0221 OPEN-0222"
+  upstream="OPEN-0024 OPEN-0032 OPEN-0041 OPEN-0050 OPEN-0066 OPEN-0079 OPEN-0133 OPEN-0139 OPEN-0175 OPEN-0176 OPEN-0179 OPEN-0203 OPEN-0218 OPEN-0219 OPEN-0220 OPEN-0221 OPEN-0222 OPEN-0223"
   req_src="需/50-DECISION/52-OPEN.md"
   provides="-" consumes="MOD-* API-*"
   load_with="00-ENTRY 04-BACKLOG" blocks="-"
@@ -20,7 +20,7 @@
 | `OPEN-0139` | `API-DUN-LOOT` 概率表 | B13 | 输入形状先定，表待需求层出 | 否（B13 靠后） |
 | `OPEN-0176` | 战利品唯一数值源归属 | B13 | 只引用 `24-equip-item 第 4.6 节` | 否 |
 | `OPEN-0203` | 装备险定价 | B13 | 接缝 + `⛔` | 否 |
-| `OPEN-0050` `OPEN-0058` | `SM-SANITY` 分池与封顶 | B3 | 池结构先定（4 池 + 池内取高），值走表 | 否 |
+| `OPEN-0050` `OPEN-0058` | `SM-SANITY` 分池与封顶 | B3 | 池结构先定（4 池 + 池内取高），值走表。**B3 已交形状**：`API-CHR-010`/`011` 入口 + `TYP-SANITY-CONTRIBUTION` 容器（`62-structs` 第 2.9 节）；各池贡献值与封顶数值仍 `⛔` | 否 |
 | `OPEN-0066` | `INT-QUALITY-TIER` 是否合并堆叠 | B5 | 接缝 | 否 |
 | `OPEN-0041` `OPEN-0195` | 刀具定义（`API-ECO-GATHER` 钩子） | B9 | 接缝；采集路径枚举先不冻结 | 否 |
 | `OPEN-0024` | `SM-ACTION-LOCK` 站定细则 | B10 | 判定函数先定，阈值 `[待玩测]` | 否 |
@@ -30,6 +30,7 @@
 | ~~`OPEN-0220`~~ ✅**已结**（2026-11-10 需求层 `ADR-0027` · 用户择 **A+C**） | `API-WRL-004` `GetDayPhase()` / `API-WRL-006` `GetPhaseWindow()` 的**相位边界口径** | B2 | 原为 `⛔` 待裁决 → **已转正式口径**：需求层裁"模拟时钟唯一走 `↑ INT-GAME-DAY` 的固定昼夜；`需/23-ecology 第 1.8 节` 两季日照时长降为呈现口径"，本层 `ADR-S-0008` D-4 的相位边界不再是过渡实现。**签名、`JOB-*`、日历表形状一字未动**，`DT_GameCalendar` 的 `CAL-PHASE-*` 行仍按 `↑ INT-GAME-DAY` 取值。翻案路径：若改选 B ⇒ 只给该表加季列（`OPEN-0220` 原行在本层 `ADR-S-0008` 与本表**保留原文不删**，本层 L7/需求层 R10 同规）。**呈现层的季节差**（天色/光照曲线）归 `ADR-S-0007` 的母材质参数通道，即选项 C 的落点 | **无**（B2 已收口；B9 生态按季分档只等 `OPEN-0221`/`0222`，不再等本号） |
 | `OPEN-0221` | `API-WRL-010` `GetChunkKey()` / `TYP-CHUNK-KEY` / `FAnjiaoChunkKey` / `CAL-SPACE-CHUNK` | B2 B9 | 接缝：键的形状与取整规则已定，**边长不猜值**；表空 → 启动断言失败并报号（`GWT-TS-07`、`GWT-WRL-07`） | **否**（时钟与格基准不依赖它；`EXP-RESPAWN` 补刷计时要等） |
 | `OPEN-0222` | `API-WRL-005` `GetSeason()` / `EVT-WRL-004` / `TYP-SEASON` / `CAL-SEASON-*` | B2 B9 | 接缝：只定类型与查询形状，季长走表不写死；`TYP-SEASON` **禁止加 `UNKNOWN` 成员**（`61-enums` 第 2 节） | **否**（首版可无季相玩法） |
+| `OPEN-0223`（B3 第十七批新立） | `API-CHR-009` `SpendVigor()` 的**恢复侧**、`RUN-CHR-PRESSURES.RegenAccumulators` 字段宽度、`DT_PressureCfg.RoundingMode` / `TYP-ROUNDING-MODE` 取值 | B3 B7 | 接缝：需求层 `需/12-character 第 3.5.2 节` 把 `1 + (体质调整值 ÷ 5)` 的取整写为 `[待定]`，而 `需/40-INTERFACE.md` 第二节声称"无接口级待定"（需求层 R12 冲突）→ 本层**不择一**：三种口径收敛成表里一列（`ADR-S-0009` D-5），缺值即启动断言并报号（`GWT-ATTR-08`）。裁决后**只填表**，签名、`JOB-PRESSURE-TICK`、池容器一字不动 | **否**（扣减侧、档位、闸门、日代谢不受影响；只卡恢复节奏的实装与 B7 的字段宽度） |
 | ~~`OPEN-0218`~~ ✅**已闭**（2026-11-10 需求层 `ADR-0026`，用户择 A） | 资产绑定键无列可落：本层绑定契约的**权威归属** | B6 **B17** | **已转正**：需求层新立第八类表 `TAB-ASSETS`（六列），本层 `64-asset-binding` 与之**一对一**（前 6 列原样 + 后 8 列本层 `[技术值]`）；`60-DATA-MODEL/64` 第 3 节七行 `⛔` 全部撤除 | **无**（本层阻塞解除，B2 起可直接派生） |
 | ~~`OPEN-0219`~~ ✅**已闭**（同批，用户授权修） | RowStruct 幽灵列：`exposure_delta`（`INT-EXPOSURE` ❌作废）、`wear_layer` 的 L1（`ADR-0006` 已取消） | B6 B8 | 需求层已回改：`exposure_delta` 作废留痕、`wear_layer` 收为 `L2`/`L3`、`TAB-ITEMS.durability` 已决留痕。本层 B6 派生时**仍跳过作废留痕列**（规则不变，只是不再需要 `⛔` 标注） | **无** |
 
@@ -45,6 +46,7 @@
 | `ADR-S-0003` | UI 与输入模块的边界（需求层无系统稿，本层 `↑可运行必需`） | 未立 | B14 |
 | `ADR-S-0004` | 帧预算与频率档基线（`[技术值]` 的唯一来源） | ✅ **已接受**（B2 立，`T0~T4` 五档 + 预算表；`10-ARCH/13` D-1 直接引用） | 无（已解除 B2 阻塞；B4 沿用） |
 | `ADR-S-0008` | 游戏时钟单一真源：**`int64 SimSeconds` + 纯派生日/相位/季 + 绝对截止时刻 + 快进同链** | ✅ **已接受**（B2 立；`OPEN-0220` 已于 2026-11-10 第十六批裁 **A+C** 结案、`blocks` 撤除 → ⛔ 残留仅 `OPEN-0222` 季长，只影响表内取值，不影响契约） | 为 B7 存档面、B9 补刷、B12 账单的前置 |
+| `ADR-S-0009` | 三大压力结算口径：**next-due 绝对模拟秒 + 批量补算 / 档位与效果全派生不落盘 / 理智池以贡献项列表为源 / 叠加求值外包 `MOD-CHT` / 定点累加器 / 阈值与周期集中 `DT_PressureCfg`** | ✅ **已接受**（B3 立，2026-11-10；用户批准施工清单＝授权按本层推荐推进。**只定"程序怎么长"，零数值改动**；`blocks="OPEN-0223"` 只卡 D-5 的取整口径） | 为 B4（求值与归零扣血）、B5（口粮注入）、B7（存档面）、B11（环位闸门）的前置 |
 
 ## 三、本表维护规则
 

@@ -16,7 +16,7 @@
 | 节点 | 码 | 落哪个 C++ Module（`ADR-S-0002` **已定**） | 需求层源头 | 关键上游 INT-* | provides | 状态 |
 |---|---|---|---|---|---|---|
 | `MOD-WRL` | WRL | `AnjiaoSim` · **`UAnjiaoClockSubsystem`（进程级 GameInstance 层，`ARC-OWNERSHIP` D-2 白名单①）+ `UAnjiaoWorldIndexSubsystem`（World 级）** | `需/10-CORE/11-world.md` | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-ZONE-DIFFICULTY` `INT-FACTION-DIPLOMACY`(定义) | `API-WRL-*` `EVT-WRL-*` `JOB-*` | `[契约已定]`（B2） |
-| `MOD-CHR` | CHR | `AnjiaoSim` · `UActorComponent`（三大压力） | `需/10-CORE/12-character.md` | `INT-ATTR-MOD` `INT-WEIGHT-CAP` `INT-HUNGER/VIGOR/SANITY` `INT-AC` `INT-RING-TIER` | `API-CHR-*` `EVT-CHR-*` | `[未开工]` |
+| `MOD-CHR` | CHR | `AnjiaoSim` · `UAnjiaoCharacterComponent`（数值随角色）+ World 级 `JOB-PRESSURE-TICK` 服务 + `AnjiaoCore` 纯函数 | `需/10-CORE/12-character.md` | `INT-ATTR-MOD` `INT-WEIGHT-CAP` `INT-HUNGER/VIGOR/SANITY` `INT-HUNGER-RATE` `INT-SANITY-POOL`⛔ `INT-AC` `INT-RING-TIER` | `API-CHR-*` `EVT-CHR-*` | `[契约已定]`（B3）★压力闸门唯一出口 |
 | `MOD-CHT` | CHT | `AnjiaoSim` 实现 + **接口声明在 `AnjiaoCore`**（骰子/伤害唯一入口） | `需/10-CORE/13-combat.md` | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` `INT-ACTION-SPEED` `INT-STAND-STILL` | `API-CHT-*` | `[未开工]` ★`INV-01/02` 落点 |
 | `MOD-MGC` | MGC | `AnjiaoSim` 服务 + 角色侧 Component（首版**不引入 GAS**，`ADR-S-0005`） | `需/10-CORE/14-magic.md` | `INT-SPELL-SLOT` `INT-SPELL-DC` `INT-CONCENTRATION` `INT-SPELL-COOLDOWN` `INT-HALF-CASTER` `INT-BUFF-SLOT` | `API-MGC-*` | `[未开工]` |
 | `MOD-CLS` | CLS | `AnjiaoSim` · 数据驱动，无 Actor | `需/10-CORE/15-class.md` | `INT-LEVEL-CAP` `INT-PROFICIENCY` | `API-CLS-*` | `[未开工]` |
@@ -67,4 +67,4 @@
 | 要交实装 | 模块卡第 `2/5/6/7/9` 节 + 契约组第 `2-N` 节 |
 | 要评估改动冲击 | `03-TRACEABILITY` 对应行（脚本生成，勿手读全表） |
 
-**状态**：`01-MODULE-MAP` v1 ｜ 更新 2026-11-10（B2：`MOD-WRL` 转 `[契约已定]`，其余 12 模块仍 `[未开工]`）｜ 阻塞项：无（`ADR-S-0002` 已接受；`ADR-S-0003` 只卡 B14）
+**状态**：`01-MODULE-MAP` v1 ｜ 更新 2026-11-10（B3：`MOD-CHR` 转 `[契约已定]`；连同 B2 的 `MOD-WRL`，其余 12 模块仍 `[未开工]`）｜ 阻塞项：无（`ADR-S-0002` 已接受；`ADR-S-0003` 只卡 B14）
