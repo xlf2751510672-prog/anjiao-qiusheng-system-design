@@ -35,7 +35,7 @@
 | 任一态 | `API-CHR-DAILY`（S4） | ↑ `INT-HUNGER-RATE` 的当日额度尚未用完"单日总消耗封顶"行 | 按日代谢扣值 | 按新值重查档 → 发 `EVT-CHR-001` | ↑ `INT-HUNGER` `INT-HUNGER-RATE` |
 | 任一态 | `JOB-PRESSURE-TICK` | ↑ `PRS-PERIOD-HUNGER-METABOLISM` 行到期（n 次批量补算，`ADR-S-0009` D-1） | 均摊扣值 | 同上 | ↑ `INT-HUNGER` |
 | 任一态 | `API-CHR-008`（`CauseId` = 建造） | ↑ `需/21-building 第 3.3 节` 的额外消耗（数值 owner 在 `MOD-BLD`，B8） | 即时扣值 | 同上 | ↑ `INT-HUNGER` |
-| 任一态 | `API-CHR-008`（`CauseId` = 进食） | `Delta > 0`（回复量 ↑ `MOD-FOOD`，B5） | 加值并钳在 `[0, 上限]` | 同上（**跨多档只发一次沿**，见第 3 节禁区②） | ↑ `INT-HUNGER` |
+| 任一态 | `API-CHR-008`（`CauseId` = 进食） | `Delta > 0`（回复量 ↑ `MOD-FOOD`，**B8**） | 加值并钳在 `[0, 上限]` | 同上（**跨多档只发一次沿**，见第 3 节禁区②） | ↑ `INT-HUNGER` |
 | `HUNGER_EMPTY` | `JOB-PRESSURE-TICK` | 处于归零档 **且** 已过 `PRS-PERIOD-HUNGER-HP` 行的下次到期时刻 | **只转投** `API-CHT-DAMAGE`（本机不扣 HP，↑ `INV-02` 唯一管线） | 保持 `HUNGER_EMPTY` | ↑ `INT-HUNGER` `INV-02` |
 | `HUNGER_CRITICAL` 及以下 | `JOB-PRESSURE-TICK` | 处档且 `PRS-FLAG-SANITY-DECAY` 行为真 | 向理智的**生理池**投递一条 `SUSTAINED` 贡献项（经 `API-CHR-010`，`SourceId` = 本档行 ID） | 本态不变（改的是理智） | ↑ `INT-SANITY` `FORM-STACK-01` |
 

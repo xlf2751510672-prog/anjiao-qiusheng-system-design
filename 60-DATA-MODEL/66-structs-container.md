@@ -99,7 +99,7 @@
 
 - 与 `RUN-EXPIRY-QUEUE`（`62` 第 2.6 节）的关系：队列项在 `MOD-WRL` 侧、绑定明细在本模块侧，两侧以 `(OwnerKind, OwnerId, SeqId)` 对齐；队列项的 `OwnerId` 只承载**行 ID**（`ARC-OWNERSHIP` D-3 禁 Actor 引用），故**实例级寻址只能靠本结构**——这正是"ITEM 持数据、FOOD／ECO 结算、BLD 给减缓倍率"分工的数据前提。
 - `JOB-SPOILAGE-TICK` 的号**保持改派留痕、不复活**（`ADR-S-0011` 备选 E）；本批**零新 `JOB-*`**。
-- 本模块**不判环境**：锈蚀／冻裂的成立判定归 `MOD-ECO`／`MOD-WRL`；⛔`OPEN-0229` 使"当前 CW 需求档"的合成方无 owner ⇒ 字段与枚举成员保留、**判定不实现**，缺 `CW-*` 行即断言报号。
+- 本模块**不判环境**：锈蚀／冻裂的成立判定归 `MOD-ECO`／`MOD-WRL`；⛔`OPEN-0229` 的"当前 CW 需求档"合成方 **owner = B9 `MOD-ECO`**（用户 2026-11-11 指派）⇒ 字段与枚举成员保留、本批**判定不实现**，缺 `CW-*` 行即断言报号。
 
 ### 2.5 RUN-ITEM-PRESET  `FAnjiaoItemPresets`  [契约已定]
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
@@ -124,7 +124,7 @@
 | `TYP-ENCUMBRANCE-READOUT` | `FAnjiaoEncumbranceReadout` | `CarriedKg`（`double`，背包 + 穿戴 + 腰带挂载逐件重量求和）、`Capacity`（`TYP-CARRY-CAPACITY`，**原样转交 `API-CHR-005` 的返回值，禁止复算**）、`Band`（`TYP-ENCUMBRANCE-BAND`） | `API-ITEM-005` → `SM-ENCUMBRANCE` |
 | `TYP-DURA-READOUT` | `FAnjiaoDuraReadout` | `InstanceId`、`CurrentDura`、`MaxDura`（现算）、`Band`（`TYP-DURA-BAND`）、`ToolUseCount`（⛔`OPEN-0230` 期间只作显示读数、不参与任何判定） | `API-ITEM-012` → `SM-EQUIP-DURA` |
 | `TYP-TRAIL-READOUT` | `FAnjiaoTrailReadout` | `ScTotal`（`int32`，全身气息合计）、`PerSlot`（逐槽明细 `FName` + `int32`）——**只读合计，不求阈值**；结算归 B9 `API-ECO-TRAIL` | `API-ITEM-009` |
-| `TYP-THERMAL-READOUT` | `FAnjiaoThermalReadout` | `CwTotal`、`WpTotal`（`int32`）、`WetState`（`FName` 行 ID）、`PerSlot`——⛔`OPEN-0229`：CW／WP 无接口条目、失温结算无 owner ⇒ 本读数**产出但不被消费**，缺 `CW-*`／`WP-*` 行即 `SEQ-BOOT` 断言报号；失温档判定与后果**一律不实现** | `API-ITEM-010` |
+| `TYP-THERMAL-READOUT` | `FAnjiaoThermalReadout` | `CwTotal`、`WpTotal`（`int32`）、`WetState`（`FName` 行 ID）、`PerSlot`——⛔`OPEN-0229`：CW／WP 无接口条目、失温结算 **owner = B9 `MOD-ECO`**（用户 2026-11-11 指派）⇒ 本读数**首版产出、B9 起才有合法消费方**，缺 `CW-*`／`WP-*` 行即 `SEQ-BOOT` 断言报号；失温档判定与后果**一律不实现** | `API-ITEM-010` |
 | `TYP-EQUIP-CONTRIBUTIONS` | `FAnjiaoEquipContributions` | `AcSources`（→ `API-CHR-013`）、`AbilityModifiers`（`TYP-ABILITY-MODIFIER` → `API-CHR-004`）、`Mitigations`（`TYP-MITIGATION-ENTRY`，渠道 `EQUIP` → `API-CHT-004`）、`MoveRatios`（`TYP-STACK-CONTRIBUTION`，比率型 → `API-CHT-003`）——**本模块只产出、不求和、不比阈值** | `API-ITEM-013` |
 | `TYP-REPAIR-QUOTE` | `FAnjiaoRepairQuote` | `MaterialRowIds`（`TArray<FName>`）、`MaterialAmounts`（`TArray<int32>`）、`TimeSeconds`（`int32`）、`VigorCost`（`int32`）、`PostRepairMaxDura`（`int32`）——**纯函数求值归本模块，执行（锻打台／缝纫架、工时、驱动、体力节拍）归 B8** | `API-ITEM-014` |
 | `TYP-SLOT-CHECK` | `FAnjiaoSlotCheck` | `bAllowed`（`bool`）、`FailReasonRowId`（`FName`，`SWAP-*`／`PREREQ-*` 行）、`OccupiedExtraSlots`（`TArray<TYP-SLOT>`，双手武器占两槽时的第二槽）——**结构性校验结果不落盘**，每次现算 | `API-ITEM-006` |
@@ -189,6 +189,6 @@
 - **设施侧两层耐久**（L2 耗材税 + L3 状态衰减）：归 B8，状态机是 `SM-FACILITY-STATE`（`40-STATE/44`，保持 `[未开工]`）；两侧**不共用 HP、不共用公式、不共用状态机**（↑ `需/24-equip-item 第 3.5 节`、↑ `ADR-0006`）。
 - **维修的执行侧**（锻打台／缝纫架、工时、驱动、体力扣除节拍）与**弹药回收的产出结算**：归 B8；本批只出 `TYP-REPAIR-QUOTE` 与 `EVT-ITEM-005`。
 - **增益位三独立槽**（↑ `需/24-equip-item 第 7.2 节` `[已定]`）：字段面归 B11 `RUN-BUFF-SLOTS`，本批**不预留节点**（同 `65` 第 5 节对 buff 的处置）。
-- **失温档判定与后果**（冻伤扣 HP、移速降、DC 12 体质豁免、HP 上限临时下调）：⛔`OPEN-0229` 无 owner ⇒ 本批**一律不实现**，只出 `TYP-THERMAL-READOUT`。其中"扣 HP"与 `OPEN-0228` 同型（无伤害类型可填），两号建议同批裁决。
+- **失温档判定与后果**（冻伤扣 HP、移速降、DC 12 体质豁免、HP 上限临时下调）：⛔`OPEN-0229`，**owner = B9 `MOD-ECO`**（用户 2026-11-11 指派）⇒ 本批**一律不实现**，只出 `TYP-THERMAL-READOUT`，结算侧在 B9 落地。其中"扣 HP"与 `OPEN-0228` 同型（无伤害类型可填），两号建议 B9 开工时同批裁决。
 - **换装的动作锁定与输入门控**、**移速比率的应用点**、**投射物消耗的触发点**、**"损毁件不可攻击"的判定**：归 B10；本批只出读数与贡献项。
 - **重量条／耐久条／档色／预设缺口高亮／双轴分别显示**的呈现载荷：归 B14，本批只保证读数字段齐备。

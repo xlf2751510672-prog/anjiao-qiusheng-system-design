@@ -25,7 +25,7 @@
 |---|---|---|---|---|---|
 | **S0** | 幂等守卫：`AnchorSimSeconds` 未被处理过？ | `MOD-WRL` | 已处理 → 整链跳过并返回（**不报错**，重放安全） | ↑ `ARC-TICK` D-5 | 本批（`10-ARCH/13`） |
 | **S1** | 广播"新的一天"并锁定当期日序 | `MOD-WRL` | 发 `EVT-WRL-001`；**日序在日界 00:00 已由派生自动 +1**（锚点 06:00 时读数即新日，本步不"递增"任何东西，只是广播与定格当期），`EVT-WRL-004`（跨季时）在此之后发 | ↑ `INT-GAME-DAY`；⛔`OPEN-0222` | 本批（`30-CONTRACT/31`） |
-| **S2** | `API-FOOD-DAILY`（到期队列的腐坏类）+ `API-MGC-DAILY`（冷却/增益时限） | `MOD-FOOD` / `MOD-MGC` | 到期的变质、冷却结束、效果移除；库存条目数可断言**只减不增** | ↑ `INT-SPOILAGE-MODEL` `INT-SPELL-COOLDOWN` `INT-BUFF-SLOT` | B5 / B11 |
+| **S2** | `API-FOOD-DAILY`（到期队列的腐坏类）+ `API-MGC-DAILY`（冷却/增益时限） | `MOD-FOOD` / `MOD-MGC` | 到期的变质、冷却结束、效果移除；库存条目数可断言**只减不增** | ↑ `INT-SPOILAGE-MODEL` `INT-SPELL-COOLDOWN` `INT-BUFF-SLOT` | **B8**（`MOD-FOOD`，原标 B5，2026-11-11 用户裁定改）/ B11 |
 | **S3** | `API-BLD-DAILY`（生产链产出 + 设施 L3 衰减） | `MOD-BLD` | 产出入库、耗材税与衰减推进；`INV-04` 净产出等式在本步后可断言 | ↑ `INT-DURA-MODEL` `INT-DRIVE` `INT-TIER` `INV-04` | B8 |
 | **S4** | `API-CHR-DAILY`（三大压力日推进：代谢/口粮消耗） | `MOD-CHR` | 饥饿/体力/理智按日变化；本步只保证"按 `PeriodNextDueSimSeconds` 补算到当期"（`ADR-S-0009` D-1，幂等键 = S0 的 `AnchorSimSeconds`）；**缺粮惩罚档的数值归 `MOD-FOOD`**，`MOD-CHR` 只接受其调用参数 | ↑ `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-HUNGER-RATE` | 本批（`30-CONTRACT/32`） |
 | **S5** | `API-ECO-DAILY`（区块再生 / 枯竭恢复 / 补刷计时） | `MOD-ECO` | 各区块种群恢复或维持枯竭；⛔ 分母待 `OPEN-0221` | ↑ `需/23-ecology 第 1.7 节` `INT-SC-TRAILEFFECT` | B9 |
