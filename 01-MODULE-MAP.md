@@ -1,0 +1,68 @@
+<!--HEAD id="DOC-MODULE-MAP" kind="map" status="框架已定" max_lines="120"
+  upstream="INT-GAME-DAY INT-ZONE-DIFFICULTY INT-WEIGHT-CAP INT-FACTION-DIPLOMACY"
+  req_src="需/01-IMPACT.md 需/90-DOC-RULES.md 第四章"
+  provides="MOD-*" consumes="-"
+  load_with="00-ENTRY" blocks="ADR-S-0002"
+-->
+
+# 01-MODULE-MAP · 模块清单与依赖图
+
+> 全局感来源之二。本文件**恒定小**（≤120 行）：只回答"有哪些模块、谁依赖谁、这次该读哪一节"。任何细节写进模块卡，不写这里（L5）。
+
+## 一、模块清单（13 个）
+
+模块码前 11 个**沿用需求层** `90-DOC-RULES` 第四章；后 3 个是本层为"可运行必需"新增（L2 例外档）。
+
+| 节点 | 码 | UE 侧形态（待 `ADR-S-0002` 确认） | 需求层源头 | 关键上游 INT-* | provides | 状态 |
+|---|---|---|---|---|---|---|
+| `MOD-WRL` | WRL | 世界/时间/区域/聚落势力 Subsystem | `需/10-CORE/11-world.md` | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-ZONE-DIFFICULTY` `INT-FACTION-DIPLOMACY`(定义) | `API-WRL-*` `EVT-WRL-*` | `[未开工]` |
+| `MOD-CHR` | CHR | 角色实体 + 三大次生属性组件 | `需/10-CORE/12-character.md` | `INT-ATTR-MOD` `INT-WEIGHT-CAP` `INT-HUNGER/VIGOR/SANITY` `INT-AC` `INT-RING-TIER` | `API-CHR-*` `EVT-CHR-*` | `[未开工]` |
+| `MOD-CHT` | CHT | 战斗服务 + **骰子/伤害唯一入口** | `需/10-CORE/13-combat.md` | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` `INT-ACTION-SPEED` `INT-STAND-STILL` | `API-CHT-*` | `[未开工]` ★`INV-01/02` 落点 |
+| `MOD-MGC` | MGC | 法术位/专注/冷却服务 | `需/10-CORE/14-magic.md` | `INT-SPELL-SLOT` `INT-SPELL-DC` `INT-CONCENTRATION` `INT-SPELL-COOLDOWN` `INT-HALF-CASTER` `INT-BUFF-SLOT` | `API-MGC-*` | `[未开工]` |
+| `MOD-CLS` | CLS | 等级/经验曲线数据驱动 | `需/10-CORE/15-class.md` | `INT-LEVEL-CAP` `INT-PROFICIENCY` | `API-CLS-*` | `[未开工]` |
+| `MOD-BLD` | BLD | 设施实体 + 生产链调度 | `需/20-SYSTEM/21-building.md` | `INT-FOOTPRINT` `INT-DURA-MODEL`(设施) `INT-DRIVE` `INT-TIER` | `API-BLD-*` `EVT-BLD-*` | `[未开工]` |
+| `MOD-FOOD` | FOOD | 食谱/腐坏/buff 结算 | `需/20-SYSTEM/22-food.md` | `INT-HUNGER-RATE` `INT-SPOILAGE-MODEL` `INT-CRAFT-MULT` `INT-BUFF-SLOT` `FORM-STACK-01` | `API-FOOD-*` | `[未开工]` |
+| `MOD-ECO` | ECO | 生物/刷新/掉落/索敌结算 | `需/20-SYSTEM/23-ecology.md` | `INT-BODY-SIZE` `INT-SC-TRAILEFFECT`(结算) `INT-ZONE-DIFFICULTY` `INT-DIE-ROLL` | `API-ECO-*` `EVT-ECO-*` | `[未开工]` |
+| `MOD-ITEM` | ITEM | 背包/容器/装备/耐久权威 | `需/20-SYSTEM/24-equip-item.md` | `INT-STACK` `INT-SLOT` `INT-INVENTORY` `INT-RARITY-LADDER` `INT-WEIGHT-CAP` `INT-DURA-MODEL`(装备) `INT-QUALITY-TIER` | `API-ITEM-*` `EVT-ITEM-*` | `[未开工]` ★体积轨 `[待立项]` |
+| `MOD-ECON` | ECON | 价格/收购/黑市/好感执行 | `需/20-SYSTEM/25-economy.md` | `INT-PRICE` `INT-PRICE-BUY` `INT-PRICE-SELL` `INT-FACTION-DIPLOMACY`(定价减免) | `API-ECON-*` | `[未开工]` |
+| `MOD-DUN` | DUN | 地牢实例生成 + 远征/撤离权威 | `需/20-SYSTEM/26-dungeon.md` | `INT-ZONE-DIFFICULTY` `INT-DIE-ROLL` `INT-SAVE` | `API-DUN-*` `SEQ-EXTRACT` | `[未开工]` |
+| `MOD-UI` | UI | HUD/提示/输入反馈（表现层） | 需求层**无系统稿** ↑`可运行必需` | 引用各模块 `EVT-*` 渲染 | `API-UI-*` | `[未开工]` 需 `ADR-S-*` |
+| `MOD-INP` | INP | Enhanced Input 映射与动作锁定 | `需/10-CORE/13-combat.md` `INT-ACTION-SPEED` | `INT-ACTION-SPEED` `INT-STAND-STILL` | `API-INP-*` | `[未开工]` 需 `ADR-S-*` |
+| `MOD-SAV` | SAV | 存档/读档/版本迁移管线 | `需/40-INTERFACE.md` `INT-SAVE` 节 + `11-world 第 6.2 节` | `INT-SAVE` `INV-07` | `API-SAV-*` `RUN-SAVE-*` | `[未开工]` ★第四层接口 |
+
+## 二、依赖图（箭头 = 上游变更冲击下游）
+
+运行时数据流**沿用需求层 `01-IMPACT` 第一节的方向**，本层只在其上叠三条工程侧约定：
+
+```
+        [配置面] 30-DATA 表 → TYP-* RowStruct → 只读快照（禁止运行时改写）
+                                   ↓
+  MOD-WRL(时间/空间/势力基准) ──► 所有模块的唯一时钟与刻度来源
+        ↓                ↓                 ↓
+   MOD-CHR ─► MOD-CHT ◄─ MOD-MGC ─► MOD-CLS        ← 骰子/伤害只能走 MOD-CHT（INV-01/02）
+        ↓         ↓          ↓
+   MOD-BLD  MOD-FOOD  MOD-ECO ─► MOD-ITEM          ← 物品/容器/耐久权威只有 MOD-ITEM 一家
+        \         \         \      /
+          ────────►  MOD-ECON  ◄──                  ← 定价唯一入口
+                        ↓
+                     MOD-DUN                        ← 消费以上全部
+   ───────────────────────────────────────────────
+   [横切] MOD-SAV ◄─ 各模块 RUN-*    MOD-UI ◄─ 各模块 EVT-*    MOD-INP ─► MOD-CHT/BLD/ITEM
+```
+
+**三条工程侧约定**（待 `ADR-S-0002` 正式拍板，现为本层工作假设）：
+1. **模拟与表现分离**：`MOD-UI` 只读 `EVT-*` 与快照，任何模块不得反向调用 UI。
+2. **单向下层**：`MOD-WRL/CHR` 不得依赖 `BLD/FOOD/ECO/ITEM/ECON/DUN`。出现反向依赖 = 循环，停下走 L4。
+3. **随机与伤害不旁路**：任何模块要掷骰或结算伤害，只能调 `API-CHT-*`（`INT-DIE-ROLL`/`INT-DAMAGE-PIPELINE` 唯一入口）。
+
+## 三、节级切片指引（本层控量的主要手段）
+
+| 我这次要干的事 | 只读这些节 |
+|---|---|
+| 想知道某模块对外提供什么 | 模块卡第 `0/2/3` 节 |
+| 想知道某模块内部怎么分 | 模块卡第 `0/4/5/6` 节 |
+| 想知道某处需求缺口怎么接 | 模块卡第 `8` 节 + `04-BACKLOG` 对应行 |
+| 要交实装 | 模块卡第 `2/5/6/7/9` 节 + 契约组第 `2-N` 节 |
+| 要评估改动冲击 | `03-TRACEABILITY` 对应行（脚本生成，勿手读全表） |
+
+**状态**：`01-MODULE-MAP` v1 草案 ｜ 更新 2026-11-10（建档） ｜ 阻塞项 `ADR-S-0002`（UE 工程拓扑与模块形态）

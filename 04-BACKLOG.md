@@ -1,0 +1,64 @@
+<!--HEAD id="DOC-BACKLOG" kind="map" status="框架已定" max_lines="160"
+  upstream="INT-SAVE INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-WEIGHT-CAP"
+  req_src="需/PROJECT-BRIEF.md 需/00-INDEX.md"
+  provides="-" consumes="MOD-*"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0179"
+-->
+
+# 04-BACKLOG · 系统设计施工队列
+
+> 工程很长，本表是**唯一进度事实源**（跨设备靠它，不靠记忆）。一行 = 一个可交付单元 = 一次会话的量。
+> 用法：换设备/新会话开场，读本表"当前批次"一节即可接手。每完成一行：改状态 → 写 `98-CHANGELOG-S` 一行 → 跑 `tools/check.py`。
+
+## 一、批次原则（为什么是这个顺序）
+
+1. **红线优先**：`INV-01`（骰子唯一入口）/ `INV-02`（伤害唯一管线）/ `INV-07`（存档版本迁移）是全库不变量，实现越晚，各模块越会各写一套，返工代价最大 → 排在内容之前。
+2. **基准先于内容**：时间/空间/属性三类基准是所有人的公共依赖，先冻结契约。
+3. **对齐需求层"可运行"判据**：需求层用**五条基础链**（进游戏 / 建角色 / 采集 / 战斗 / 存档）判定可运行；本表批次直接按这五链排里程碑，链跑通 = 系统设计的阶段性验收。
+4. **缺口回流优先**：发现需求层缺口（第三章）不阻塞时先记 `⛔` 接缝，继续往下；**阻塞时必须停下来走 L4 上报**，不在本层填空。
+
+## 二、队列（B0 已完成，B1 起待做）
+
+| 批次 | 交付件 | 施工包 | 上游锚点 | 完成判据（可机械/可测） | 状态 |
+|---|---|---|---|---|---|
+| **B0** | 建库 + 结构 + 宪法 + 注册表 + 校验脚本 | — | 需/`ADR-0002` 同型 | `tools/check.py` 在骨架上退出码 0 | ✅ 2026-11-10 |
+| **B1** | UE 工程拓扑：Module/Plugin/构建目标/World 划分 + 对象归属与生命周期 | WP-1 + `10-ARCH/11,12` | ↑`可运行必需` | `ADR-S-0002` 用户接受；`ARC-OWNERSHIP` 每条都有 owner | ⛔ 需拍板 |
+| **B2** | 时间与空间基准契约 + 昼夜/游戏日调度 | WP-3 `31` + WP-4 | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-FOOTPRINT` `INT-ZONE-DIFFICULTY` | `JOB-DAILY-TICK` 可测：1 游戏日 = 2880 s 实时、昼/夜切换点可断言 | `[未开工]` |
+| **B3** | 角色与三大压力（属性函数 + 三状态机 + 快照结构） | WP-2 `MOD-CHR` + WP-4 `SM-*` | `INT-ATTR-MOD` `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-AC` | 六属性→调整值单测；三压力各迁移表全覆盖；理智分池接缝已标 `⛔OPEN-0050` | `[未开工]` |
+| **B4** | **骰子与伤害唯一管线**（含叠加统一服务） | WP-3 `33` | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `FORM-STACK-01` `INV-01` `INV-02` | 全库 grep 无第二处 `FRand`/伤害自算；同型压制用例通过 | `[未开工]` ★红线 |
+| **B5** | 物品与容器：重量轨 + 堆叠接缝 + 耐久两层 | WP-2 `MOD-ITEM` + WP-3 `34` | `INT-WEIGHT-CAP` `INT-STACK` `INT-DURA-MODEL` `INT-RARITY-LADDER` | 超载惩罚三档可测；体积轨**不实现**只留接缝（`OPEN-0133`） | `[未开工]` |
+| **B6** | 数据管线：`30-DATA` → DataTable/RowStruct → 只读快照 | WP-1 + `10-ARCH/14` + `60-DATA-MODEL/63` | 需/`30-SCHEMA.md` `INV-08` | 六类表列契约逐列有 RowStruct 字段；运行时改表路径不存在（L1） | `[未开工]` 可与 B3 并行 |
+| **B7** | 存档管线 + 版本迁移规则 | WP-6 + `10-ARCH/15` | `INT-SAVE` `INV-07` | 存档含版本号；改字段有迁移；基础链"存档"跑通 | `[未开工]` ★红线 |
+| **B8** | 建造与生产链调度（设施状态机 + 驱动五类 + 工时） | WP-2 `MOD-BLD` + WP-4 `SM-FACILITY-STATE` | `INT-DRIVE` `INT-TIER` `INT-FOOTPRINT` `INT-DURA-MODEL` | 生产链输入→产出→消耗闭环（`INV-04` 净产出断言可测） | `[未开工]` |
+| **B9** | 生态：刷新/腐坏计时/索敌/采集路径 | WP-2 `MOD-ECO` + WP-3 `37` | `INT-BODY-SIZE` `INT-SC-TRAILEFFECT` `INT-SPOILAGE-MODEL` | 基础链"采集"跑通；`INT-HOSTILITY`/`-GATHER-METHOD`/`-CARCASS-SPOIL` 三处接缝已回流 | `[未开工]` |
+| **B10** | 战斗环与输入（动作锁定 + 站定判定 + 命中流程） | WP-2 `MOD-CHT`/`MOD-INP` + WP-4 `SM-ACTION-LOCK` + WP-5 `SEQ-ATTACK` | `INT-ACTION-SPEED` `INT-STAND-STILL` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` | 基础链"战斗"跑通；投射物消耗一次判定 | `[未开工]` |
+| **B11** | 法术：法术位/专注/冷却/DC/升环 | WP-2 `MOD-MGC` + WP-4 `SM-CONCENTRATION` | `INT-SPELL-SLOT` `INT-SPELL-DC` `INT-CONCENTRATION` `INT-SPELL-COOLDOWN` `INT-HALF-CASTER` | 专注互斥唯一；单法术 CD；建造侧不占法术位（`OPEN-0075`） | `[未开工]` |
+| **B12** | 经济与聚落关系（定价服务 + 好感状态机 + 袭击判定） | WP-2 `MOD-ECON` + WP-3 `35` + WP-4 `SM-SETTLEMENT-RELATION` | `INT-PRICE*` `INT-FACTION-DIPLOMACY` | 买入/卖出/黑市走同一函数；袭击判定经 `API-CHT-DIE`（不旁路） | `[未开工]` |
+| **B13** | 地牢与撤离（实例生成 + 四路压力接缝 + 撤离权威） | WP-2 `MOD-DUN` + WP-5 `SEQ-EXTRACT` | `INT-ZONE-DIFFICULTY` `SEQ-EXTRACT` `26-dungeon 第 5 节` | 基础链闭环：进地牢→耗时间/理智/负重/口粮→撤离保留或死亡三层容错 | `[未开工]` |
+| **B14** | UI/HUD 最小反馈（只读 EVT 与快照） | WP-2 `MOD-UI` | ↑`可运行必需` | 三压力/负重/时间/伤害数字四项可读；无反向调用 | `[未开工]` 需 `ADR-S` |
+| **B15** | 进游戏链贯通（启动→主界面→建角色→入世界） | WP-5 `SEQ-BOOT` `SEQ-CHAR-CREATE` | `需/12-character 第 3.1.2d 节` `INT-SAVE` | **五条基础链全绿 = 第二层收口**，转第三层落地 | `[未开工]` |
+| **B16** | 第四层派生：`RUN-*` → 表结构 / 存档 schema | WP-6 | `INV-07` | 每个持久化字段可指回一个 `RUN-*` | `[未开工]` 后置 |
+
+**里程碑判据**：B15 完成 = 需求层"可运行"目标在系统设计层有了完整技术契约支撑。
+
+## 三、需求层缺口回流清单（本层不动手，只负责催）
+
+| 缺口 | 上游 | 影响批次 | 本层做法 |
+|---|---|---|---|
+| 刀具定义缺失（归属已定、全库 grep 0 命中） | `OPEN-0041` `OPEN-0195` | B5 B9 | 接缝 + 回流 L4 |
+| 逐层掉落概率表无人出 | `OPEN-0139` `OPEN-0176` | B13 | 先定 `API-DUN-LOOT` 输入形状，表待需求层 |
+| 体积轨三件套未立项 | `OPEN-0133` | B5 | **首版不实装**，代码不留半成品分支 |
+| 品质三档是否合并堆叠 | `OPEN-0066` `INT-QUALITY-TIER` | B5 | 接缝 |
+| 理智分池与日增封顶数值 | `OPEN-0050` `OPEN-0058` `INT-SANITY-POOL` | B3 | 池结构先定，值走表 |
+| 敌意/获取路径/尸体腐化三接口未立项 | `INT-HOSTILITY` `INT-GATHER-METHOD` `INT-CARCASS-SPOIL` | B9 | 枚举先不冻结，避免返工 |
+| 黑市/浮动/餐馆溢价三接口 | `INT-BLACK-MARKET` `INT-DEMAND-DRIFT` `INT-RESTAURANT-PREMIUM` | B12 | 接缝 |
+| 制作域账目未收敛（171 vs 213） | `OPEN-0179` ★需用户拍板 | B6 B8 | 数据管线按"表为准"设计，不受账目影响 |
+| 保险定价与档次 | `OPEN-0203` | B13 | 接缝 |
+
+## 四、当前批次指针（换设备看这里）
+
+```
+当前批次 = B0 已完成（2026-11-10 建档）
+下一步   = B1，但 B1 需用户先接受 ADR-S-0001（本库结构）与 ADR-S-0002（UE 工程拓扑）
+等待用户 = ① 接受/修改本层结构与 ID 命名空间  ② UE 工程形态  ③ 需求层 OPEN-0179（已同意延后）
+```

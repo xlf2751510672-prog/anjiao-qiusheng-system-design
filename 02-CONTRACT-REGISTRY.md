@@ -1,0 +1,124 @@
+<!--HEAD id="DOC-CONTRACT-REGISTRY" kind="map" status="框架已定" max_lines="200"
+  upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-AC INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-ACTION-SPEED INT-STAND-STILL INT-SLOT INT-STACK INT-INVENTORY INT-SPOILAGE-MODEL INT-RARITY-LADDER INT-QUALITY-TIER INT-PRICE INT-FACTION-DIPLOMACY INT-SPELL-SLOT INT-BUFF-SLOT INT-DURA-MODEL INT-SC-TRAILEFFECT INT-TIER INT-BODY-SIZE INT-SAVE INT-PROFICIENCY INT-SPELL-DC INT-DAMAGE-TYPE INT-CONCENTRATION INT-SPELL-COOLDOWN INT-RING-TIER INT-HALF-CASTER INT-LEVEL-CAP INT-PROJECTILE INT-DRIVE INT-CRAFT-MULT INT-HUNGER-RATE INT-PRICE-BUY INT-PRICE-SELL INT-HOSTILITY INT-GATHER-METHOD INT-CARCASS-SPOIL INT-BLACK-MARKET INT-DEMAND-DRIFT INT-RESTAURANT-PREMIUM INT-SANITY-POOL"
+  req_src="需/40-INTERFACE.md"
+  provides="API-* EVT-* SM-* SEQ-* TYP-* RUN-* JOB-*" consumes="INT-*"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0079"
+-->
+
+# 02-CONTRACT-REGISTRY · 本层契约注册表
+
+> **本表是"需求层接口 → 本层技术契约"的唯一映射**。用法与需求层 `40-INTERFACE` 同构：先看本表有没有，没有再立，立了才准在别处引用。
+> **列义**：`上游 INT-*` 的状态**照抄需求层**（那是它的事实，不是本层的）；`落点` = 契约正文所在文件；`API 段` = 预留号段（号段内的具体 ID 由该文件分配，**号段本身即唯一预留，永不改派**）；`⛔` = 需求层未 `[已定]`，本层只能写接缝（L3）。
+
+## 一、按契约组分表
+
+### `30-CONTRACT/31-time-space.md` — 归属 `MOD-WRL` ｜ API-WRL-001~099 ｜ EVT-WRL-001~099
+
+| 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
+|---|---|---|---|
+| `INT-GAME-DAY` | `[已定]` | `API-WRL-*` 时间查询 + `JOB-WRL-*` 昼夜节拍 | 全库时钟唯一来源 |
+| `INT-UNIT-SCALE` | `[已定]` | `TYP-*` 长度类型 / 常量 | 禁止各处自写换算系数 |
+| `INT-FOOTPRINT` | `[已定]` | `TYP-*` 网格类型 + `API-WRL-*` 占地校验 | 2m×2m 值不重抄（L1） |
+| `INT-ZONE-DIFFICULTY` | `[已定]` | `TYP-REGION-DIFFICULTY` + `API-WRL-*` 查表 | 下游 ECO/DUN/CLS |
+
+### `30-CONTRACT/32-attributes.md` — 归属 `MOD-CHR` ｜ API-CHR-001~099 ｜ EVT-CHR-001~099
+
+| 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
+|---|---|---|---|
+| `INT-ATTR-MOD` | `[已定]` | 纯函数 `API-CHR-*` | 六属性→调整值唯一实现 |
+| `INT-WEIGHT-CAP` | `[已定 · 派生数值待定]` | `API-CHR-*` 负重查询 + `SM-ENCUMBRANCE` | 体积轨 `[待立项]` 不实装 |
+| `INT-HUNGER` / `INT-VIGOR` / `INT-SANITY` | `[已定]` | `RUN-PRIMARY-PRESSURES` + `SM-HUNGER` `SM-VIGOR` `SM-SANITY` | 三压力是本层三条独立状态机 |
+| `INT-AC` | `[已定]` | `API-CHR-*` 派生查询（只读，不结算） | 结算归 CHT |
+| `INT-RING-TIER` | `[已定]` | 纯函数 `API-CHR-*` | 归 CHR 定义、MGC 引用 |
+| `INT-SANITY-POOL` | ⛔`[待立项]` | 只留接缝 `API-CHR-*` 贡献值入口 | `OPEN-0050` `OPEN-0058` |
+
+### `30-CONTRACT/33-dice-damage.md` — 归属 `MOD-CHT` ｜ API-CHT-001~099 ｜ EVT-CHT-001~099
+
+| 上游 | 需求层状态 | 本层形态 | 备注 |
+|---|---|---|---|
+| `INT-DIE-ROLL` | `[已定]`（定义体曾缺，`OPEN-0079`） | **`API-CHT-DIE` 全库唯一随机入口** + `TYP-DICE-EXPR` | `INV-01` 的实现落点；⚠ 需求层定义体状态见 `OPEN-0079` |
+| `INT-DAMAGE-PIPELINE` | `[已定]` | **`API-CHT-DAMAGE` 全库唯一伤害管线** | `INV-02`；装备/食物/法术只以加值注入 |
+| `FORM-STACK-01` | `[已定]` | `API-CHT-*` 叠加求值服务（共享给 FOOD/MGC/BLD/ITEM） | 同型压制语义必须在服务内实现一次 |
+| `INT-ACTION-SPEED` | `[已定 · 初值待校准]` | `SM-ACTION-LOCK` + `API-INP-*` 输入门控 | 初值 `[待玩测]` 不写进代码常量 |
+| `INT-STAND-STILL` | `[已定 · 细则待定]` | `API-CHT-*` 站定判定 | 细则 `OPEN-0024` ⛔ |
+| `INT-PROFICIENCY` | `[已定]` | `API-CHT-*` 三档查表 | 怪物侧与玩家侧同一实现 |
+| `INT-DAMAGE-TYPE` | `[已定]` | `TYP-DAMAGE-TYPE` 枚举（13 种）+ 抗性四档 | 枚举定义在 `61-enums` |
+
+### `30-CONTRACT/34-container-item.md` — 归属 `MOD-ITEM` ｜ API-ITEM-001~099 ｜ EVT-ITEM-001~099
+
+| 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
+|---|---|---|---|
+| `INT-STACK` / `INT-SLOT` / `INT-INVENTORY` | ⛔`[待立项 · 首版不实装]` | **首版不实装体积轨**；只实现重量轨 + 件数堆叠接缝 | `OPEN-0133`；实现前不得写代码 |
+| `INT-SPOILAGE-MODEL` | `[已定]` | `JOB-SPOILAGE-TICK` + `RUN-SPOILAGE` | 链归 FOOD 结算，ITEM 持数据 |
+| `INT-RARITY-LADDER` | `[已定]` | `TYP-RARITY` 5 档枚举 + 倍率查表 | 值在 `36a/36b`，不重抄 |
+| `INT-QUALITY-TIER` | ⛔`[待定]` | 接缝 + `⛔OPEN` | 品质三档是否合并堆叠 `OPEN-0066` |
+| `INT-DURA-MODEL`(装备层) | `[已定 · 设施两层]` | `SM-EQUIP-DURA` | 设施层归 BLD，两套不共用 HP |
+| `INT-SC-TRAILEFFECT`(数值) | `[已定 · 数值口径待定]` | `TYP-SC` + `API-ITEM-*` 取值 | 结算归 ECO；口径 `OPEN-0175` ⛔ |
+| `INT-PROJECTILE` | `[已定 · 上限初值]` | `API-ITEM-*` 消耗/库存判定 | 上限 `[初值]` 走表 |
+
+### `30-CONTRACT/35-economy-faction.md` — 归属 `MOD-ECON` ｜ API-ECON-001~099
+
+| 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
+|---|---|---|---|
+| `INT-PRICE` / `-BUY` / `-SELL` | `[已定 · 局部待定]` / `[已定]` | `API-ECON-PRICE` **唯一定价服务**（三口径同函数） | 卖价适用范围 `OPEN-0032` ⛔ |
+| `INT-FACTION-DIPLOMACY` | `[已定 · 数值部分待定]` | `SM-SETTLEMENT-RELATION` + `JOB-RAID-ROLL` | 定义 WRL、执行 ECON、后果落 BLD |
+| `INT-BLACK-MARKET` | ⛔`[待立项]` | 接缝 | `OPEN-0040` `OPEN-0106` |
+| `INT-DEMAND-DRIFT` | ⛔`[待立项]` | 接缝 | `OPEN-0071` |
+| `INT-RESTAURANT-PREMIUM` | ⛔`[待立项]` | 接缝 | `OPEN-0052` |
+| ~~`INT-EXPOSURE`~~ | `[作废]` | **禁止实现**，留痕即可 | `ADR-0007`/`0012` |
+| `INT-DAAILY-BALANCE` | `[已上提 INV-*]` | 归 `MOD-WRL` 校验断言 | 不单独成 API |
+
+### `30-CONTRACT/36-magic-facility.md` — 归属 `MOD-MGC` + `MOD-BLD` ｜ API-MGC-001~099 ｜ API-BLD-001~199
+
+| 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
+|---|---|---|---|
+| `INT-SPELL-SLOT` | `[已定 · 校准待定]` | `RUN-SPELL-SLOTS` + `API-MGC-*` 扣/还 | 建造侧资源税不占法术位 |
+| `INT-SPELL-DC` | `[已定]` | 纯函数，调用方 ECO/CHT | 依赖 `INT-ATTR-MOD`/`INT-PROFICIENCY` |
+| `INT-CONCENTRATION` | `[已定]` | `SM-CONCENTRATION`（同时仅一个） | 受击中断走 EVT-CHT |
+| `INT-SPELL-COOLDOWN` | `[已定]` | `JOB-COOLDOWN-TICK`（单法术独立） | 非全局 CD |
+| `INT-HALF-CASTER` | `[已定]` | `TYP-CASTER-KIND` 派生规则 | CLS 表驱动 |
+| `INT-BUFF-SLOT` | `[已定]` | `RUN-BUFF-SLOTS` + `FORM-STACK-01` 求值 | FOOD/MGC/BLD 共用 |
+| `INT-DRIVE` | `[已定]` | `TYP-DRIVE` 五类枚举 | 设施驱动唯一取值域 |
+| `INT-TIER` | `[已定]` | `TYP-FACILITY-TIER` | 无 L1（`ADR-0006`） |
+| `INT-DURA-MODEL`(设施层) | `[已定 · 两层]` | `SM-FACILITY-STATE`（L2 耗材税 + L3 衰减） | 无结构耐久 |
+
+### `30-CONTRACT/37-ecology-gathering.md` — 归属 `MOD-ECO` ｜ API-ECO-001~099 ｜ EVT-ECO-001~099
+
+| 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
+|---|---|---|---|
+| `INT-BODY-SIZE` | `[已定]` | `TYP-BODY-SIZE` 枚举 | 影响 AC/伤害骰 |
+| `INT-SC-TRAILEFFECT`(结算) | `[已定 · 数值口径待定]` | `API-ECO-TRAIL` 索敌结算 | 消费 EVT-WRL 昼夜 |
+| `INT-HOSTILITY` | ⛔`[待立项]` | 接缝：`TYP-HOSTILITY` 待定枚举 | 取值域待重列 |
+| `INT-GATHER-METHOD` | ⛔`[待立项]` | 接缝：`API-ECO-GATHER` 六路径 | 刀具定义缺（`OPEN-0041`/`0195`） |
+| `INT-CARCASS-SPOIL` | ⛔`[待立项]` | 并入 `INT-SPOILAGE-MODEL` 链 | R7 术语先统一 |
+
+### `30-CONTRACT/38-progression-dungeon.md` — 归属 `MOD-CLS` + `MOD-DUN` ｜ API-CLS/DUN-001~099
+
+| 上游 | 需求层状态 | 本层形态 | 备注 |
+|---|---|---|---|
+| `INT-LEVEL-CAP` | `[已定]` | `TYP-LEVEL` 上限约束 + XP 查表 | 12 级封顶 |
+| `INT-ZONE-DIFFICULTY` → 经验曲线 | `[已定]` | `API-CLS-XP` | 数据在 `15-class 第 5.3/5.4 节` |
+| `SEQ-EXTRACT` | 需求层 `26-dungeon 第 5 节` 已定 | 撤离判定权威时序 | 本层第一个 SEQ |
+| ⛔ 逐层掉落概率表 | `[待系统设计]` `OPEN-0139` | **接缝**：`API-DUN-LOOT` 输入形状先定，表待需求层出 | 不得自创概率 |
+| ⛔ 保险定价 | `[待系统设计]` `OPEN-0203` | 接缝 | 同上 |
+
+## 二、横切件（不属于单模块，落 `10-ARCH` / `60-DATA-MODEL`）
+
+| 节点 | 落点 | 上游 |
+|---|---|---|
+| `RUN-WORLD-STATE` | `60-DATA-MODEL/62-structs.md` | `INT-SAVE` `INV-07` |
+| `TYP-*` 枚举全集 | `60-DATA-MODEL/61-enums.md` | 各 `INT-*` 取值域 |
+| `TAB-* → RowStruct` 映射 | `60-DATA-MODEL/63-table-mapping.md` | `需/30-DATA/30-SCHEMA.md` |
+| `JOB-DAILY-TICK` 等调度 | `10-ARCH/13-tick-scheduling.md` | `INT-GAME-DAY` |
+| `API-SAV-*` 存档管线 | `10-ARCH/15-save-pipeline.md` + `MOD-SAV` | `INT-SAVE` `INV-07` |
+| `SEQ-BOOT` / `SEQ-CHAR-CREATE` | `50-SEQ/` | 五条基础链 |
+
+## 三、注册表自检（每次改完跑）
+
+```bash
+cd ~/Desktop/暗窖求生-系统设计文档库
+python3 tools/check.py --registry     # 上游 INT-* 全覆盖 / 无孤儿 / 号段无冲突
+```
+
+- 覆盖判据：需求层 `40-INTERFACE` 每个**未作废** `INT-*` 在本表 ≥1 行。
+- ⛔ 判据：本表每行的"需求层状态"必须与需求层实点一致（**状态漂移是本层最危险的病**）。
