@@ -46,7 +46,7 @@
 
 ### D-6 · 谁读快照（依赖方向，写死不给自由发挥）
 
-- 物品与装备 → `MOD-ITEM`（`30-CONTRACT/34`）；经济与价格 → `MOD-ECON`（`35`）；法术与设施 → `MOD-MGC`/`MOD-BLD`（`36`）；生态与掉落来源 → `MOD-ECO`（`37`）；等级与地牢 → `MOD-CLS`/`MOD-DUN`（`38`）；食谱与腐坏 → `MOD-FOOD`（归属契约组待 B8 新建 `39`，注册表已登记该缺口）。
+- 物品与装备 → `MOD-ITEM`（`30-CONTRACT/34`）；经济与价格 → `MOD-ECON`（`35`）；法术与设施 → `MOD-MGC`/`MOD-BLD`（`36`）；生态与掉落来源 → `MOD-ECO`（`37`）；等级与地牢 → `MOD-CLS`/`MOD-DUN`（`38`）；食谱与腐坏 → `MOD-FOOD`（`30-CONTRACT/39`，**B8 已建组并 `[契约已定]`**）。
 - 呈现只经 `TAB-ASSETS` 生成的 `DT_AssetBinding`（`ARC-ASSET` 第 ⑤⑥ 环）；逻辑代码**永不**引用资产路径或资产对象（`ADR-S-0007` D-2）。
 - UI（B14）读快照的读数与 `EVT-*`，不得反向要求快照提供可写入口（判据 B-2）。
 

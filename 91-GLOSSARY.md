@@ -1,5 +1,5 @@
 <!--HEAD id="DOC-GLOSSARY" kind="rules" status="框架已定" max_lines="120"
-  upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE INT-WEIGHT-CAP INT-DURA-MODEL INT-SPOILAGE-MODEL INT-QUALITY-TIER INT-SAVE INV-07"
+  upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE INT-WEIGHT-CAP INT-DURA-MODEL INT-SPOILAGE-MODEL INT-QUALITY-TIER INT-SAVE INT-DRIVE INT-TIER INT-CRAFT-MULT INV-07"
   req_src="需/02-GLOSSARY.md 需/10-CORE/11-world.md 第 6.2.4 节"
   provides="-" consumes="-"
   load_with="00-ENTRY" blocks="-"
@@ -62,6 +62,10 @@
 | **迁移链（migration chain）** | 从档内 `schema_version` 逐级升到当前版本的纯函数序列 `Migrate_vN_to_vN+1`；**只进不退、禁跳级、禁降级**，体内不掷骰／不结算／不发 `EVT-*` | 不是"版本转换器"、不是 JSON 中转（`ADR-S-0006` D-1 已定 JSON 单向）、不是一套按结构分派的并行迁移（那是被否决的备选 A）。同一旧档升级 N 次结果逐项相同 |
 | **版本冗余副本** | `62`/`65`/`66` 里 7 处逐结构 `SchemaVersion` 的**新语义**：写档时由 `MOD-SAV` 从 `RUN-SAVE-HEADER.schema_version` 盖章，读档只做"≠ header 即断言报号"的自检 | **不是**该结构的独立版本号、**不参与**迁移分派（`ADR-S-0013` D-1）。全局只有一个版本键 |
 | **终结档（`TERMINATED_READ_ONLY`）** | 硬核死亡后由 `API-SAV-009` 转成只读的纪念槽：可列、可读 header、**拒绝 `API-SAV-004` 载入** | 不是删除、不是另存新档、不是"难度选项"。`bTerminated` 与 `Difficulty` 都在 header（属**进度面**，因为死亡后果随难度不同 ⇒ 不能进跨存档共用的设置面） |
+| **损耗层 L2／L3（记号冲突）** | 需求层 `21-building` 并存两套 `L` 记号：**升级线 `L1~L23`**（设施等级）与**损耗层 `L1/L2/L3`**（其中损耗层 L1 已由 `ADR-0006` 取消 ⇒ 本层只有两层）；本层一律写"损耗层 L2"／"火源线（L1 线）" | **禁止裸写 `L1`／`L2`／`L3`**（↑ `需/21-building 第 4.0.5 节` 命名冲突警示）。损耗层 L2 = 运转耗材（"槽空了就不出活"，**零字段**、只读库存）；损耗层 L3 = 状态衰减（逐维度独立数值，唯一 writer = `API-BLD-014`） |
+| **停产（派生态）** | "这座设施现在出不出活"的结论，由守卫现算：**损耗层 L2 槽空 ∨ 损耗层 L3 衰减到停**（`ADR-S-0014` D-3） | **不是状态位、不落盘、不进 `SM-FACILITY-STATE` 的四态**。落盘即第二事实源，且读档后与库存／L3 值可能对不上（`GWT-BLD-03`） |
+| **设施实例号（`FacilityInstanceId`）** | 设施身份 = `int64` 单调实例号 + `FName` 行 ID；**第二台发号器** `NextFacilityInstanceId`，与 `SEC-ITEM.NextInstanceId` 各自单调、互不影响（`ADR-S-0014` D-4） | 不是格键、不是数组下标、不是 `TObjectPtr<AActor>`。**备选 E「用格键当身份」已否决**（一座设施可跨多格、可被拆除后原格再建 ⇒ 格键会复用旧身份）。`MOD-BLD` 是全工程**唯一 `SpawnActor` 调用方** |
+| **来源行 ID 接缝（`SlowdownSourceRowId`）** | B8 的"只准交一半"形状：**读写来源行 ID 可交实装**，倍率值与作用轴 ⛔`OPEN-0231`／`OPEN-0232` ⇒ `SLOWDOWN-*` 组**零字段** | 与 `CritRule` 同型但多一层：**行 ID 为空是合法态**（＝无仓储减缓、无仓储路径照常可跑）；一旦要向 `SLOWDOWN-*` **取值**而列为空 ⇒ `SEQ-BOOT` 断言并报号（`GWT-BLD-07`），不得按默认值继续 |
 
 ## 二、需求层词 → 本层技术对象的拆分对照
 
@@ -91,5 +95,6 @@
 ## 三、单位与写法（层间口径）
 
 - 距离/尺度：一律 `↑ INT-UNIT-SCALE` / `↑ INT-FOOTPRINT`，本层不写换算系数（L1）。
-- 时间：本层只写**频率档**与 `↑ INT-GAME-DAY`；帧预算类数字标 `[技术值]` 并挂 `ADR-S-*`。
+- 时间：本层只写**频率档**与 `↑ INT-GAME-DAY`；帧预算类数字标 `[技术值]` 并挂 `ADR-S-*`。**需求层正文里的"秒／分钟／小时／日"一律读作游戏内刻度**，经 `API-WRL-007` 换算成绝对模拟秒；`AnjiaoSim` 内不出现实时秒（`ADR-S-0008` D-5、`ADR-S-0014` D-1，**不因此立号**）。
+- **记号**：需求层的**升级线 `L1~L23`** 与**损耗层 `L2/L3`** 是两套记号（见 §一"损耗层"行），引用时写全称、禁止裸写；引用需求层资产层级 `L1 灰盒 / L2 / L3` 时须写"资产 L1"（`ADR-S-0007`），三者互不相通。
 - 引用需求层：一律 `↑ INT-*` / `↑ REQ-*` 优先，定位需要时才写 `需/<路径> 第 X.Y 节`。

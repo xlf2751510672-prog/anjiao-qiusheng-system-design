@@ -8,7 +8,7 @@
   blocks="-"
 -->
 
-> 状态：`[契约已定]`（2026-11-10 · B2；2026-11-11 · **B7 只写实 S8 与 I-7**，步序、顺序理由与 S0~S7 零改动）。**本文件是日结算顺序的唯一权威**：`JOB-DAILY-TICK` 的执行体就是这张步序表（`ARC-TICK` D-7）。
+> 状态：`[契约已定]`（2026-11-10 · B2；2026-11-11 · **B7 只写实 S8 与 I-7**；2026-11-11 · **B8 写实 S2 的 `MOD-FOOD` 半边、S3 与 S6 的输入面**——步序、顺序理由与 S0~S1/S4~S5/S7 **零改动**，S3 只按 `ADR-S-0014` D-3 收窄措辞（L3 推进按维度分行），不构成 I-8 的调序）。**本文件是日结算顺序的唯一权威**：`JOB-DAILY-TICK` 的执行体就是这张步序表（`ARC-TICK` D-7）。
 > 本文件**不含任何规则与数值**：每步"做什么"由该模块的权威契约决定，本处只锁定**谁在什么时候被调用**、以及**步骤之间不可调换的理由**。
 > 各步的入口 `API-*-DAILY` 是**本时序对各模块提出的要求**（必须存在、必须可重入、必须只写自己的 `RUN-*`）；其定义体归对应批次，见第 2 节末列。
 
@@ -25,11 +25,11 @@
 |---|---|---|---|---|---|
 | **S0** | 幂等守卫：`AnchorSimSeconds` 未被处理过？ | `MOD-WRL` | 已处理 → 整链跳过并返回（**不报错**，重放安全） | ↑ `ARC-TICK` D-5 | 本批（`10-ARCH/13`） |
 | **S1** | 广播"新的一天"并锁定当期日序 | `MOD-WRL` | 发 `EVT-WRL-001`；**日序在日界 00:00 已由派生自动 +1**（锚点 06:00 时读数即新日，本步不"递增"任何东西，只是广播与定格当期），`EVT-WRL-004`（跨季时）在此之后发 | ↑ `INT-GAME-DAY`；⛔`OPEN-0222` | 本批（`30-CONTRACT/31`） |
-| **S2** | `API-FOOD-DAILY`（到期队列的腐坏类）+ `API-MGC-DAILY`（冷却/增益时限） | `MOD-FOOD` / `MOD-MGC` | 到期的变质、冷却结束、效果移除；库存条目数可断言**只减不增** | ↑ `INT-SPOILAGE-MODEL` `INT-SPELL-COOLDOWN` `INT-BUFF-SLOT` | **B8**（`MOD-FOOD`，原标 B5，2026-11-11 用户裁定改）/ B11 |
-| **S3** | `API-BLD-DAILY`（生产链产出 + 设施 L3 衰减） | `MOD-BLD` | 产出入库、耗材税与衰减推进；`INV-04` 净产出等式在本步后可断言 | ↑ `INT-DURA-MODEL` `INT-DRIVE` `INT-TIER` `INV-04` | B8 |
+| **S2** | `API-FOOD-DAILY`（到期队列的腐坏类）+ `API-MGC-DAILY`（冷却/增益时限） | `MOD-FOOD` / `MOD-MGC` | 到期的变质、冷却结束、效果移除；库存条目数可断言**只减不增** | ↑ `INT-SPOILAGE-MODEL` `INT-SPELL-COOLDOWN` `INT-BUFF-SLOT` | **B8 已写实**（`MOD-FOOD` 侧＝`30-CONTRACT/39` 的 `API-FOOD-DAILY`；原标 B5，2026-11-11 用户裁定改）/ B11（`API-MGC-DAILY` 半边） |
+| **S3** | `API-BLD-DAILY`（对账补算 + 损耗层 L2 每日税 + **L3 里触发标签为 `PER_PERIOD_DAY` 的维度**；B8 收窄，见 `ADR-S-0014` D-3 与 `61-enums` 第 2.8 节的 `TYP-WEAR-TRIGGER`——**L3 推进节拍按维度分行，不是「每日一次」**，`PER_OUTPUT`／`PER_USE`／`PER_SEASON` 三类各挂自己的入口） | `MOD-BLD` | 产出入库、耗材税与衰减推进；`INV-04` 净产出等式在本步后可断言 | ↑ `INT-DURA-MODEL` `INT-DRIVE` `INT-TIER` `INV-04` | **B8 已写实**（`30-CONTRACT/36`） |
 | **S4** | `API-CHR-DAILY`（三大压力日推进：代谢/口粮消耗） | `MOD-CHR` | 饥饿/体力/理智按日变化；本步只保证"按 `PeriodNextDueSimSeconds` 补算到当期"（`ADR-S-0009` D-1，幂等键 = S0 的 `AnchorSimSeconds`）；**缺粮惩罚档的数值归 `MOD-FOOD`**，`MOD-CHR` 只接受其调用参数 | ↑ `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-HUNGER-RATE` | 本批（`30-CONTRACT/32`） |
 | **S5** | `API-ECO-DAILY`（区块再生 / 枯竭恢复 / 补刷计时） | `MOD-ECO` | 各区块种群恢复或维持枯竭；⛔ 分母待 `OPEN-0221` | ↑ `需/23-ecology 第 1.7 节` `INT-SC-TRAILEFFECT` | B9 |
-| **S6** | `API-BLD-DAILY-ASSESS`（F0–F3 规模判定 + 住所品质） | `MOD-BLD` | 两因子同时达标才升档；结果写 `SM-SETTLEMENT-RELATION` 的输入面 | ↑ `需/21-building 第 3.6.2 节` `第 6.3 节` `INT-FOOTPRINT` | B8 B12 |
+| **S6** | `API-BLD-DAILY-ASSESS`（F0–F3 规模判定 + 住所品质） | `MOD-BLD` | 两因子同时达标才升档；结果写 `SM-SETTLEMENT-RELATION` 的输入面 | ↑ `需/21-building 第 3.6.2 节` `第 6.3 节` `INT-FOOTPRINT` | **B8 已写实（只出输入面读数）** / B12（结论与 `SM-SETTLEMENT-RELATION` 写入） |
 | **S7** | `API-ECON-DAILY`（账单到期判定 / 好感漂移 / 限购额度刷新） | `MOD-ECON` | 周期账单在 S3/S4 **之后**生成——实物要从当期库存里取，顺序反了会算出虚假赤字 | ↑ `INT-FACTION-DIPLOMACY` `INT-PRICE` | B12 |
 | **S8** | `API-SAV-DAILY SettleDailySummary`（结算面板汇总 **只读** → 投递 `RequestSave(DAILY_ANCHOR, AnchorSimSeconds)`） | `MOD-SAV` | 汇总数据只读、零 `RUN-*` 写入；**写盘不在 S8 内部**，由链尾之后的 `SEQ-SAVE-WRITE` 执行（"汇总"与"落盘"两件事的失败可分开报）；⚠ 首版锚点 06:00 = 拂晓 ⇒ 与 `JOB-PHASE-TICK` 的 `PHASE_CHANGE` 同刻，幂等键相等 ⇒ **只写一次、槽只轮转一次** | ↑ `INT-SAVE` `INV-07` · `ADR-S-0008` D-4 | **本批已写实**（`10-ARCH/15` 第 3 节） |
 

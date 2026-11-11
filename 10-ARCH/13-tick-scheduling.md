@@ -78,17 +78,21 @@
 | **`JOB-CLOCK-ADVANCE`** | T0 帧内 | 进程级（`UAnjiaoClockSubsystem`） | 每帧（未暂停） | 累加 `SimSeconds`、检测边界穿越 | `EVT-WRL-002`/`003`（`EVT-WRL-001` 归 `JOB-DAILY-TICK`） | 不含任何规则；不查表决定后果 | **B2** |
 | **`JOB-PHASE-TICK`** | T4 事件驱动 | 进程级 | `EVT-WRL-002`/`003` 到达 | 把"入昼/入夜"分发给已登记订阅方；按 `需/11-world 第 6.2.2 节` 向 `MOD-SAV` 投递存档请求 | — | 不算袭击概率、不扣口粮、不改压力值 | **B2** |
 | **`JOB-DAILY-TICK`** | T3 游戏节拍 | 进程级 | 每游戏日的**日结算锚点**（`DT_GameCalendar` 行 `CAL-ANCHOR-DAILY`，首版＝06:00，见 `ADR-S-0008` D-4） | 严格按 `SEQ-DAILY-TICK` 第 2 节步序调用各模块权威入口 | `EVT-WRL-001` 之后逐步发 | 本体不含规则分支，只做顺序与幂等 | **B2** |
-| **`JOB-EXPIRY-TICK`** | T2 1Hz | 进程级 | 队列最近一项 `deadline <= SimSeconds` | 扫描统一到期队列，逐项调用其**权威模块**入口并广播；同帧处理项数超预算则按 D-1 分摊（`ADR-S-0004`） | 各模块 `EVT-*` | 只判"到没到"，不改别人的值 | **B2**（类别由 B5/B9/B11 填） |
+| **`JOB-EXPIRY-TICK`** | T2 1Hz | 进程级 | 队列最近一项 `deadline <= SimSeconds` | 扫描统一到期队列，逐项调用其**权威模块**入口并广播；同帧处理项数超预算则按 D-1 分摊（`ADR-S-0004`） | 各模块 `EVT-*` | 只判"到没到"，不改别人的值 | **B2**（类别由 B5/**B8**/B9/B11/B12 填） |
 
 ### 3.1 `JOB-EXPIRY-TICK` 的队列类别（结构先定，规则归各批）
 
 | 类别 ID | 语义 | 权威处理方 | 原登记名（**留痕不重派**，L10） | 批次 |
 |---|---|---|---|---|
-| `EXP-SPOILAGE` | 腐坏/保质到期 | `MOD-FOOD`（链）+ `MOD-ITEM`（持数据） | `JOB-SPOILAGE-TICK`（`02-REGISTRY` 34 组）——由本 JOB 统一驱动，档位与宿主以本表为准 | B5 B9 |
+| `EXP-SPOILAGE` | 腐坏/保质到期 | `MOD-FOOD`（链）+ `MOD-ITEM`（持数据） | `JOB-SPOILAGE-TICK`（`02-REGISTRY` 34 组）——由本 JOB 统一驱动，档位与宿主以本表为准 | B5 **B8** B9 |
 | `EXP-COOLDOWN` | 单法术冷却 | `MOD-MGC` | `JOB-COOLDOWN-TICK`（36 组）——同上；冷却**不是**全局 CD（↑ `INT-SPELL-COOLDOWN`） | B11 |
 | `EXP-BUFF` | 增益/食物效果时限 | `MOD-FOOD` / `MOD-MGC` / `MOD-BLD` 共用 `FORM-STACK-01` 求值 | 新增类别 | B11 |
 | `EXP-RESPAWN` | 区块补刷计时 | `MOD-ECO` | 新增类别；**分母（区块尺寸）⛔`OPEN-0221`** | B9 |
 | `EXP-BILL` | 周期性账单（保护费等） | `MOD-ECON` | 新增类别；周期一律 `↑` 需求层口径 + `API-WRL-007` 换算 | B12 |
+| **`EXP-BUILD`** | **在建工程落成**（到点有副作用 ⇒ 必须投队列） | **`MOD-BLD`**（回调唯一入口 `API-BLD-005 FinishBuild`） | **新增类别（B8）**；被打断时**重写截止时刻**、不存累计工时（`ADR-S-0014` D-2 推论三） | **B8** |
+| **`EXP-PRODUCTION`** | **非料理生产链的周期完成**（产出入库） | **`MOD-BLD`**（回调唯一入口 `API-BLD-013 CollectProduction`） | **新增类别（B8）**；兑现 §3.2 原登记的「生产链进度推进 T2」，**不发新 `JOB-*` 号**（`ADR-S-0014` D-3）。**料理侧不投队列**：出锅槽的"可取"与"焦糊"都是派生读数（取菜由玩家动作驱动，`30-CONTRACT/39`） | **B8** |
+
+**两类别的分界不是"哪个模块"，而是"到点有没有副作用"**（`ADR-S-0014` D-3）：落成与产出入库都有必须发生的副作用 ⇒ 投队列；"可取／焦糊／临期／停产"都是可现算的读数 ⇒ 不投队列、不发沿事件。损耗层 L3 的推进也不投队列，它按 `WEAR-L3-*` 行的**触发标签**分派（每游戏日 → `API-BLD-DAILY`；每季 → 订阅 `EVT-WRL-004`；每次产出／使用 → 对应入口调 `API-BLD-014`）。
 
 ### 3.2 他批节拍在本表的登记（本批只定档位，不写正文）
 
@@ -97,7 +101,7 @@
 | `JOB-RAID-ROLL`（征税/洗劫队判定） | T3 相位档（每游戏夜，↑ `需/21-building 第 3.6.4 节`） | 进程级 | `30-CONTRACT/35-economy-faction.md` | B12 |
 | **`JOB-PRESSURE-TICK`**（三大压力周期推进：体力恢复、黑暗扣理智、归零级联） | T2 1Hz（每项按 `PRS-PERIOD-*` 行的 **next-due 绝对模拟秒** 批量补算，`ADR-S-0009` D-1） | World 级（玩家角色组件挂载） | 口径 = `ADR-S-0009` D-1/D-5；入口 = `30-CONTRACT/32-attributes.md`；迁移 = `40-STATE/41` | **B3** |
 | 生物刷新/枯竭判定 | T3 日档 + `EXP-RESPAWN` | World 级 | `30-CONTRACT/37-ecology-gathering.md` | B9 |
-| 生产链进度推进 | T2 | World 级 | `30-CONTRACT/36-magic-facility.md` | B8 |
+| ~~生产链进度推进~~ | ~~T2~~ → **折进 `JOB-EXPIRY-TICK` 的 `EXP-PRODUCTION`／`EXP-BUILD` 两类别（第 3.1 节）** | World 级 | `30-CONTRACT/36-magic-facility.md`（**B8 已写实**） | **B8**（留痕：**不发新 `JOB-*` 号**，同 `JOB-SPOILAGE-TICK` 手法，L10） |
 | 动作锁定窗口 | T1 | World 级 | `40-STATE/43-action-lock.md` | B10 |
 
 **登记的唯一例外（B7）**：`MOD-SAV` 的"每若干实时分钟自动存档"计时器（↑ `需/11-world 第 6.2.2 节`）**不是 `JOB-*`、不进本表的任务行**——它跑在**实时**时钟上，而 D-3 明令模拟层禁读实时秒。处置＝分层：该计时器只准待在 `AnjiaoSave`／`AnjiaoPresentation`，**只能产生存档请求**（`API-SAV-001`），不得读写任何 `RUN-*`、不得被任何 `SEQ-*`／`JOB-*` 依赖，因此不影响确定性（`GWT-TICK-04` 快进等价不破）。口径正文见 `10-ARCH/15` D-6，判据见其 `GWT-SAV-05`；`AnjiaoSim` 内的实时读点仍须 grep = 0（D-3 判定不变）。

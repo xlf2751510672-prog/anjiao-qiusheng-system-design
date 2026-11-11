@@ -26,7 +26,7 @@
 ### D-2 · 版本键**只有一个**：`RUN-SAVE-HEADER.schema_version`
 
 - 迁移分派、逐级链、"只进不退"全部只认 header 里这一个 `int32`（↑ `ADR-S-0013` D-1；起始值与命名等价见 `ADR-S-0006` D-3）。
-- 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66` 三处的 writer 列不变，只有语义列改写）。
+- 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处，**B8 起加 `RUN-FACILITY-INSTANCE` 共八处**）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66`／`67` 四处的 writer 列不变，只有语义列改写）。
 - 服务：`INV-07`（迁移规则唯一）、`INT-SAVE` 硬规则③（新增持久化字段必须带版本迁移规则）。
 - **判定**：全工程 grep `schema_version`／`SchemaVersion` 的比较点，**只有 `MOD-SAV` 的迁移分派一处**用 header 值；出现"按面版本号选迁移函数"即违例（`GWT-SAV-02`）。
 
@@ -105,7 +105,7 @@
 
 ## 2. 面清单（manifest）· 第四层的唯一输入面
 
-### 2.1 已交形状的面（B2~B6，本批只做汇总与版本盖章）
+### 2.1 已交形状的面（B2~B6 汇总 · B7 版本盖章 · **B8 新增 #13/#14**）
 
 | # | 面 ID | 载荷节点（定义处） | 唯一 writer | 交付批次 | 备注 |
 |---|---|---|---|---|---|
@@ -121,13 +121,15 @@
 | 10 | `SEC-EQUIPPED` | `RUN-EQUIPPED`（`66` 第 2.3 节） | `MOD-ITEM` | B5 | 十三槽 → 实例号 |
 | 11 | `SEC-SPOILAGE` | `RUN-SPOILAGE`（`66` 第 2.5 节） | `MOD-ITEM`（持数据）／结算方 `MOD-FOOD`·`MOD-ECO` | B5 | ↑ `第 6.2.1 节`「腐坏计时必须存，否则读档后肉会复活」 |
 | 12 | `SEC-PRESET` | `RUN-ITEM-PRESET`（`66` 第 2.4 节） | `MOD-ITEM` | B5 | 只存选择，缺口每次现算 |
+| 13 | `SEC-FACILITY` | `RUN-FACILITY-INSTANCE` + `RUN-FACILITY-SLOTS` + `RUN-FACILITY-WEAR` + `RUN-FACILITY-STORAGE`（`67` 第 2.1/2.2/2.4/2.5 节） | `MOD-BLD` | **B8** | **一面四节点**（面按 writer 分册，不按 `RUN-*` 分册，`ADR-S-0014` D-5）；含**设施发号器 `NextFacilityInstanceId`**（D-10）；**仓储内容不在此**（在 #9 `SEC-INVENTORY`）、**欠费期数不在此**（归 `SEC-ECON`，B12）、**L2 燃料不存物品本体**（只存实例号，本体在 #8 `SEC-ITEM`）；在建进度只存一条绝对截止秒 |
+| 14 | `SEC-FOOD` | `RUN-CRAFT-SLOTS` + `RUN-FOOD-MONOTONY`（`67` 第 2.3/2.6 节） | `MOD-FOOD` | **B8** | 出锅槽与 #13 的生产槽**形状同族但互不共用**（writer 分家，`ADR-S-0014` D-5）；⚠ 需求层 `第 6.2.1 节` 的八类**未单列食物类**：出锅槽归"基地"类范围、单调计数归"角色"类范围，本层按 writer 独立成面（**已报用户，不因此立号**） |
 
 ### 2.2 待交批次的面（↑ `需/11-world 第 6.2.1 节` 的八类范围，本批**零字段**）
 
 | 需求层存档类别 | 本层待交面 | 权威模块 | 交付批次 |
 |---|---|---|---|
 | 世界状态（已探索区块／已采集节点与余量／种群与补刷计时／尸体腐化进度） | `SEC-WORLD`（`RUN-WORLD-STATE`，以 `TYP-CHUNK-KEY` 为主键，`62` 第 3 节已定形状） | `MOD-WRL`（键与已探索）／`MOD-ECO`（种群与尸体） | B9（⛔`OPEN-0221` 只影响键的**边长取值**，不影响面形状） |
-| 基地（设施位置／占地／等级／两层损耗／L2 燃料／L3 地力／在建进度／仓储内容／欠费期数） | `SEC-FACILITY` | `MOD-BLD` | B8 |
+| ~~基地（设施位置／占地／等级／两层损耗／L2 燃料／L3 地力／在建进度／仓储内容／欠费期数）~~ | **已由 B8 拆交**：设施本体与损耗 → #13 `SEC-FACILITY`；仓储内容 → #9 `SEC-INVENTORY`（B5 已交）；欠费期数与好感档 → `SEC-ECON`（B12） | `MOD-BLD`／`MOD-ITEM`／`MOD-ECON` | **B8 已交**（本行留痕不删，R10 同型） |
 | 关系与经济（两阵营好感档／欠费期数／已接任务与进度／黑市限购已用） | `SEC-ECON` | `MOD-ECON` | B12 |
 | 角色（等级与经验／技能熟练／职业与子职／战斗风格／已用能力次数） | `SEC-CLS` | `MOD-CLS` | B10 |
 | 法术与增益（法术位／单法术冷却的绝对截止／增益位内容） | `SEC-MGC` | `MOD-MGC`（冷却与增益的到期项已在 `SEC-EXPIRY`） | B11 |
@@ -153,6 +155,16 @@
 | `RUN-SETTINGS` | 音量／按键／UI 偏好 | 由 B14（`MOD-UI`）定字段 | `MOD-UI` | Y（**独立文件、独立小版本号、不进迁移链**） | ↑ `第 6.2.1 节`「与游戏进度分离」 |
 
 - 概要列（`DayIndex`）只为列表显示：它是**读档时从 `SimSeconds` 派生后抄进索引**的读数，槽内真源仍是 `SEC-CLOCK`；两者不一致时以槽内为准（`GWT-SAV-08`）。
+
+### 2.4 迁移级登记（D-3 三件套的第②③件在此逐级落地；起始值 1 见 `ADR-S-0006` D-3）
+
+| 级 | 触发批次 | 字段级动作（**禁任何游戏结算**，`GWT-SAV-09`） |
+|---|---|---|
+| `v1`（起始） | B7 盖章 | #1~#12 十二面 + header／索引；**当前构建版本 = 1** 直到 B8 |
+| `Migrate_v1_to_v2` | **B8** | ① 补 **#13 `SEC-FACILITY`**：四个容器一律补**空集**（`Instances` 空数组、三个 `TMap` 空）② 补 **#14 `SEC-FOOD`**：`SlotSets` 与 `Entries` 补空集 ③ 两台发号器补**声明初值**（`NextFacilityInstanceId`；`SEC-ITEM.NextInstanceId` 已在 v1）④ 把 header 与 **#13 的冗余 `SchemaVersion` 副本**（`67` 第 2.1 节，`RUN-FACILITY-INSTANCE` 一处）写成 2，返回 `OK`。**红线**：**不得**从 `DT_FacilityCfg`／`DT_FoodCfg` 的行数据反推任何设施或料理条目（那是"用内容表补进度面"，等于凭空造基地）；不得给 `Instances` 补任何默认设施（`ADR-S-0013` D-5：默认只来自声明过的零值／空集） |
+
+- **当前构建版本 = 2**（B8 起）。旧档（v1）读入后是一个**没有任何设施的基地**——这是正确的：v1 存档产生于建造系统交付之前。
+- 后续每批新增持久化字段 ⇒ 本表加一行 + 递增当前构建版本（D-3）；**只进不退**（`ADR-S-0013` D-1）。
 
 ## 3. 契约定义体（`API-SAV-*`｜格式同 `30-CONTRACT/34`：签名／前置／后置／幂等／失败／调用方）
 

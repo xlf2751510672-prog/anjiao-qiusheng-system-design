@@ -59,7 +59,7 @@
 | 需求层列 | 本层字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|---|
 | `recipe_id` | `RowId` | `FName` | 行 ID | 导入 | `MOD-FOOD`/`MOD-BLD` | N | ↑ `TAB-RECIPES` |
-| `product_item_id` | `ProductId` | `FName` | → `TAB-ITEMS` 行 ID | 导入 | `API-FOOD-CRAFT`（待 B8 新建 `30-CONTRACT/39`） | N | ↑ `TAB-ITEMS` |
+| `product_item_id` | `ProductId` | `FName` | → `TAB-ITEMS` 行 ID | 导入 | `API-FOOD-003 CommitCraft`（`30-CONTRACT/39`，B8 已建组） | N | ↑ `TAB-ITEMS` |
 | `inputs[]` | `Inputs` | `TArray<TYP-ITEM-AMOUNT>` | `{行 ID, 数量}`；材料族名互换口径归需求层（`M-3`） | 导入 | 制作判定（B8） | N | ↑ `INT-CRAFT-MULT` ↑ `需/32-recipes-materials` |
 | `facility_id` | `FacilityRowId` | `FName` | → `TAB-FACILITIES` 行 ID | 导入 | `API-BLD-*` | N | ↑ `TAB-FACILITIES` |
 | `drive` | `Drive` | `EAnjiaoDrive` | `TYP-DRIVE` 五类 | 导入 | `SM-FACILITY-STATE`（B8） | N | ↑ `INT-DRIVE` |
@@ -131,7 +131,7 @@
 |---|---|---|---|---|---|---|---|
 | `food_id` | `RowId` | `FName` | 行 ID | 导入 | `MOD-FOOD` | N | ↑ `TAB-FOOD` |
 | `name` | `DisplayName` | `FText` | 文案 | 导入 | `MOD-UI` | N | ↑ `TAB-FOOD` |
-| `tier` | `Tier` | `EAnjiaoCraftTier` | 工艺档位 = `TYP-CRAFT-TIER` 四档（↑ `INT-CRAFT-MULT`，定义体 `需/22-food 第 1.2 节`）；**与 `TAB-RECIPES.tier` 的科技档两轴**，不得互填 | 导入 | `API-FOOD-*`（契约组待 B8 建 `39`） | N | ↑ `INT-CRAFT-MULT` |
+| `tier` | `Tier` | `EAnjiaoCraftTier` | 工艺档位 = `TYP-CRAFT-TIER` 四档（↑ `INT-CRAFT-MULT`，定义体 `需/22-food 第 1.2 节`）；**与 `TAB-RECIPES.tier` 的科技档两轴**，不得互填 | 导入 | `API-FOOD-001`/`006`（`30-CONTRACT/39`，B8 已建组；**只作分类与过滤标签，不参与乘法**，`ADR-S-0014` 备选 D） | N | ↑ `INT-CRAFT-MULT` |
 | `hunger_recover` | `HungerRecover` | `int32` | 档位效果经 `API-CHR-007`，**本层不判档** | 导入 | `MOD-CHR`/`MOD-FOOD` | N | ↑ `INT-HUNGER` |
 | `sanity_recover` | `SanityRecover` | `int32` | 理智池贡献：⛔ 各池贡献值需求层未给 ⇒ 只落字段不解读 | 导入 | `API-CHR-010`/`011` | N | ↑ `INT-SANITY` ↑ `INT-SANITY-POOL`（需求层 `[待立项]`） |
 | `buff_id` | `BuffRowId` | `FName` | → buff 定义行；增益位三槽归 B11 | 导入 | `RUN-BUFF-SLOTS`（B11）→ `API-CHT-003` | N | ↑ `INT-BUFF-SLOT` ↑ `FORM-STACK-01` |
@@ -174,7 +174,7 @@
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `Items` | `TMap<FName, FAnjiaoItemRow>` | 只读；键 = 行 ID，**写入后不可变** | 数据管线（`SEQ-BOOT` 内一步） | `API-ITEM-*`、`API-ECON-*` | **N** | `ARC-DATAPIPELINE` D-3 |
-| `Recipes` | `TMap<FName, FAnjiaoRecipeRow>` | 同上 | 同上 | `API-FOOD-*`（契约组待 B8 建 `39`） | N | 同上 |
+| `Recipes` | `TMap<FName, FAnjiaoRecipeRow>` | 同上 | 同上 | `API-FOOD-001`~`006`（`30-CONTRACT/39`，B8 已建组） | N | 同上 |
 | `Facilities` | `TMap<FName, FAnjiaoFacilityRow>` | 同上 | 同上 | `API-BLD-*` | N | 同上 |
 | `Creatures` | `TMap<FName, FAnjiaoCreatureRow>` | 同上 | 同上 | `API-ECO-*`、`API-DUN-*` | N | 同上 |
 | `Spells` | `TMap<FName, FAnjiaoSpellRow>` | 同上 | 同上 | `API-MGC-*` | N | 同上 |

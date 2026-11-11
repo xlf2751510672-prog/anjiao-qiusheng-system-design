@@ -4,11 +4,11 @@
   upstream="INT-WEIGHT-CAP INT-STACK INT-SLOT INT-INVENTORY INT-DURA-MODEL INT-QUALITY-TIER INT-RARITY-LADDER INT-SPOILAGE-MODEL INT-SC-TRAILEFFECT INT-PROJECTILE INT-SAVE INT-GAME-DAY INT-DAMAGE-TYPE FORM-STACK-01 INV-02 INV-07 可运行必需"
   req_src="需/40-INTERFACE.md 第四节 需/20-SYSTEM/24-equip-item.md 第 1 节 第 3 节 第 5 节 第 7 节 需/10-CORE/11-world.md 第 6.2.1 节"
   provides="TYP-* RUN-*" consumes="MOD-ITEM MOD-CHR MOD-CHT MOD-FOOD MOD-SAV MOD-BLD"
-  load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/34-container-item.md 20-MODULE/29-equip-item.md 40-STATE/42-encumbrance.md 40-STATE/47-equip-dura.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md"
-  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0226 OPEN-0229 OPEN-0230"
+  load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/34-container-item.md 20-MODULE/29-equip-item.md 40-STATE/42-encumbrance.md 40-STATE/47-equip-dura.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/67-structs-facility.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 95-DECISION/51-ADR/ADR-S-0014-facility-production.md"
+  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0226 OPEN-0229 OPEN-0230 OPEN-0231 OPEN-0232"
 -->
 
-> 状态：`[设计中]`（2026-11-10 · B5）。本文件是 `62-structs.md`／`65-structs-combat.md` 的**同族第三分册**（`62` = 时钟／到期／属性与压力，`65` = 骰子／伤害／叠加，`66` = 容器物品；`67` 经济势力起逐批立）。**分册之间不重复定义同一节点**，跨面引用一律写节点 ID。
+> 状态：`[设计中]`（2026-11-10 · B5）。本文件是 `62-structs.md`／`65-structs-combat.md` 的**同族第三分册**（`62` = 时钟／到期／属性与压力，`65` = 骰子／伤害／叠加，`66` = 容器物品，`67` = 设施与食物；`68` 经济势力起逐批立）。**分册之间不重复定义同一节点**，跨面引用一律写节点 ID。
 > 三条硬纪律与 `62`／`65` 同源：① 存档载荷是 `USTRUCT`，**不含** `AActor`/`TObjectPtr`；② 引用逻辑实体与内容行只用 `FName` 行 ID（`ARC-OWNERSHIP` D-3）；③ **派生量不落盘**（`ADR-S-0011` D-7）。
 > 命名纪律：字段名在本文件定死，代码与存档不得自造（第四层 B16 的唯一输入面）。
 
@@ -19,7 +19,7 @@
 | `RUN-ITEM-INSTANCE` / `TYP-ITEM-ENTRY` | `USTRUCT` + 容器（World 级） | 第 2.1 节 | **Y** | `MOD-ITEM`（耐久侧唯一 `API-ITEM-011`） | `[契约已定]`（`ToolUseCount` 的值 ⛔`OPEN-0230`） |
 | `RUN-INVENTORY` / `TYP-INVENTORY-SLOT` | `USTRUCT` + 容器 | 第 2.2 节 | **Y** | `MOD-ITEM`（`API-ITEM-001`~`003`） | `[契约已定]`（容积字段**零个**，⛔`OPEN-0133`） |
 | `RUN-EQUIPPED` | `USTRUCT`（十三槽映射） | 第 2.3 节 | **Y** | `MOD-ITEM`（`API-ITEM-007`/`008`） | `[契约已定]` |
-| `RUN-SPOILAGE` / `TYP-SPOILAGE-BINDING` | `USTRUCT` + 容器 | 第 2.4 节 | **Y** | `MOD-ITEM`（`API-ITEM-018`） | `[契约已定]`（减缓倍率值归 B8；环境判定 ⛔`OPEN-0229`） |
+| `RUN-SPOILAGE` / `TYP-SPOILAGE-BINDING` | `USTRUCT` + 容器 | 第 2.4 节 | **Y** | `MOD-ITEM`（`API-ITEM-018`） | `[契约已定]`（**减缓倍率值 ⛔`OPEN-0232`、作用轴 ⛔`OPEN-0231`** ⇒ 本节点只存来源行 ID；设施侧来源行由 B8 的 `API-BLD-015` 给，环境判定 ⛔`OPEN-0229` 归 B9） |
 | `RUN-ITEM-PRESET` / `TYP-PRESET-ENTRY` | `USTRUCT` + 容器 | 第 2.5 节 | **Y**（玩家输入，非派生） | `MOD-ITEM`（`API-ITEM-019`） | `[契约已定]` |
 | 查询值与事件载荷（十条读数 + 五条载荷） | `USTRUCT`（临时） | 第 2.6 节 | **N** | `MOD-ITEM` 派生／管线内部 | `[契约已定]`（CW/WP 读数的消费侧 ⛔`OPEN-0229`） |
 | `DT_ItemCfg` | DataTable RowStruct | 第 4 节 | N（随包静态） | 内容表管线 B6 + `MOD-ITEM` 读 | `[契约已定]`（形状）；`CW-*`／`WP-*`／`TOOL-WEAR-*`／`MITIG-*` 四组 ⛔ 不准填值 |
@@ -93,7 +93,7 @@
 | `InstanceId` | `int64` | 哪一件 | `MOD-ITEM` | 结算方 | **Y** | ↑ `需/11-world 第 6.2.1 节` |
 | `RowId` | `FName` | 内容行。**生皮会坏、鞣革不坏 = 表行差异，不是代码分支** | 同上 | 同上 | **Y** | ↑ `INT-SPOILAGE-MODEL` |
 | `DeadlineSimSeconds` | `int64` | 绝对截止时刻（**不是剩余量**）；与队列项同值 | 同上（经 `API-WRL-007` 换算） | `JOB-EXPIRY-TICK` | **Y** | ↑ `INT-GAME-DAY` · `ADR-S-0008` D-5 |
-| `SlowdownSourceRowId` | `FName` | 减缓倍率的**来源行 ID**（冰窖／防腐地窖／烘干，归 B8 提供）；本批**只留列不填倍率值** | `MOD-BLD`（B8） | 到期结算方 | **Y**（形状）· 值归 B8 | ↑ `需/21-building 第 4.4 节` |
+| `SlowdownSourceRowId` | `FName` | 减缓倍率的**来源行 ID**（冰窖／防腐地窖／烘干）。**空 = 无减缓** ⇒ 无仓储路径照常可跑；非空而倍率缺行 → `SEQ-BOOT` 断言并报 ⛔`OPEN-0231`／`OPEN-0232`。**倍率值与作用轴在本层零字段**（值归 `DT_FacilityCfg` 的 `SLOWDOWN-*` 行，作用轴待裁） | `MOD-ITEM`（`API-ITEM-018`，**值取自 `API-BLD-015` 的读数**；`MOD-BLD` 不写本节点，writer 唯一） | 到期结算方（`API-FOOD-013` 合成 span） | **Y**（**只存来源行 ID**） | ↑ `需/21-building 第 4.4 节` · `ADR-S-0014` D-2 |
 | `CauseOnExpire` | `TYP-WEAR-CAUSE` | 到期后走哪条损耗原因（`WATER_EXPOSURE`／`COLD_EXPOSURE`／`UNMAINTAINED`，腐坏另走 `MOD-FOOD`/`MOD-ECO` 的结算） | 投递方 | `API-ITEM-011` | **Y** | `ADR-S-0011` D-5 |
 | `Settler` | `FName` | 结算方模块名（食材 → `MOD-FOOD`、尸体 → `MOD-ECO`、装备时间型 → `MOD-ITEM`）；**分派标签不含规则** | 投递方 | `JOB-EXPIRY-TICK` | **Y** | ↑ `02-CONTRACT-REGISTRY` 第 34 组 |
 
@@ -134,7 +134,7 @@
 | `TYP-ENCUMBRANCE-BAND-CHANGED` | `FAnjiaoEncumbranceBandChangedEvent` | `PrevBand`、`NewBand`、`CarriedKg`、`AtSimSeconds` | `EVT-ITEM-002` |
 | `TYP-EQUIP-CHANGED` | `FAnjiaoEquipChangedEvent` | `Slot`、`OldInstanceId`、`NewInstanceId`、`RowId`、`AtSimSeconds` | `EVT-ITEM-003` |
 | `TYP-ITEM-EXPIRED` | `FAnjiaoItemExpiredEvent` | `InstanceId`、`RowId`、`Cause`（`TYP-WEAR-CAUSE`）、`Settler`、`AtSimSeconds` | `EVT-ITEM-004` |
-| `TYP-PROJECTILE-SPENT` | `FAnjiaoProjectileSpentEvent` | `InstanceId`、`RowId`、`Remaining`（`int32`）、`AtSimSeconds`——⛔`OPEN-0026`（叠加上限与回收率）只影响 `PROJ-CAP-*` 行的值；**回收产出结算归 B8** | `EVT-ITEM-005` |
+| `TYP-PROJECTILE-SPENT` | `FAnjiaoProjectileSpentEvent` | `InstanceId`、`RowId`、`Remaining`（`int32`）、`AtSimSeconds`——⛔`OPEN-0026`（**仅叠加上限**）只影响 `PROJ-CAP-*` 行的值；**回收产出结算归 B8 `API-BLD-017`**（回收率 ↑ `需/21-building 第 5.1 节 链 E` 已 `[已定]`，行值 ⛔`OPEN-0008`） | `EVT-ITEM-005` |
 
 - 纪律同 `62` 第 2.10 节／`65` 第 2.6 节：查询值与事件载荷一律不落盘；载荷只带**身份 + 数值 + 绝对时刻**，不带"该怎么反应"。任一 `Band`／`Readout` 被塞进 `RUN-*` 即 `GWT-ITEM-03` 违例。
 - `TYP-EQUIP-CONTRIBUTIONS` 是本批**唯一**把数值交出去的出口：AC、属性、抗性、移速四条全部以贡献项形态离开本模块，合算点分别是 `API-CHR-013`／`API-CHR-004`／`API-CHT-004`／`API-CHT-003`（`ADR-S-0011` D-6，备选 D 已否决"本模块自建求值"）。逐件抗性档位值仍归 B8（⛔`OPEN-0226`）。
@@ -178,14 +178,14 @@
 | `RoundingMode` | `TYP-ROUNDING-MODE`（复用 `62`） | 求值舍入口径（维修体力"同制作三成向上取整"即一行 `CEIL`） | `[契约已定]`（形状）；⛔`OPEN-0223` 只卡**体力恢复**那一行，与本表无关 |
 | `SourceRef` | `FString` | 逐行写需求层出处（`需/24-equip-item 第 3.2 节` / `↑ INT-DURA-MODEL` / `↑ OPEN-0229`），使"表里为什么是这个数"可机械审计 | `[契约已定]` |
 
-- **四组空列 = 四个接缝**：`CW-*`／`WP-*` 行（⛔`OPEN-0229`：无接口条目、无结算 owner，且 `需/24-equip-item 第 2.6 节` 把 CW 列为**首版全量实装 + 验收口径第一条** ⇒ 它是本批唯一使"首版验收无法闭合"的口子）、`TOOL-WEAR-*` 行（⛔`OPEN-0230`）、`MITIG-*` 行（⛔`OPEN-0226`，装备逐件抗性档位归 B8）、`PROJ-CAP-*` 的**值**（⛔`OPEN-0026`）。本批**一行都不填**；`SEQ-BOOT` 读到 `API-ITEM-*` 所需行缺失 → 断言失败并报号，**禁止**回退默认值。
+- **四组空列 = 四个接缝**：`CW-*`／`WP-*` 行（⛔`OPEN-0229`：无接口条目、无结算 owner，且 `需/24-equip-item 第 2.6 节` 把 CW 列为**首版全量实装 + 验收口径第一条** ⇒ 它是本批唯一使"首版验收无法闭合"的口子）、`TOOL-WEAR-*` 行（⛔`OPEN-0230`）、`MITIG-*` 行（⛔`OPEN-0226`，装备逐件抗性档位的数值 owner 未指派；B8 复核：本层不编来源表、首版空集，注入路径待该号关闭）、`PROJ-CAP-*` 的**值**（⛔`OPEN-0026`）。本批**一行都不填**；`SEQ-BOOT` 读到 `API-ITEM-*` 所需行缺失 → 断言失败并报号，**禁止**回退默认值。
 - `OPEN-0010`（"格"字三义）与 `OPEN-0133`（体积轨）**不落本表**：前者是术语消歧（改的是 `91-GLOSSARY` 与三个符号名），后者明令**零字段零行**。
 - 与 `DT_PressureCfg`／`DT_CombatCfg`／`DT_GameCalendar` 同理：本表是**本层自有技术配置**，不是需求层 `30-SCHEMA` 的八类业务表，不参与 `TAB-ASSETS` 绑定口径。业务列（重量、价格、类别基准耐久、材质系数、品质系数、稀有度权重）**一律以 `30-SCHEMA` 的列名为准**，本层不改名（需求层 `ADR-0026` 的同一条纪律）。
 
 ## 5. 本批不定义（防越界清单）
 
 - 物品业务表的**列与数值**（重量、价格、类别基准耐久、材质与品质系数、稀有度权重、逐件 CW/WP/SC 值）：↑ `需/30-DATA/30-SCHEMA.md`、`需/36a-armor`、`需/36b-weapons`、`需/32-recipes-materials`；呈现与落地归内容批次（派生管线见 `ARC-DATAPIPELINE` D-2），绑定归 `64`。
-- **经济定价与交易**（稀有度 × 品质 → 价格）：归 B12（`67-structs-economy`），本批只把 `TYP-RARITY`／`TYP-QUALITY` 作为**表行常量**引用。
+- **经济定价与交易**（稀有度 × 品质 → 价格）：归 B12（`68-structs-economy`），本批只把 `TYP-RARITY`／`TYP-QUALITY` 作为**表行常量**引用。
 - **设施侧两层耐久**（L2 耗材税 + L3 状态衰减）：归 B8，状态机是 `SM-FACILITY-STATE`（`40-STATE/44`，保持 `[未开工]`）；两侧**不共用 HP、不共用公式、不共用状态机**（↑ `需/24-equip-item 第 3.5 节`、↑ `ADR-0006`）。
 - **维修的执行侧**（锻打台／缝纫架、工时、驱动、体力扣除节拍）与**弹药回收的产出结算**：归 B8；本批只出 `TYP-REPAIR-QUOTE` 与 `EVT-ITEM-005`。
 - **增益位三独立槽**（↑ `需/24-equip-item 第 7.2 节` `[已定]`）：字段面归 B11 `RUN-BUFF-SLOTS`，本批**不预留节点**（同 `65` 第 5 节对 buff 的处置）。
