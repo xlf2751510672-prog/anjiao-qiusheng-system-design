@@ -48,10 +48,11 @@ B8 要把两张一直 `[未开工]` 的卡（`MOD-BLD`／`MOD-FOOD`）写实，�
 - **L2 空槽停产**：燃料／耗材槽为空 ⇒ 设施**不产生新的到期项**。停产**不是一个新状态位**，而是 `SM-FACILITY-STATE` 的一个**派生态**（守卫 = "L2 槽空 ∨ L3 衰减到停"），**不落盘**（同 `ADR-S-0009` D-2 的档位派生手法）；恢复 = 补料后重投一项。
 - **复判触发 5**：若玩测发现一帧内到期项过多（例如一次快进 30 日 × 数十设施），处置顺序按 `ADR-S-0004` D-5：**先分摊、再降频、最后才允许改结构**；禁止改成异步／跨帧（那会打开"半条链被读档"的窗口）。
 
-### D-4 · 设施身份 = `int64` 实例号 + 行 ID；`MOD-BLD` 是全工程唯一 `SpawnActor` 调用方；占地判定唯一入口在 `API-BLD-*`
+### D-4 · 设施身份 = `int64` 实例号 + 行 ID；`MOD-BLD` 是**设施 Actor** 的唯一 `SpawnActor` 调用方；占地判定唯一入口在 `API-BLD-*`
 
 - **另立一台发号器**：`RUN-FACILITY-INSTANCE.NextFacilityInstanceId`（`int64`、World 级、单调、**入档**），与 `ADR-S-0011` D-7 的物品发号器**互不共用**。理由：两台进位节奏差三个数量级（物品每局数百、设施每局数十），共用会让 `GWT-ITEM-06` 的"逐项不回退、不撞号"判据被设施侧扰动，且读档校验无法分别断言。
-- **Actor 只在表现层存在**：`MOD-BLD` 是唯一允许 `SpawnActor`／`DestroyActor` 的调用方，且落在 `AnjiaoPresentation`／`AnjiaoGame`，只按"实例号 ↔ Actor"的**一张非持久化映射表**工作（`ARC-OWNERSHIP` D-3：持久化字段里禁 `TObjectPtr<AActor>`）。判据：`AnjiaoSim` 内 grep `SpawnActor` = 0。读档顺序沿用 `ADR-S-0013` D-9——先按行 ID + 实例号重建 `RUN-*`，再由表现层按映射补生成 Actor。
+- **Actor 只在表现层存在**：`MOD-BLD` 是唯一允许 `SpawnActor`／`DestroyActor` **设施 Actor** 的调用方，且落在 `AnjiaoPresentation`／`AnjiaoGame`，只按"实例号 ↔ Actor"的**一张非持久化映射表**工作（`ARC-OWNERSHIP` D-3：持久化字段里禁 `TObjectPtr<AActor>`）。判据：`AnjiaoSim` 内 grep `SpawnActor` = 0。读档顺序沿用 `ADR-S-0013` D-9——先按行 ID + 实例号重建 `RUN-*`，再由表现层按映射补生成 Actor。
+  > **B10 范围收窄留痕（2026-11-12，不改本 D 的结论）**：本条原文写"全工程唯一"，取证发现**角色 Pawn（B15 `SEQ-CHAR-CREATE`）与怪物／地牢物件（B13）也必须 spawn**，"全工程唯一"在那两批交付时必然被违。故把范围收窄到**设施 Actor**；**唯一不变的硬约束是"`AnjiaoSim` 内零 spawn"**（`ARC-OWNERSHIP` D-3 的机械面）。同批同步 `30-CONTRACT/36` 第 35/183 行、`20-MODULE/26` 第 22/100/170 行、`10-ARCH/12` `GWT-OWN-05`。**不立 `OPEN-*`**（本层分工与判据范围问题，非需求层缺口）。
 - **占地**：`MOD-BLD` 消费 `API-WRL-011` 的格键**形状**，但**占地判定不在 `MOD-WRL`**（`ARC-OWNERSHIP` D-4）；唯一入口 = `API-BLD-*` 的 `CanPlaceAt`。`MOD-WRL` 只答"哪一格"，不答"能不能占"。
 - **复判触发 6**：若日后裁定"设施也要有结构耐久"，与需求层 `ADR-0006`（无结构耐久）冲突 ⇒ **必须先回需求层**，本 ADR 不预置任何接缝。
 

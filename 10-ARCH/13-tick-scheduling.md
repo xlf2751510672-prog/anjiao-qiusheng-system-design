@@ -3,8 +3,8 @@
 <!--HEAD id="ARC-TICK" kind="arch" status="契约已定" max_lines="400"
   upstream="INT-GAME-DAY INT-ACTION-SPEED INT-UNIT-SCALE INT-FOOTPRINT INT-SAVE INV-07 可运行必需"
   req_src="需/40-INTERFACE.md 第一节 需/10-CORE/11-world.md 需/20-SYSTEM/21-building.md 需/20-SYSTEM/23-ecology.md"
-  provides="JOB-CLOCK-ADVANCE JOB-PHASE-TICK JOB-DAILY-TICK JOB-EXPIRY-TICK"
-  consumes="MOD-WRL MOD-BLD MOD-ECON MOD-ECO MOD-CHR MOD-FOOD MOD-MGC MOD-SAV"
+  provides="JOB-CLOCK-ADVANCE JOB-PHASE-TICK JOB-DAILY-TICK JOB-EXPIRY-TICK JOB-ACTION-TICK"
+  consumes="MOD-WRL MOD-BLD MOD-ECON MOD-ECO MOD-CHR MOD-FOOD MOD-MGC MOD-SAV MOD-INP"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0004-frame-budget.md 95-DECISION/51-ADR/ADR-S-0008-game-clock.md"
   blocks="-"
 -->
@@ -79,6 +79,7 @@
 | **`JOB-PHASE-TICK`** | T4 事件驱动 | 进程级 | `EVT-WRL-002`/`003` 到达 | 把"入昼/入夜"分发给已登记订阅方；按 `需/11-world 第 6.2.2 节` 向 `MOD-SAV` 投递存档请求 | — | 不算袭击概率、不扣口粮、不改压力值 | **B2** |
 | **`JOB-DAILY-TICK`** | T3 游戏节拍 | 进程级 | 每游戏日的**日结算锚点**（`DT_GameCalendar` 行 `CAL-ANCHOR-DAILY`，首版＝06:00，见 `ADR-S-0008` D-4） | 严格按 `SEQ-DAILY-TICK` 第 2 节步序调用各模块权威入口 | `EVT-WRL-001` 之后逐步发 | 本体不含规则分支，只做顺序与幂等 | **B2** |
 | **`JOB-EXPIRY-TICK`** | T2 1Hz | 进程级 | 队列最近一项 `deadline <= SimSeconds` | 扫描统一到期队列，逐项调用其**权威模块**入口并广播；同帧处理项数超预算则按 D-1 分摊（`ADR-S-0004`） | 各模块 `EVT-*` | 只判"到没到"，不改别人的值 | **B2**（类别由 B5/**B8**/B9/B11/B12 填） |
+| **`JOB-ACTION-TICK`** | **T1 10Hz** | **World 级**（`UAnjiaoActionGateSubsystem : UTickableWorldSubsystem`，`AnjiaoSim`） | 门控**自持**的 next-due 绝对模拟秒 `<= SimSeconds`（= `RUN-INP-ACTION-GATE.ExecEndSimSeconds`；无进行中动作时置哨兵、空转零成本） | 到点调 **`API-INP-002 EndAction()`** 解锁：清 `ActiveActionRowId` + `ExecEndSimSeconds` 置哨兵 | `EVT-INP-001`（**恰一次**） | **只解锁**：不掷骰、不扣 HP／体力、不判命中、不判战斗态进入/退出（⛔`OPEN-0238`）、**不投 `RUN-EXPIRY-QUEUE`、零新 `EXP-*`**（纯解锁无额外副作用，第 3.1 节分界） | **B10**（`ADR-S-0016` D-5；兑现第 3.2 节 T1 预登记） |
 
 ### 3.1 `JOB-EXPIRY-TICK` 的队列类别（结构先定，规则归各批）
 
@@ -102,7 +103,7 @@
 | **`JOB-PRESSURE-TICK`**（三大压力周期推进：体力恢复、黑暗扣理智、归零级联） | T2 1Hz（每项按 `PRS-PERIOD-*` 行的 **next-due 绝对模拟秒** 批量补算，`ADR-S-0009` D-1） | World 级（玩家角色组件挂载） | 口径 = `ADR-S-0009` D-1/D-5；入口 = `30-CONTRACT/32-attributes.md`；迁移 = `40-STATE/41` | **B3** |
 | 生物刷新/枯竭判定 | T3 日档 + `EXP-RESPAWN` | World 级 | `30-CONTRACT/37-ecology-gathering.md` | B9 |
 | ~~生产链进度推进~~ | ~~T2~~ → **折进 `JOB-EXPIRY-TICK` 的 `EXP-PRODUCTION`／`EXP-BUILD` 两类别（第 3.1 节）** | World 级 | `30-CONTRACT/36-magic-facility.md`（**B8 已写实**） | **B8**（留痕：**不发新 `JOB-*` 号**，同 `JOB-SPOILAGE-TICK` 手法，L10） |
-| 动作锁定窗口 | T1 | World 级 | `40-STATE/43-action-lock.md` | B10 |
+| ~~动作锁定窗口~~ | **T1**（预登记档位不变） | World 级 | **`40-STATE/43-action-lock.md`**（态与守卫）· `30-CONTRACT/40-input-action.md`（入口）· `20-MODULE/33-input.md` 第 6 节（节拍） | **B10 已兑现**：转第 3 节任务行的 **`JOB-ACTION-TICK`**（本行留痕不删，L10 同 `JOB-SPOILAGE-TICK` 手法）；**零新 `EXP-*`**，`EXP-COOLDOWN` 原登记一行不动（`ADR-S-0016` D-5） |
 
 **登记的唯一例外（B7）**：`MOD-SAV` 的"每若干实时分钟自动存档"计时器（↑ `需/11-world 第 6.2.2 节`）**不是 `JOB-*`、不进本表的任务行**——它跑在**实时**时钟上，而 D-3 明令模拟层禁读实时秒。处置＝分层：该计时器只准待在 `AnjiaoSave`／`AnjiaoPresentation`，**只能产生存档请求**（`API-SAV-001`），不得读写任何 `RUN-*`、不得被任何 `SEQ-*`／`JOB-*` 依赖，因此不影响确定性（`GWT-TICK-04` 快进等价不破）。口径正文见 `10-ARCH/15` D-6，判据见其 `GWT-SAV-05`；`AnjiaoSim` 内的实时读点仍须 grep = 0（D-3 判定不变）。
 
@@ -112,12 +113,13 @@
 |---|---|---|
 | `30-CONTRACT/31`（`CG-TIME`） | 12 条 `API-WRL-*` 的时间语义与时钟对齐；4 条 `EVT-WRL-*` 是本表 D-4 的产物 | 本批已写实 |
 | `50-SEQ/53`（`SEQ-DAILY-TICK`） | D-7 的步序权威落点 | 本批已写实 |
-| `20-MODULE/21`（`MOD-WRL`） | 第 4 节宿主清单、第 6 节调度表 = 本表四个 `JOB-*` 的实现归属 | 本批已写实 |
+| `20-MODULE/21`（`MOD-WRL`） | 第 4 节宿主清单、第 6 节调度表 = 本表 **B2 的四个** `JOB-*` 的实现归属（B10 新增的 `JOB-ACTION-TICK` 是**第 3 节任务表第五行**、归 `MOD-INP`；连第 3.2 节的 `JOB-PRESSURE-TICK` 计，**全库共六个 `JOB-*`**） | 本批已写实 |
 | `20-MODULE/22`（`MOD-CHR`，B3） | `JOB-PRESSURE-TICK` 的档位与宿主登记在第 3.2 节；其"同帧至多一次、不跨日结算边界"沿用 D-1 与 `ADR-S-0004` T2 行的分摊口径 | B3 已同步 |
 | `60-DATA-MODEL/61`/`62` | `TYP-DAY-PHASE`/`TYP-SEASON`/`TYP-GAME-CLOCK`/`TYP-CELL-KEY`/`TYP-CHUNK-KEY` + `RUN-GAME-CLOCK`/`RUN-EXPIRY-ENTRY` | 本批填时间空间子集（其余子集 `[设计中]`） |
 | `10-ARCH/12` D-5 表 | "时间/昼夜 → `MOD-WRL`"由本批给出实现载体（`UAnjiaoClockSubsystem`） | 已对齐 |
 | `10-ARCH/15` + `MOD-SAV`（B7） | 存档面只存 `SimSeconds` + 绝对截止时刻；自动存档触发点由 `JOB-PHASE-TICK`/`JOB-DAILY-TICK` 投递 | **B7 已写实**：投递折成 `API-SAV-001 RequestSave(Trigger, Key)`（`10-ARCH/15` D-5 触发表）；写盘只发生在**帧边界且链外**（`SEQ-SAVE-WRITE` W4），故本表四个 `JOB-*` **零新增**；实时档计时器按第 3.2 节末的例外登记 |
 | `02-CONTRACT-REGISTRY` 34/36 组 | 两个 `JOB-*` 改登记为 `JOB-EXPIRY-TICK` 的类别（留痕，不删号） | 本批已同步 |
+| **`20-MODULE/33`（`MOD-INP` 门控侧）+ `40-STATE/43` + `30-CONTRACT/40`（B10）** | **本表自 B2 以来第一次新增任务行**：`JOB-ACTION-TICK`（T1／World 级／宿主 `UAnjiaoActionGateSubsystem`），兑现第 3.2 节的 T1 预登记。**D-1~D-9 一字未改**：它仍是"绝对截止时刻 + 自持 next-due"（D-5）、仍禁 Actor Tick（D-2）、仍不读实时秒（D-3）、快进复用同一比较（D-6）。**零新 `EXP-*`**（第 3.1 节七类保持原样，`EXP-COOLDOWN` 仍归 B11——法术冷却到点有副作用，动作冷却"可用"是派生读数） | **B10 已同步**（`ADR-S-0016` D-5；判据 `GWT-INP-M4` 末项） |
 | 需求层 | **零改动**。缺口按 L4 回流为 `OPEN-0220`/`0221`/`0222`（需求库 `52-OPEN` Q 组，B2）；B3 同组续立 `OPEN-0223`（体力恢复取整口径） | 已回流 |
 
 ## 5. 可验证断言（交实装时转成自动化测试）

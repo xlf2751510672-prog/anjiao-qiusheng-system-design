@@ -96,4 +96,4 @@
 - **GWT-OWN-02**：Given 两个模块同时尝试写理智值，When 静态扫描 `RUN-CHR-PRESSURES.CurrentValues` 的赋值点，Then 命中 = 1（仅 `MOD-CHR`）。→ 这条是 D-5 的机器化，防"改 A 崩 B"。
 - **GWT-OWN-03**：Given 一次存档，When 检查存档载荷类型图，Then 不含任何 `AActor` 派生类型，只含 `USTRUCT`/基础类型与 `FName` 行 ID。
 - **GWT-OWN-04**：Given 读档完成，When 对比存档前后的行 ID 集合与三大压力值，Then 完全一致（对象可重建，身份不可变）。
-- **GWT-OWN-05**：Given 玩家放置一个设施，When 追踪调用，Then `SpawnActor` 只出现在 `MOD-BLD` 权威 Subsystem 内一处。
+- **GWT-OWN-05**：Given 玩家放置一个设施，When 追踪调用，Then `SpawnActor` 只出现在 `MOD-BLD` 权威 Subsystem 内一处（**判据范围 = 设施 Actor**，B10 收窄；角色 Pawn 归 B15、怪物与地牢物件归 B13，`ADR-S-0014` D-4 留痕）。**全工程口径的那一条是"`AnjiaoSim` 内 spawn 命中 = 0"**（D-3）。

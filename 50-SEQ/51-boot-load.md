@@ -15,7 +15,7 @@
 ## 1. 参与方（只写 `MOD-*` / `API-*` / `EVT-*`）
 
 - **`SEQ-BOOT`**：`AnjiaoGame`（装配根，`GameInstance` 创建期）→ 数据管线（`ARC-DATAPIPELINE` D-3，writer = 本层管线）→ `MOD-SAV`（读 `RUN-SAVE-INDEX`，**只列不载**）→ `MOD-UI`（主菜单）。
-- **`SEQ-LOAD`**：发起方 = `MOD-UI`（读档菜单）或 B10/B13 的死亡流程；执行方 = `MOD-SAV`（`API-SAV-004` → `API-SAV-008` 迁移 → `SEQ-LOAD` 三段）；回填目标 = 各面 writer 模块（`MOD-WRL`/`MOD-CHR`/`MOD-CHT`/`MOD-ITEM`/…）。
+- **`SEQ-LOAD`**：发起方 = `MOD-UI`（读档菜单）或 **B13** 的死亡流程（B10 改派，`ADR-S-0016` D-3 推论二）；执行方 = `MOD-SAV`（`API-SAV-004` → `API-SAV-008` 迁移 → `SEQ-LOAD` 三段）；回填目标 = 各面 writer 模块（`MOD-WRL`/`MOD-CHR`/`MOD-CHT`/`MOD-ITEM`/`MOD-CLS`/`MOD-INP`/…）。
 - **`SEQ-SAVE-WRITE`**：发起方 = `JOB-PHASE-TICK`（昼夜）、`API-SAV-DAILY`（日结算链尾 S8）、`MOD-SAV` 自持实时计时器、`MOD-UI`（手动/退出）、B13（地牢进出）；执行方 = `MOD-SAV` 的 `API-SAV-002 Flush()`（全工程**唯一**写盘点，`10-ARCH/15` D-5 判定）。
 - **不在本链**：任何 `JOB-*` 节拍（`ARC-TICK` 四个任务）——启动期不跑节拍，读档完成后才挂上；写盘也不进任何 `JOB-*`（实时计时器**不是** `JOB-*`，是 `10-ARCH/13` 的登记例外）。
 
@@ -26,7 +26,7 @@
 | # | 调用 | 归属 | 产出 / 可断言 | 上游 |
 |---|---|---|---|---|
 | **B1** | 创建进程级宿主（`GameInstanceSubsystem` 白名单三件 + `MOD-SAV`） | `AnjiaoGame` | 宿主数 ≤ 白名单，超出即断言 | ↑ `ARC-OWNERSHIP` D-2 |
-| **B2** | 载入全部 `DT_*`（七类业务表 + `DT_AssetBinding` + 四张技术配置表）→ `RUN-CONTENT-SNAPSHOT` 一次成型 | 数据管线 | 快照不可变；此后无第二次加载 | ↑ `ADR-S-0012` D-1/D-2 · `ARC-DATAPIPELINE` D-3 |
+| **B2** | 载入全部 `DT_*`（七类业务表 + `DT_AssetBinding` + **九张**技术配置表，清单以 `60-DATA-MODEL/63` 第 30 行为准）→ `RUN-CONTENT-SNAPSHOT` 一次成型 | 数据管线 | 快照不可变；此后无第二次加载 | ↑ `ADR-S-0012` D-1/D-2 · `ARC-DATAPIPELINE` D-3 |
 | **B3** | 断言①：每张表 RowStruct 字段集 = `63` 第 2 节映射结果（多=幽灵列，少=漏派生） | 数据管线 | 命中 ≠ 0 即失败并报字段名，**不回落默认值** | ↑ `ARC-DATAPIPELINE` D-4 |
 | **B4** | 断言②：每行首列行 ID 非空、唯一、改名后不复用 | 数据管线 | 同上 | ↑ 需求层 R3 |
 | **B5** | 断言③：`API-*` 所需表行存在；`⛔` 组列缺值 → **报对应 `OPEN-*` 号** | 数据管线 | 报号清单可见（Development 面板），不得静默参与结算 | ↑ `ADR-S-0012` D-1；⛔`OPEN-0221` `0222` `0223` `0225` `0226` `0227` `0230` |
@@ -67,7 +67,7 @@
 |---|---|---|---|---|
 | **W1** | `API-SAV-001 RequestSave(Trigger, Key)` 入队（队列在 `MOD-SAV` 进程级宿主内） | 投递方 | 请求带幂等键；同键重复投递 ⇒ 只保留一条 | ↑ `ARC-SAVEPIPELINE` D-5 |
 | **W2** | 去重：同刻双触发（拂晓 `PHASE_CHANGE` + `DAILY_ANCHOR`，首版锚点 06:00 = 拂晓）⇒ 键相等 ⇒ 合并为一次写、一次槽轮转 | `MOD-SAV` | 一次拂晓只写一个槽 | ↑ `ADR-S-0008` D-4 · `GWT-SAV-01` |
-| **W3** | 闸门：`API-SAV-007 CanSaveNow()`；战斗中 ⇒ 手动拒绝、自动**挂起**（不丢弃） | `MOD-SAV` | 读数缺失（B10 未交）⇒ 保守拒绝 + Development 断言 | ↑ `INT-SAVE` 硬规则① · `ARC-SAVEPIPELINE` D-7 |
+| **W3** | 闸门：`API-SAV-007 CanSaveNow()`；战斗中 ⇒ 手动拒绝、自动**挂起**（不丢弃） | `MOD-SAV` | 读数来源 = **`API-INP-005`（B10 已交）**；读数缺失 ⇒ 保守拒绝 + Development 断言。⚠ 首版只覆盖"门控持锁且动作属攻击类"下界（⛔`OPEN-0238`） | ↑ `INT-SAVE` 硬规则① · `ARC-SAVEPIPELINE` D-7 · `GWT-SAV-11` |
 | **W4** | 时机等待：只在**帧边界且没有任何 `SEQ-*` 链在执行中**才继续；链内到达的请求挂起至链尾 | `MOD-SAV` | 链内 `Flush` 调用点 = 0 | ↑ `SEQ-DAILY-TICK` I-7 · `ARC-SAVEPIPELINE` D-5 |
 | **W5** | `API-SAV-002 Flush()`：汇总各面（只读快照式取数，**不写任何 `RUN-*`**）→ 写 `RUN-SAVE-HEADER`（`schema_version` = 当前） | `MOD-SAV` | 载荷类型图无 `AActor` 派生类型、无派生量字段名 | ↑ `ARC-OWNERSHIP` D-3 · `GWT-SAV-07` |
 | **W6** | 原子落盘：temp → rename；旧文件转该槽 `.bak`（每槽一份）；轮转指针写 `RUN-SAVE-INDEX` | `MOD-SAV` | 写失败 ⇒ 原槽与 `.bak` 均不动 + `EVT-SAV-002` | ↑ `ADR-S-0006` D-5 · `ADR-S-0013` D-5 |
@@ -94,7 +94,7 @@
 - **I-1 · 三链不交叠**：`SEQ-BOOT` 内不得出现 `SEQ-LOAD`／`SEQ-SAVE-WRITE` 的任何一步（启动期无进度可载可存）；`SEQ-LOAD` 内不得调用 `API-SAV-002`（读档不写档）；`SEQ-SAVE-WRITE` 内不得调用 `API-SAV-004`。
 - **I-2 · 快照先于一切**：`RUN-CONTENT-SNAPSHOT` 在 B2 成型后**永不重建**（`ADR-S-0012` D-2）；`SEQ-LOAD` 与逐帧／快进读同一份快照。链内出现第二次表加载 = 违例。
 - **I-3 · 迁移是纯函数**：L4 内不得出现 `API-CHT-DIE`、任何结算 `API-*`、任何 `EVT-*`（`EVT-SAV-002` 由 `MOD-SAV` 在迁移**返回后**发）；同一旧档升级 N 次结果逐项相同（`ADR-S-0013` D-4）。
-- **I-4 · 随机唯一入口**：三链内任何随机只准经 `API-CHT-DIE`。本层**不产生**随机（新档的 `BaseSeed` 由会话创建期注入，不是链内掷出）；简单模式"随机丢 1 件"的抽取归 B10/B13 的后果链，**不在本链**（↑ `INV-01`）。
+- **I-4 · 随机唯一入口**：三链内任何随机只准经 `API-CHT-DIE`。本层**不产生**随机（新档的 `BaseSeed` 由会话创建期注入，不是链内掷出）；简单模式"随机丢 1 件"的抽取归 **B13** 的后果链，**不在本链**（↑ `INV-01`）。
 - **I-5 · 一步一权威**：L8 的每个面只由其 writer 模块写（`ARC-OWNERSHIP` D-5）；`MOD-SAV` 只搬运载荷、**零业务写入**（`ARC-SAVEPIPELINE` D-1 的时序形态）。
 - **I-6 · 派生量零入档、零回填**：W5 不写派生量、L8 后由各模块现算；档里出现档位／合计／上限字段名 = 违例（`GWT-SAV-07`）。
 - **I-7 · 写盘只有一处**：全工程 `API-SAV-002` 调用点 = W5→W6 一处；任何 `SEQ-*`／`JOB-*` 链内出现写盘 = 违例（`SEQ-DAILY-TICK` I-7 的正面实现）。

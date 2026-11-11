@@ -32,7 +32,7 @@
 
 **通用约定**（本组共守，逐条不再重复）：
 - 本组**零新 `JOB-*`**：建造落成走 `EXP-BUILD`、生产链周期完成走 `EXP-PRODUCTION`（两类别本批新增于 `10-ARCH/13` §3.1；B2 在 §3.2 预登记的「生产链进度推进 T2」由它兑现，**不发新号**）；损耗层 L3 按 `WEAR-L3-*` 行的**触发标签列**（`TYP-WEAR-TRIGGER` 四成员，`61-enums` 第 2.8 节）分派：`PER_PERIOD_DAY` → S3、`PER_SEASON` → 订阅 `EVT-WRL-004`、`PER_OUTPUT`／`PER_USE` → 对应入口调 `API-BLD-014`。**没有「每日一次」的统一节拍**（`ADR-S-0014` D-3）。
-- **本组是全工程唯一 `SpawnActor`／`DestroyActor` 调用方**，且只落在表现层模块；`AnjiaoSim` 内 grep 命中 = 0（`ADR-S-0014` D-4，判据 `GWT-BLD-02`）。
+- **本组是「设施与生产链 Actor」的唯一 `SpawnActor`／`DestroyActor` 调用方**，且只落在表现层模块；`AnjiaoSim` 内 grep 命中 = 0（`ADR-S-0014` D-4，判据 `GWT-BLD-02`）。⚠ **范围由 B10 收窄**（原写"全工程唯一"）：**角色 Pawn 归 B15**（`SEQ-CHAR-CREATE`）、**怪物与地牢物件归 B13**（`MOD-DUN`／`MOD-ECO` 的表现侧），它们各自 spawn 自己的 Actor，**不经本组**；`AnjiaoSim` 内零 spawn 这条**不变**（`ARC-OWNERSHIP` D-3）。
 - 一切工时、周期、回收率、系数、档边界一律 `↑` 需求层或走 `DT_FacilityCfg`：本组正文不出现任何具体点数与倍率（grep 到裸数字 = 违 L1，`GWT-BLD-05`）。重量 `double`（kg 制）、数量与工时 `int32`、比率千分比定点、时刻 `int64` 绝对模拟秒。
 - **记号纪律**：一律写"损耗层 L2／L3"与"火源线（L1 线）"，**禁止**裸写 `L1`／`L2`／`L3`（↑ `需/21-building 第 4.0.5 节` 命名冲突警示）。
 
@@ -58,7 +58,7 @@
 - 幂等 / 副作用：三条均非幂等；副作用 = 写 `RUN-FACILITY-INSTANCE` + 改库存 + 扣压力（经 `MOD-CHR` 的唯一入口）+ 投／撤到期队列 + 发事件。**体力按实际工时结算**（经 `API-CHR-009`），**不预扣**
 - 失败语义：实例号不存在、`BUILD-*`／`DEMOLISH-*` 行缺失、`005` 被非回调方调用 → 断言并报号；**禁止**把"进度"存成累计工时或剩余量（`ADR-S-0014` D-2 推论三）
 - 调用方清单：`MOD-UI`、`SEQ-CRAFT`、`JOB-EXPIRY-TICK`（`005` 的唯一合法驱动方）、B12 的聚落袭击结算（`004` 的被砸路径）
-- ⛔ 缺口：袭击判定与选中权重归 B12；动作锁定与"工时锁定期间能否移动"归 B10
+- ⛔ 缺口：袭击判定与选中权重归 B12；动作锁定与"工时锁定期间能否移动"**B10 已交门控半边**（`API-INP-001`／`003`；移动的执行归 B14）
 
 #### API-BLD-006 / 007  `QuoteTeardown` ｜ `ExecuteTeardown`  [契约已定]
 - 上游：↑ `需/21-building 第 3.5 节`（拆除／清理砸毁残骸／降级三条路径，各有独立工时与退料率）
@@ -85,7 +85,7 @@
 #### API-BLD-010  `FeedFuel`  [契约已定]（**损耗层 L2 的唯一入口**）
 - 上游：↑ `需/21-building 第 1.3 节`（"补料需一次工具动作"、"槽空了就不出活"）· ↑ `INT-DRIVE`
 - 签名：`TYP-FACILITY-READOUT FeedFuel(int64 FacilityInstanceId, int64 ItemInstanceId, int32 Count)`
-- 前置条件：投入件的行 ID 必须与该设施的驱动类相容（`PRODUCTION-*`／驱动列给出）；`Count ≥ 1`；**动作时长与体力成本由 B10 的动作锁定执行**，本条只回报"这是一次工具动作"
+- 前置条件：投入件的行 ID 必须与该设施的驱动类相容（`PRODUCTION-*`／驱动列给出）；`Count ≥ 1`；**动作时长由 B10 已交的动作锁定执行**（`API-INP-001`）、**体力成本由本模块经 `API-CHR-009` 结算**（门控只读不扣，`ADR-S-0003` D-3），本条只回报"这是一次工具动作"
 - 后置条件：写 `FuelSlotItemInstanceId`（换件即换指向，**旧件余量不并入**——并入等于自建第二份堆叠规则，归 `API-ITEM-004`）+ 从库存移除投入件（经 `API-ITEM-002`）+ 若此前为停产派生态则由下一次投料/产出自然恢复（**不写任何状态位**）
 - 幂等 / 副作用：非幂等；副作用 = 写一个字段 + 改库存
 - 失败语义：驱动类不相容、实例号不存在、槽已满（上限由行给） → 断言并报号；**禁止**静默截断投入量
@@ -180,7 +180,7 @@
 ## 8. 可验收断言（GWT-BLD-*，交实装转自动化测试）
 
 - **GWT-BLD-01**（零新 `JOB-*`）：Given `MOD-BLD`，When grep `JOB-` 与任何 `FTimerHandle|SetTimer|Tick(` 驱动的周期结算，Then 命中 = 0；建造落成能在 `RUN-EXPIRY-QUEUE` 找到 `EXP-BUILD` 项、生产链周期完成能找到 `EXP-PRODUCTION` 项、损耗层 L3 的每季维度能挂到 `EVT-WRL-004`。
-- **GWT-BLD-02**（生成权唯一，`ADR-S-0014` D-4）：Given 全工程，When grep `SpawnActor|DestroyActor`，Then 全部命中 `MOD-BLD` 的表现层实现；`AnjiaoSim` 模块内命中 = 0；任一 `RUN-*` 字段里 grep `TObjectPtr|AActor\*` 命中 = 0。
+- **GWT-BLD-02**（生成权唯一，`ADR-S-0014` D-4；**范围 B10 收窄**）：Given 一次**设施**放置／拆除，When grep 该调用链上的 `SpawnActor|DestroyActor`，Then 全部命中 `MOD-BLD` 的表现层实现（**不得**据此断言"全工程只有 `MOD-BLD` 能 spawn"——角色 Pawn 归 B15、怪物与地牢物件归 B13）；`AnjiaoSim` 模块内命中 = **0**（这条仍是全工程口径）；任一 `RUN-*` 字段里 grep `TObjectPtr|AActor\*` 命中 = 0。
 - **GWT-BLD-03**（派生量不落盘）：Given 全工程，When grep `RUN-FACILITY-*`／`RUN-CRAFT-SLOTS`／`RUN-FOOD-MONOTONY` 中名为 `67-structs-facility` 第 4 节所列的派生字段名，Then 命中 = 0。
 - **GWT-BLD-04**（损耗层 L3 唯一 writer）：Given 全工程，When grep 对 `CurrentValue`／`CycleCount`／`NextDueSimSeconds`（L3 三字段）的赋值点，Then 全部命中 `API-BLD-014`；不存在第二条推进路径（含 `MOD-UI` 与 S3——S3 只能调 `014`）。
 - **GWT-BLD-05**（无裸数值）：Given 本组正文、`20-MODULE/26` 与 `MOD-BLD` 实现，When grep 工时／回收率／倍率／系数／档边界类字面量（不含 `[技术值]` 与行 ID），Then 命中 = 0；每个数都能指到 `↑` 或 `DT_FacilityCfg` 的一行。

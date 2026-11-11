@@ -4,15 +4,15 @@
   upstream="INT-SAVE INT-GAME-DAY INT-DIE-ROLL INV-07 INV-08 可运行必需"
   req_src="需/40-INTERFACE.md INT-SAVE 节 需/10-CORE/11-world.md 第 6.1 节 第 6.2.1 节 第 6.2.2 节 第 6.2.3 节 第 6.2.4 节"
   provides="API-SAV-001 API-SAV-002 API-SAV-003 API-SAV-004 API-SAV-005 API-SAV-006 API-SAV-007 API-SAV-008 API-SAV-009 API-SAV-010 API-SAV-DAILY EVT-SAV-001 EVT-SAV-002 RUN-SAVE-SLOT RUN-SAVE-HEADER RUN-SAVE-INDEX RUN-SETTINGS TYP-SAVE-SLOT-KIND TYP-SAVE-TRIGGER TYP-MIGRATE-OUTCOME"
-  consumes="MOD-SAV MOD-WRL MOD-CHR MOD-CHT MOD-ITEM MOD-UI"
+  consumes="MOD-SAV MOD-WRL MOD-CHR MOD-CHT MOD-ITEM MOD-UI MOD-CLS MOD-INP API-INP-005"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0006-persistence.md 95-DECISION/51-ADR/ADR-S-0013-save-versioning.md 50-SEQ/51-boot-load.md"
-  blocks="OPEN-0066 OPEN-0223 OPEN-0225 OPEN-0227"
+  blocks="OPEN-0066 OPEN-0223 OPEN-0225 OPEN-0227 OPEN-0238"
 -->
 
 > 状态：`[契约已定]`（2026-11-11 · B7）。分工：**载体与格式**（用什么存、原子写、JSON 只作调试导出、SQLite 触发条件）= `ADR-S-0006`；**版本与迁移口径**（几个版本键、逐级纯函数、四类变更是否迁移、失败语义）= `ADR-S-0013`；**本文件 = 现状契约 + `API-SAV-*` 的定义体**，两份 ADR 的表与论证**不重抄**（L1）。
 > 号段声明（L10）：**`API-SAV-001~099` ｜ `EVT-SAV-001~099`**，本批已用 001~010 + `API-SAV-DAILY`（具名条）与 EVT 001~002；**本批不预占 `API-SAV-*`／`EVT-SAV-*` 之外的任何号段**，`API-FOOD-*` 的未建组缺口仍归 B8（`02-CONTRACT-REGISTRY` 第一节末登记行）。
 > ⚠ **准入范围**：本组**没有整条不准入实装的契约条**；四处接缝按 L7 收窄到"字段宽度／校验口径／语义解释"三类，**签名与槽位模型一律可交实装**——① ⛔`OPEN-0227`：`API-SAV-004` 的读档不变式校验遇"上限下调使当前值越界"**只断言报号、不静默截断**（口径与 `API-CHT-005`／`API-CHR-008` 同源）；② ⛔`OPEN-0223`：`RegenAccumulators` 的分子宽度未定 ⇒ 该字段照落盘、宽度裁决后只改一列；③ ⛔`OPEN-0225`：`MaxHp` 上限式的"力量加成"项 ⇒ 上限不入档（现算），本管线不受影响，只影响 `RUN-CHT-VITALS.CurrentHp` 的越界校验；④ ⛔`OPEN-0066`：若裁"品质并入堆叠"，`RUN-ITEM-INSTANCE.Quantity` 的语义随之变 ⇒ **裁决那批必须同批交迁移函数**（`ADR-S-0011` 复判触发 2 的落地口）。
-> 另有**一处跨批接缝**（非需求层缺口，故不立 `OPEN-*`）：`API-SAV-007 CanSaveNow()` 需要"当前是否战斗中"的只读读数，其**定义方 = B10**（`SEQ-ATTACK`／`SM-ACTION-LOCK` 那侧）；首版由本管线只出**闸门形状与失败语义**，读数来源在 B10 交付前恒为"不在战斗中"以外的取值即断言（详见第 7 节）。
+> 另有**一处跨批接缝，已由 B10 交下来源**（非需求层缺口，故不立 `OPEN-*`）：`API-SAV-007 CanSaveNow()` 需要的"当前是否战斗中"只读读数 = **`API-INP-005 GetCombatStateReadout()`**（`30-CONTRACT/40`，`TYP-COMBAT-STATE-READOUT.bBlocksSave`）。⚠ **首版只覆盖下界**：进入条件仅"门控持锁且当前动作属攻击类"，**脱战延迟／受击锚点／索敌锚点一律未实现**（⛔`OPEN-0238`，`API-INP-005` 整条停 `[设计中]`）⇒ 本管线的闸门形状与失败语义**照常可交**，但 `INT-SAVE` 硬规则①的覆盖面首版**窄于需求层意图**（"两次攻击之间"仍可存档）。此为**已报用户的验收报告项**，不是本层可裁决的缺口（详见 D-7 与第 7 节）。
 
 ## 1. 决定（每条都可判定，并写明服务哪条 `INV-*`／`INT-*`）
 
@@ -26,7 +26,7 @@
 ### D-2 · 版本键**只有一个**：`RUN-SAVE-HEADER.schema_version`
 
 - 迁移分派、逐级链、"只进不退"全部只认 header 里这一个 `int32`（↑ `ADR-S-0013` D-1；起始值与命名等价见 `ADR-S-0006` D-3）。
-- 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处，**B8 起加 `RUN-FACILITY-INSTANCE` 共八处**、**B9 起加 `RUN-WORLD-STATE`／`RUN-ECO-POPULATION` 共十处**）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66`／`67`／`68` 五处的 writer 列不变，只有语义列改写）。
+- 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处，**B8 起加 `RUN-FACILITY-INSTANCE` 共八处**、**B9 起加 `RUN-WORLD-STATE`／`RUN-ECO-POPULATION` 共十处**、**B10 起加 `RUN-CLS-PROGRESSION`／`RUN-INP-ACTION-GATE` 共十二处**）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66`／`67`／`68`／`69` 六处的 writer 列不变，只有语义列改写）。
 - 服务：`INV-07`（迁移规则唯一）、`INT-SAVE` 硬规则③（新增持久化字段必须带版本迁移规则）。
 - **判定**：全工程 grep `schema_version`／`SchemaVersion` 的比较点，**只有 `MOD-SAV` 的迁移分派一处**用 header 值；出现"按面版本号选迁移函数"即违例（`GWT-SAV-02`）。
 
@@ -70,17 +70,19 @@
 - 服务：`ADR-S-0008` D-3 与 `ARC-TICK` GWT-TICK-04（快进等价）不被破坏；`INV-07`（倒计时字段禁令不受影响——实时计时器**不入档**，重启即重算）。
 - **判定**：`AnjiaoSim` 内 grep `GetRealTimeSeconds|GetTimeSeconds|FTimerManager` 命中 = 0（沿用 `ARC-TICK` D-3 的判据）；`AnjiaoSave` 内的实时读点**只出现在计时器一处**（`GWT-SAV-05`）。
 
-### D-7 · 战斗中禁止存档：闸门在写入口，读数来源在 B10
+### D-7 · 战斗中禁止存档：闸门在写入口，读数来源**已由 B10 交**（首版只覆盖下界）
 
 - ↑ `INT-SAVE` 硬规则①。`API-SAV-007 CanSaveNow()` 是**唯一**闸门出口：手动档拒绝、自动档**挂起至战斗结束后的第一个帧边界**（不是丢弃——丢弃会让"进出地牢"这类必存点静默失败）。
-- 闸门需要的"是否战斗中"读数，其定义方 = **B10**（`SEQ-ATTACK`／`SM-ACTION-LOCK`）；本批只锁形状：读数缺失（B10 未交付）时按**保守拒绝**处理并在 Development 断言，**禁止**默认"不在战斗中"（那会打开刷档规避死亡的口子，正是需求层这条硬规则要防的事）。
+- **读数来源（B10 兑现）**：`API-INP-005 GetCombatStateReadout()` 的 `TYP-COMBAT-STATE-READOUT.bBlocksSave`（`30-CONTRACT/40`，载荷见 `69` 第 2.3 节）。本管线**只读该位**，不自持战斗态、不订阅 `EVT-INP-*` 另攒一份（那会造第二事实源）。
+- ⚠ **首版覆盖面窄于需求层意图**：`API-INP-005` 的进入/退出判据 ⛔`OPEN-0238` ⇒ 唯一可实现的进入条件 = **门控持锁且 `ActiveActionRowId` 属攻击类动作**（`DT_ActionCfg.ACTION-EXEC-*.bIsAttack`）。因此"两次攻击动作之间"、"被怪追击但自己没出手"这些**也在战斗中**的情形，首版闸门**放行**。这是**已知且已报用户的验收缺口**，不是本层可填的规则（L3/L4）；`DT_ActionCfg.COMBAT-*` 整组空列，裁决那批只改 `API-INP-005` 与本位的取值，**本管线一字不动**。
+- 读数缺失（`MOD-INP` 未装配／门控未初始化）时仍按**保守拒绝**处理并在 Development 断言，**禁止**默认"不在战斗中"（那会打开刷档规避死亡的口子，正是需求层这条硬规则要防的事）。
 - 服务：`INT-SAVE` 硬规则①、`INV-02`（本管线零伤害／零 HP 写入）。
-- **判定**：`MOD-SAV` 内不得出现任何 HP／压力／耐久的赋值点（D-1 的机械面）。
+- **判定**：`MOD-SAV` 内不得出现任何 HP／压力／耐久的赋值点（D-1 的机械面）；`MOD-SAV` 内"是否战斗中"的判据 grep = **0**（只准调 `API-INP-005`）。
 
 ### D-8 · 硬核"已终结"标记落 header；简单模式死亡三选一只定落点，不定后果链
 
 - ↑ `第 6.2.3 节` + `INT-SAVE` 硬规则②：`RUN-SAVE-HEADER.bTerminated`（硬核终结）+ `Difficulty`（难度属进度面，因为死亡后果随难度不同 ⇒ **不能**放进跨存档共用的设置面）。终结后该槽转 `TERMINATED_READ_ONLY`：**可列可读 header、拒绝 `API-SAV-004`**（`GWT-SAV-06`），原档保留作纪念。
-- 简单模式三选一的**本层落点**：① 读最近存档 = `API-SAV-004`（最近自动槽）② 原地继续 = **不读档**，就地由 `MOD-ECON`／`MOD-ITEM` 执行惩罚（扣金币与随机丢 1 件的**数值与递增 ↑ `第 6.2.3 节`**，随机抽取只准经 `API-CHT-DIE`，↑ `INV-01`），执行后由本管线补写一个自动槽 ③ 返回主菜单 = 不落盘。**后果链的实装归 B10/B13**（死亡流程的时序与 UI），本批零字段、零数值（L3）。
+- 简单模式三选一的**本层落点**：① 读最近存档 = `API-SAV-004`（最近自动槽）② 原地继续 = **不读档**，就地由 `MOD-ECON`／`MOD-ITEM` 执行惩罚（扣金币与随机丢 1 件的**数值与递增 ↑ `第 6.2.3 节`**，随机抽取只准经 `API-CHT-DIE`，↑ `INV-01`），执行后由本管线补写一个自动槽 ③ 返回主菜单 = 不落盘。**后果链的实装归 B13**（死亡流程的时序与 UI；B10 复核改派——`ADR-S-0016` D-3 推论二，命中链只发沿不判死亡），本批零字段、零数值（L3）。
 - 服务：`INT-SAVE` 硬规则②、`INV-01`（随机唯一入口）。
 
 ### D-9 · 读档 = 先建 World、再按行 ID 重建、最后回填面；**派生量零入档**
@@ -105,7 +107,7 @@
 
 ## 2. 面清单（manifest）· 第四层的唯一输入面
 
-### 2.1 已交形状的面（B2~B6 汇总 · B7 版本盖章 · **B8 新增 #13/#14** · **B9 新增 #15**）
+### 2.1 已交形状的面（B2~B6 汇总 · B7 版本盖章 · **B8 新增 #13/#14** · **B9 新增 #15** · **B10 新增 #16/#17**）
 
 | # | 面 ID | 载荷节点（定义处） | 唯一 writer | 交付批次 | 备注 |
 |---|---|---|---|---|---|
@@ -124,15 +126,17 @@
 | 13 | `SEC-FACILITY` | `RUN-FACILITY-INSTANCE` + `RUN-FACILITY-SLOTS` + `RUN-FACILITY-WEAR` + `RUN-FACILITY-STORAGE`（`67` 第 2.1/2.2/2.4/2.5 节） | `MOD-BLD` | **B8** | **一面四节点**（面按 writer 分册，不按 `RUN-*` 分册，`ADR-S-0014` D-5）；含**设施发号器 `NextFacilityInstanceId`**（D-10）；**仓储内容不在此**（在 #9 `SEC-INVENTORY`）、**欠费期数不在此**（归 `SEC-ECON`，B12）、**L2 燃料不存物品本体**（只存实例号，本体在 #8 `SEC-ITEM`）；在建进度只存一条绝对截止秒 |
 | 14 | `SEC-FOOD` | `RUN-CRAFT-SLOTS` + `RUN-FOOD-MONOTONY`（`67` 第 2.3/2.6 节） | `MOD-FOOD` | **B8** | 出锅槽与 #13 的生产槽**形状同族但互不共用**（writer 分家，`ADR-S-0014` D-5）；⚠ 需求层 `第 6.2.1 节` 的八类**未单列食物类**：出锅槽归"基地"类范围、单调计数归"角色"类范围，本层按 writer 独立成面（**已报用户，不因此立号**） |
 | 15 | `SEC-WORLD` | `RUN-WORLD-STATE` + `RUN-ECO-POPULATION`（`68` 第 2.1/2.2 节） | `MOD-WRL`（已探索区块）／`MOD-ECO`（种群／补刷／枯竭／采集节点） | **B9** | **一面两节点**（按 writer 分册，`ADR-S-0015` D-5，同 #13 手法）；以 `TYP-CHUNK-KEY`／`TYP-CELL-KEY` 为主键，**边长 ⛔`OPEN-0221`**（只影响键取值，不影响面形状）；**尸体腐化进度不在此**（在 #11 `SEC-SPOILAGE`，`RUN-SPOILAGE` writer `MOD-ITEM`）；种群上限／是否枯竭／补刷剩余／采集节点可采／尸体阶段**全派生不落盘**（`ADR-S-0015` D-1/D-2）；**无新发号器**（尸体复用 #8 `SEC-ITEM.NextInstanceId`，种群是计数、采集节点以格键为身份，`ADR-S-0015` D-3） |
+| 16 | `SEC-CLS` | `RUN-CLS-PROGRESSION`（`69` 第 2.1 节，**逐角色一份**） | `MOD-CLS` | **B10** | ↑ `第 6.2.1 节` 角色类五项（等级与经验／技能熟练／职业与子职／战斗风格／已用能力次数）**全在此一面**；另含 `OnceXpKeys`（一次性经验已授予键集 = 四条一次性来源的幂等事实，`ADR-S-0016` D-8 推论五）；**可分配属性点不在此**（在 #3 `SEC-CHR-ATTR`，writer 本批改 `MOD-CHR`）、**HP 上限不在此**（现算 ⛔`OPEN-0225`）、**法术位不在此**（`SEC-MGC`，B11）；等级上限／距下一级 XP／熟练加值／剩余次数**全派生不落盘**；**无发号器**（逐角色一份、以角色身份寻址）；**零先攻字段**（⛔`OPEN-0235` ✅用户裁定取消）；⛔`OPEN-0236` 只影响 `WeaponMasteryRowId` 的**可选值域**，不影响面形状 |
+| 17 | `SEC-INP` | `RUN-INP-ACTION-GATE`（`69` 第 2.2 节，**World 级一份**） | `MOD-INP`（门控侧，`AnjiaoSim`） | **B10** | **与 #16 同批交、共用一次 `schema_version` 递增**（`ADR-S-0016` D-6，同 B8 #13/#14 先例；两面 writer 分家故不并成一面）；只存当前动作行 ID + 四个**绝对 `SimSeconds`** 截止／起点，**零倒计时**；`SM-ACTION-LOCK` 两态由 `ActiveActionRowId` **派生**（`40-STATE/43` 零持久化字段）；⛔`OPEN-0237` ⇒ `CooldownEndByAction` **形状先交、本批永不写入**（读档恒空集）；⛔`OPEN-0238` ⇒ **无脱战计时字段**；⛔`OPEN-0205` ⇒ **执行／冷却／收招不拆三段**；**无发号器**（World 级单例、动作以行 ID 寻址） |
 
-### 2.2 待交批次的面（↑ `需/11-world 第 6.2.1 节` 的八类范围，本批**零字段**）
+### 2.2 待交批次的面（↑ `需/11-world 第 6.2.1 节` 的八类范围，本批**零字段**；**B10 起剩四面**）
 
 | 需求层存档类别 | 本层待交面 | 权威模块 | 交付批次 |
 |---|---|---|---|
 | ~~世界状态（已探索区块／已采集节点与余量／种群与补刷计时／尸体腐化进度）~~ | **已由 B9 交**：已探索区块 → #15 `SEC-WORLD`（`RUN-WORLD-STATE`，`68` 第 2.1 节）；种群／补刷／枯竭／采集节点 → #15 `SEC-WORLD`（`RUN-ECO-POPULATION`，`68` 第 2.2 节）；**尸体腐化进度 → #11 `SEC-SPOILAGE`**（B5 已交，`RUN-SPOILAGE`，阶段全派生） | `MOD-WRL`（已探索）／`MOD-ECO`（种群与采集）／`MOD-ITEM`（尸体数据面） | **B9 已交**（本行留痕不删，R10 同型；⛔`OPEN-0221` 只影响键的**边长取值**，不影响面形状） |
 | ~~基地（设施位置／占地／等级／两层损耗／L2 燃料／L3 地力／在建进度／仓储内容／欠费期数）~~ | **已由 B8 拆交**：设施本体与损耗 → #13 `SEC-FACILITY`；仓储内容 → #9 `SEC-INVENTORY`（B5 已交）；欠费期数与好感档 → `SEC-ECON`（B12） | `MOD-BLD`／`MOD-ITEM`／`MOD-ECON` | **B8 已交**（本行留痕不删，R10 同型） |
 | 关系与经济（两阵营好感档／欠费期数／已接任务与进度／黑市限购已用） | `SEC-ECON` | `MOD-ECON` | B12 |
-| 角色（等级与经验／技能熟练／职业与子职／战斗风格／已用能力次数） | `SEC-CLS` | `MOD-CLS` | B10 |
+| ~~角色（等级与经验／技能熟练／职业与子职／战斗风格／已用能力次数）~~ | **已由 B10 交**：五项全在 #16 `SEC-CLS`（`RUN-CLS-PROGRESSION`，`69` 第 2.1 节）；**可分配属性点 → #3 `SEC-CHR-ATTR`**（B3 已交，writer 本批改 `MOD-CHR`）；动作锁定与站定另立 #17 `SEC-INP`（需求层八类未单列"输入"类，本层按 writer 独立成面，**同 #14 手法、已报用户不因此立号**） | `MOD-CLS`／`MOD-CHR`（可分配点）／`MOD-INP`（门控） | **B10 已交**（本行留痕不删，R10 同型） |
 | 法术与增益（法术位／单法术冷却的绝对截止／增益位内容） | `SEC-MGC` | `MOD-MGC`（冷却与增益的到期项已在 `SEC-EXPIRY`） | B11 |
 | 唯一性标记（`唯一` 稀有度已获取清单／鲸尸事件次数／地牢层首通） | `SEC-UNIQUE` | `MOD-ITEM`（清单）／`MOD-DUN`（首通） | B13 |
 | 地牢（远征中的层序与房间装配状态） | `SEC-DUN` | `MOD-DUN` | B13 |
@@ -148,7 +152,7 @@
 | | `DocsBaseline` | `FString` | `MOD-SAV` | Y | ↑ `ADR-S-0006` D-3 |
 | | `CreatedUtcSeconds` | `int64` | `MOD-SAV` | Y | 同上（**UTC 秒，不进任何规则判定**） |
 | | `EngineVersion` | `FString` | `MOD-SAV` | Y | 同上 |
-| | `Difficulty` | `TYP-DIFFICULTY`（B10 定义方；本批以 `FName` 行 ID 占位，同 `ADR-S-0012` D-5 对 `hostility` 的处置） | `MOD-CHR`／B10 | Y | ↑ `第 6.2.3 节`（死亡后果随难度不同 ⇒ 属进度面） |
+| | `Difficulty` | `TYP-DIFFICULTY`（**B10 已定义**：`61` 第 2.10 节两成员 `HARDCORE`／`SIMPLE`；B7 的 `FName` 行 ID 占位**就此兑现**，`69` 第 2.4 节） | `MOD-CHR`（创建时选定，`SEQ-CHAR-CREATE` 归 **B15**） | Y | ↑ `第 6.2.3 节`（死亡后果随难度不同 ⇒ 属进度面）· ↑ `第 6.1 节` 难度分级表 `[已定]`。⚠ **≠ `TYP-REGION-DIFFICULTY`**（B2 区域危险档，不落盘），禁止互填（R7） |
 | | `bTerminated` | `bool` | `API-SAV-009` | Y | ↑ `INT-SAVE` 硬规则② |
 | | `SlotKind` | `TYP-SAVE-SLOT-KIND` | `MOD-SAV` | Y（也在索引里，以 header 为准） | D-4 |
 | `RUN-SAVE-INDEX` | `Slots` | `TArray<FAnjiaoSaveIndexEntry>`（`SlotId`／`Kind`／`DisplayName`／`SchemaVersion`／`DayIndex` 概要／`bTerminated`） | `MOD-SAV` | Y（独立小文件） | D-4 |
@@ -164,8 +168,9 @@
 | `v1`（起始） | B7 盖章 | #1~#12 十二面 + header／索引；**当前构建版本 = 1** 直到 B8 |
 | `Migrate_v1_to_v2` | **B8** | ① 补 **#13 `SEC-FACILITY`**：四个容器一律补**空集**（`Instances` 空数组、三个 `TMap` 空）② 补 **#14 `SEC-FOOD`**：`SlotSets` 与 `Entries` 补空集 ③ 两台发号器补**声明初值**（`NextFacilityInstanceId`；`SEC-ITEM.NextInstanceId` 已在 v1）④ 把 header 与 **#13 的冗余 `SchemaVersion` 副本**（`67` 第 2.1 节，`RUN-FACILITY-INSTANCE` 一处）写成 2，返回 `OK`。**红线**：**不得**从 `DT_FacilityCfg`／`DT_FoodCfg` 的行数据反推任何设施或料理条目（那是"用内容表补进度面"，等于凭空造基地）；不得给 `Instances` 补任何默认设施（`ADR-S-0013` D-5：默认只来自声明过的零值／空集） |
 | `Migrate_v2_to_v3` | **B9** | ① 补 **#15 `SEC-WORLD`**：`RUN-WORLD-STATE.ExploredChunks` 补**空集**、`RUN-ECO-POPULATION` 的 `ChunkPopulations`／`GatherNodes` 两个 `TMap` 补空集 ② **无新发号器**（尸体复用 `SEC-ITEM.NextInstanceId`，已在 v1；种群是计数、采集节点以格键为身份，`ADR-S-0015` D-3）③ 把 header 与 **#15 两处冗余 `SchemaVersion` 副本**（`68` 第 2.1/2.2 节，`RUN-WORLD-STATE`／`RUN-ECO-POPULATION` 各一处）写成 3，返回 `OK`。**红线**：**不得**从 `DT_EcoCfg` 的行数据反推任何种群／采集节点（"用内容表补进度面"＝凭空造生态）；不得给 `ExploredChunks` 补任何默认已探索区块（`ADR-S-0013` D-5）；**尸体腐化进度不在本级**（`SEC-SPOILAGE` #11 自 v1 已在，`RUN-SPOILAGE` 不因本面新增而迁移） |
+| `Migrate_v3_to_v4` | **B10** | ① 补 **#16 `SEC-CLS`**（`RUN-CLS-PROGRESSION`）：`Level` 补 **1**、`XpTotal` 补 **0**（**声明过的零值/初值**，`ADR-S-0013` D-5）、`ClassRowId`／`SubclassRowId`／`FightingStyleRowId`／`WeaponMasteryRowId` 四个 `FName` 补**空**、`ProficiencyRowIds`／`OnceXpKeys` 两个数组补**空集**、`FeatureUses` 补**空 `TMap`** ② 补 **#17 `SEC-INP`**（`RUN-INP-ACTION-GATE`）：`ActiveActionRowId` 补**空**（⇒ 读档后态派生为 `IDLE`）、`ExecEndSimSeconds`／`StandStillSinceSimSeconds`／`ReactionCooldownEndSimSeconds` 三个 `int64` 补**哨兵**、`CooldownEndByAction` 补**空 `TMap`**（⛔`OPEN-0237` 本批永不写入，读档也恒空）③ **无新发号器**（成长面逐角色一份以身份寻址、门控是 World 级单例，`ADR-S-0016` D-6）④ 把 header 与 **#16/#17 两处冗余 `SchemaVersion` 副本**（`69` 第 2.1/2.2 节各一处）写成 4，返回 `OK`。**红线**：**不得**从 `DT_ClassCfg`／`DT_ActionCfg` 的行数据反推任何职业／子职／风格／熟练／能力次数（"用内容表补进度面"＝凭空造一个已选定职业的角色）；**不得**给 `ClassRowId` 补默认职业、**不得**给 `FeatureUses` 预填任何能力键（上限属派生、由 `API-CLS-006` 现算，空 `TMap` 即"一次没用过"）；**不得**在迁移里补 `DistributablePoints`（在 #3，writer `MOD-CHR`，本级不碰）；**不得**给 `Difficulty` 猜难度（v3 档已有该字段，本级不改其值） |
 
-- **当前构建版本 = 3**（B9 起）。旧档（v1）读入后是一个**没有任何设施的基地**、旧档（v2）读入后是一个**没有任何已探索区块与野生种群的世界**——这是正确的：v1 存档产生于建造系统交付之前、v2 产生于生态系统交付之前。
+- **当前构建版本 = 4**（B10 起）。旧档（v1）读入后是一个**没有任何设施的基地**、旧档（v2）读入后是一个**没有任何已探索区块与野生种群的世界**、旧档（v3）读入后是一个**1 级 0 经验、未选职业与风格、能力一次没用过、门控空闲**的角色——这是正确的：v1 存档产生于建造系统交付之前、v2 产生于生态系统交付之前、v3 产生于成长与动作门控交付之前。**"未选职业"不是坏档**：`ClassRowId` 空是 `69` 第 2.1 节声明过的合法取值（创建链 `SEQ-CHAR-CREATE` 归 B15），`API-CLS-001` 照常返回读数、不断言。
 - 后续每批新增持久化字段 ⇒ 本表加一行 + 递增当前构建版本（D-3）；**只进不退**（`ADR-S-0013` D-1）。
 
 ## 3. 契约定义体（`API-SAV-*`｜格式同 `30-CONTRACT/34`：签名／前置／后置／幂等／失败／调用方）
@@ -209,7 +214,7 @@
 - 后置条件：读 header → 若 `SchemaVersion < 当前` ⇒ 逐级调 `API-SAV-008` → 按 `SEQ-LOAD` 三段回填各面（D-9）→ 恢复发号器与随机流水（D-10）→ 各模块自行重算派生量
 - 幂等 / 副作用：非幂等（改变整个世界的运行时状态）；副作用 = 重建 Actor + 回填 `RUN-*` + 发 `EVT-SAV-001`（载入完成也用同一事件，载荷区分方向）
 - 失败语义：① 版本高于当前构建 ⇒ 拒载并报号（**只进不退**，↑ `ADR-S-0013` D-2）② 迁移函数缺失 ⇒ 断言并报出面名与版本号 ③ 读档后不变式校验失败（行 ID 悬空、`CurrentHp` 越界 ⛔`OPEN-0227`、面里出现未登记字段）⇒ **只断言报号、不静默截断、不造默认值** ④ 文件损坏 ⇒ 回退 `.bak` 重试一次，仍失败则拒载（D-11）
-- 调用方清单：`MOD-UI`（读档菜单）、`SEQ-LOAD`、B10/B13 的死亡流程（简单模式三选一之①）
+- 调用方清单：`MOD-UI`（读档菜单）、`SEQ-LOAD`、**B13** 的死亡流程（简单模式三选一之①）
 
 ### API-SAV-005 `ListSlots` ｜ API-SAV-006 `GetHeader`  [契约已定]
 - 签名：`TArray<FAnjiaoSaveIndexEntry> ListSlots()`；`RUN-SAVE-HEADER GetHeader(int32 SlotId)`
@@ -219,15 +224,15 @@
 - 失败语义：槽文件缺失但索引有行 ⇒ 报 `EVT-SAV-002` 并把该索引行标为不可用（**不静默删行**——删行等于替玩家丢档）
 - 调用方清单：`MOD-UI`（存档／读档列表）、`API-SAV-004` 的前置校验
 
-### API-SAV-007 `CanSaveNow`  [契约已定]（形状本批定，读数来源 = B10）
+### API-SAV-007 `CanSaveNow`  [契约已定]（形状 B7 定，**读数来源 B10 已交**；覆盖面首版只到下界 ⛔`OPEN-0238`）
 - 上游：↑ `INT-SAVE` 硬规则①
 - 签名：`TYP-SAVE-GATE CanSaveNow()` → `{bAllowed, BlockReasonRowId}`
-- 前置条件：只读；闸门理由走 `DT_SaveCfg` 的 `SAVE-GATE-*` 行 ID（本层自有技术配置表，同 `DT_PressureCfg`／`DT_GameCalendar` 的地位）
+- 前置条件：只读；闸门理由走 `DT_SaveCfg` 的 `SAVE-GATE-*` 行 ID（本层自有技术配置表，同 `DT_PressureCfg`／`DT_GameCalendar` 的地位）。战斗态**只经 `API-INP-005 GetCombatStateReadout()` 读 `bBlocksSave` 一位**，本组不自持战斗态、不订阅 `EVT-INP-*`（D-7）
 - 后置条件：全工程**唯一**的"能不能存档"出口；消费方（`MOD-UI` 置灰按钮）不得自己判战斗态
 - 幂等 / 副作用：幂等，无副作用
-- 失败语义：B10 的战斗态读数缺失 ⇒ Development 断言 + **保守拒绝**（D-7，禁止默认放行）
+- 失败语义：战斗态读数缺失（`MOD-INP` 未装配／门控未初始化）⇒ Development 断言 + **保守拒绝**（D-7，禁止默认放行）
 - 调用方清单：`API-SAV-001`／`002`／`003` 的前置、`MOD-UI`（按钮态）
-- ⛔ 跨批接缝：战斗态读数的定义方 = **B10**；已登记在 `04-BACKLOG` 第二章 B10 行。**不立 `OPEN-*`**（需求层规则已定，缺的是本层分工）
+- ⛔ 跨批接缝（**已由 B10 交下来源，不再是待交项**）：`API-INP-005` 的进入/退出判据 ⛔`OPEN-0238` ⇒ 首版 `bBlocksSave` 只在"门控持锁且动作属攻击类"时为真，**"两次攻击之间"仍放行**（D-7 第三条）。本管线**形状与失败语义照常可交**，覆盖面缺口是**已报用户的验收报告项**；裁决那批只改 `API-INP-005`，**本条签名与调用方一字不动**。**不另立 `OPEN-*`**（缺口已由 `OPEN-0238` 承载）
 
 ### API-SAV-008 `Migrate`  [契约已定]
 - 上游：↑ `INV-07` · ↑ `第 6.2.4 节`（缺字段按默认值补齐、类型变更写迁移函数）· `ADR-S-0006` D-3 · `ADR-S-0013` D-1/D-2
@@ -242,11 +247,11 @@
 ### API-SAV-009 `MarkTerminated`  [契约已定]
 - 上游：↑ `INT-SAVE` 硬规则② · ↑ `第 6.2.3 节`（硬核：标记"已终结"、不可读档继续、可开新档）
 - 签名：`bool MarkTerminated(int32 SlotId)`
-- 前置条件：该槽难度为硬核；调用方 = 死亡流程（B10/B13），**本组不判死亡**（`EVT-CHT-002` 只发跨零沿，结论归死亡流程）
+- 前置条件：该槽难度为硬核；调用方 = 死亡流程（**B13**），**本组不判死亡**（`EVT-CHT-002` 只发跨零沿，结论归死亡流程）
 - 后置条件：写 `bTerminated = true`、`SlotKind` 转 `TERMINATED_READ_ONLY`，此后 `API-SAV-004` 对该槽恒拒
 - 幂等 / 副作用：幂等（重复标记结果相同）；副作用 = 改 header + 索引行
 - 失败语义：对简单档调用 ⇒ 断言（简单档的处置是"三选一"，不是终结）
-- 调用方清单：B10/B13 的死亡流程、`MOD-UI`（新档入口的可用性判定）
+- 调用方清单：**B13** 的死亡流程、`MOD-UI`（新档入口的可用性判定）
 
 ### API-SAV-010 `ExportDebugJson`  [契约已定]
 - 上游：↑ `ADR-S-0006` D-2（JSON 只作调试导出，**单向**）
@@ -293,18 +298,18 @@
 | `01-MODULE-MAP` `MOD-SAV` 行 | `[未开工]` → `[契约已定]`；UE 形态列补进程级 Subsystem 与实时计时器归属 | 本批已同步 |
 | `02-CONTRACT-REGISTRY` 第二节 | `API-SAV-*` 行填具体号 + 补 `RUN-SAVE-*`／面清单一行 | 本批已同步 |
 | `60-DATA-MODEL/62`／`65`／`66` | 七处 `SchemaVersion` 的**语义列**改为"全局版本冗余副本、只用于校验"（字段、类型、writer、行数**全部不变**）；`62` 第 4 节「全局迁移脚本口径待 B7」改为指向本文件 D-2 与 `ADR-S-0013`；`61` 第 4 节「其余 `RUN-*` → 存档字段 + 版本号 + 迁移规则：待填」改为指向第 2 节面清单 | 本批已同步 |
-| `60-DATA-MODEL/61` | 新增第 2.7 节 SAV 子集三条枚举（`TYP-SAVE-SLOT-KIND`／`TYP-SAVE-TRIGGER`／`TYP-MIGRATE-OUTCOME`） | 本批已同步 |
+| `60-DATA-MODEL/61` | 新增第 2.7 节 SAV 子集三条枚举（`TYP-SAVE-SLOT-KIND`／`TYP-SAVE-TRIGGER`／`TYP-MIGRATE-OUTCOME`）；**B10 补第 2.10 节的 `TYP-DIFFICULTY`**，第 2.3 节 header 的 `FName` 占位就此兑现 | 本批已同步；`TYP-DIFFICULTY` **B10 已同步** |
 | `10-ARCH/12` D-2 | `MOD-SAV` 在 GameInstance 白名单里的地位由本批写实（存档会话状态 = 挂起请求集 + 索引缓存） | 已对齐，未改文 |
 | `10-ARCH/13` 第 3 节 | **零新 `JOB-*`**：D-6 的实时计时器**不登记为 `JOB-*`**（它不产生结算、不进任务表），本批在该表加一行例外说明 | 本批已同步 |
 | `10-ARCH/14`／`ADR-S-0012` | 兑现 B6 交下的三条：快照不是存档槽、填数值不递增版本、发号器必须落盘（D-9／D-3／D-10） | 已对齐 |
-| B10/B11/B12/B13 | 第 2.2 节的**五个待交面**（B8 已交基地拆分的 #13/#14、B9 已交世界状态 #15）：各自"加一行清单 + 递增版本 + 交迁移函数"（D-3 三件套）；B10 另交战斗态读数（`API-SAV-007` 的来源）与死亡三选一的时序 | 已在 `04-BACKLOG` 第二章逐行登记 |
+| B10/B11/B12/B13 | 第 2.2 节的待交面（B8 已交 #13/#14、B9 已交 #15、**B10 已交 #16/#17，剩四面**）：各自"加一行清单 + 递增版本 + 交迁移函数"（D-3 三件套）；**B10 的战斗态读数已交**（`API-INP-005`，首版只到下界 ⛔`OPEN-0238`）、**死亡三选一的时序改派 B13**（`ADR-S-0016` D-3 推论二） | 已在 `04-BACKLOG` 第二章逐行登记 |
 | B16（第四层） | 唯一输入面 = 本文件第 2 节清单 + `60-DATA-MODEL` 各面的"持久化 = Y"列；**不得**从内容表字段派生存档列（`ADR-S-0012` D-4） | 本批已定 |
 | 需求层 | **零改动**。本批未发现新的需求层缺口：`INT-SAVE` 已 `[已定]`，`6.2.1~6.2.4` 四节齐备；`save_version`（需求层词）与本层 `schema_version`（实现名）按**等价**处理并登记进 `91-GLOSSARY`，**不因此立号**（R7 消歧在本层内可完成，非跨库冲突） | 无 |
 
 ## 6. 可验证断言（交实装时转成自动化测试）
 
 - **GWT-SAV-01**（拂晓双触发去重）：Given 首版日结算锚点与拂晓边界同刻（↑ `ADR-S-0008` D-4），When 一次跨日推进同时产生 `PHASE_CHANGE` 与 `DAILY_ANCHOR` 两个请求，Then **只写一次盘、自动槽只轮转一格**，`EVT-SAV-001` 恰发一次（D-5）。
-- **GWT-SAV-02**（版本键唯一）：Given 任一存档，When 静态扫描迁移分派点，Then 只有 `RUN-SAVE-HEADER.SchemaVersion` 参与选函数；七处面级 `SchemaVersion` 只出现在校验分支（D-2）。
+- **GWT-SAV-02**（版本键唯一）：Given 任一存档，When 静态扫描迁移分派点，Then 只有 `RUN-SAVE-HEADER.SchemaVersion` 参与选函数；**十二处**面级 `SchemaVersion`（B10 起，D-2）只出现在校验分支（D-2）。
 - **GWT-SAV-03**（三件套）：Given 某批次新增一个持久化字段，When 启动，Then 若第 2 节清单缺该行／版本未递增／该级迁移函数缺失，任一成立即断言失败并报出面名（D-3）。
 - **GWT-SAV-04**（槽事实源唯一）：Given 列槽与轮转，When 静态扫描"有哪些槽"的存储点，Then 只有 `RUN-SAVE-INDEX` 一处（D-4）。
 - **GWT-SAV-05**（实时秒隔离）：Given 全部模块，When grep `GetRealTimeSeconds|GetTimeSeconds|FTimerManager`，Then `AnjiaoSim` 命中 = 0，`AnjiaoSave` 命中 = 1（仅 D-6 的计时器）；且该计时器体内无任何 `RUN-*` 赋值（D-6）。
@@ -313,6 +318,7 @@
 - **GWT-SAV-08**（读档等价）：Given 存档 → 读档，When 比对读档前后的行 ID 集合、三压力当前值、`SimSeconds`、`NextInstanceId`、各域 `DrawsUsed`，Then 逐项相等（对齐 `GWT-OWN-04`；发号器不重算，D-10）。
 - **GWT-SAV-09**（迁移是纯字段操作）：Given 任一 `Migrate_vN_to_vN+1`，When 静态扫描其体，Then 不含随机入口（`API-CHT-DIE`）、不含结算入口（`API-*-DAILY`／`API-CHT-DAMAGE`）、不含写盘（`API-SAV-002`）（`API-SAV-008`，↑ `INV-01`／`INV-02`）。
 - **GWT-SAV-10**（坏档不静默）：Given 一个被截断的槽文件，When 读档，Then 先回退 `.bak`，仍失败则拒载并发 `EVT-SAV-002`，**不产生任何新档**（D-11）。
+- **GWT-SAV-11**（战斗闸门单一读数 + 保守拒绝，**B10 补**）：Given ① 门控持锁且当前动作 `bIsAttack` 为真 ② 门控空闲 ③ `MOD-INP` 未装配，When 分别调 `API-SAV-007`，Then ① 拒绝并给出理由行 ID、手动档不落盘、自动档挂起到下一个帧边界 ② 放行 ③ **拒绝 + Development 断言**（不得放行）；且全工程 grep "是否战斗中"的判据只出现在 `API-INP-005` 一处，`MOD-SAV` 内命中 = 0（D-7）。⚠ 本判据**只验下界**：⛔`OPEN-0238` 裁决前**不得**据此断言"两次攻击之间也必须拒绝"（那会要求本层自定脱战判据，违 L3）。
 
 ## 7. 缺口与接缝（本批不越的部分）
 
@@ -322,6 +328,6 @@
 | ⛔`OPEN-0223` `RegenAccumulators` 分子宽度 | 字段照落盘（`int32` 定点分子），裁决后**只改该列宽度**，不触发迁移（值域含义不变，↑ `62` 第 4 节 B3 补记） | 既有号 |
 | ⛔`OPEN-0225` `MaxHp` 上限式的"力量加成"项 | 上限**不入档**（现算），故本管线零影响；只影响读档后 `CurrentHp` 的越界校验能否成立 | 既有号 |
 | ⛔`OPEN-0066` 品质是否并入堆叠 | 若裁"合并"，`Quantity` 语义变 ⇒ **裁决那批必须同批交 `Migrate_vN_to_vN+1`**（D-3 三件套的第③件在此的具体形态） | 既有号；本批只把"迁移义务落在谁身上"写死 |
-| 战斗态读数（`API-SAV-007` 的来源） | 形状本批定、来源 = **B10**；缺失时保守拒绝 + Development 断言 | **本层分工问题，非需求层缺口**（↑ `INT-SAVE` 硬规则①已定"战斗中禁止存档"）⇒ 不立号，登记在 `04-BACKLOG` 第二章 B10 行 |
+| 战斗态读数（`API-SAV-007` 的来源） | **B10 已交**：`API-INP-005` 的 `bBlocksSave`。首版只覆盖"门控持锁且动作属攻击类"这一**下界**，"两次攻击之间"仍放行 ⇒ **已报用户的验收报告项**；读数缺失仍保守拒绝 + Development 断言 | 缺口已由 ⛔`OPEN-0238` 承载（B10 按 L4 新立，需求层五份文档六处消费却无定义体）⇒ 本文件**不另立号**；本层分工部分已闭合 |
 | 简单模式"原地继续"的惩罚后果链 | 本批只定落点（走 `MOD-ECON`／`API-ITEM-002`，随机经 `API-CHT-DIE`）；**数值与递增 ↑ `第 6.2.3 节`**，一行不抄 | 需求层已给值 ⇒ 登记即造假缺口（同 `ADR-S-0010`/`0011` 的取证纪律） |
 | 云存档／多设备同步／存档加密 | **首版不做**（`ADR-S-0006` 影响面同型）；若要做须新立 `ADR-S-*` | 需求层未要求 |

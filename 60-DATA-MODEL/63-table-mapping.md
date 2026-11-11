@@ -27,7 +27,8 @@
 | `TYP-DROP-ENTRY` | `FAnjiaoDropEntry` | `USTRUCT`（`{行 ID, 数量, 概率}`） | 第 2.8 节 | N | ↑ `INT-DIE-ROLL` |
 | `RUN-CONTENT-SNAPSHOT` | `FAnjiaoContentSnapshot` | 只读快照（进程级聚合，七表各一格） | 第 2.9 节 | **N** | `ARC-DATAPIPELINE` D-3 ↑ `INV-08` |
 
-- **七张表 = 七个 `DT_*.uasset`**：`DT_Items` / `DT_Recipes` / `DT_Facilities` / `DT_Creatures` / `DT_Spells` / `DT_Food` / `DT_Equipment`，加 `DT_AssetBinding`（由需求层 `TAB-ASSETS` 生成，见 `64`）与四张本层技术配置表（`DT_GameCalendar`／`DT_PressureCfg`／`DT_CombatCfg`／`DT_ItemCfg`，形状在 `62`/`65`/`66`）。**共十二张，无第二套加载路径。**
+- **七张表 = 七个 `DT_*.uasset`**：`DT_Items` / `DT_Recipes` / `DT_Facilities` / `DT_Creatures` / `DT_Spells` / `DT_Food` / `DT_Equipment`，加 `DT_AssetBinding`（由需求层 `TAB-ASSETS` 生成，见 `64`）与**九张本层技术配置表**（`DT_GameCalendar` B2／`DT_PressureCfg` B3／`DT_CombatCfg` B4／`DT_ItemCfg` B5，形状在 `62`/`65`/`66`；`DT_FacilityCfg`／`DT_FoodCfg` B8，形状在 `67`；`DT_EcoCfg` B9，形状在 `68`；**`DT_ClassCfg`／`DT_ActionCfg` B10**，形状在 `69` 第 3 节）。**共十七张，无第二套加载路径。**（计数由 B10 补齐：原文停在"四张／共十二张"，B8/B9/B10 三批新增五张未回填。）
+  > ⚠ **一处 B7 遗留、本批只报不补**：`10-ARCH/15` 第 225 行的 `API-SAV-007` 引用了 `DT_SaveCfg` 的 `SAVE-GATE-*` 行，但**全库没有任何地方给出它的 RowStruct 形状**⇒ 它既不在上面的九张里、也没有定义处。这是 **B7 的 loose end**（不是需求层缺口，**不立 `OPEN-*`**），补形状归 `MOD-SAV` 的后续批次或 B16；本批**不发明列名**（L3）。
 - 「谁写」在本表只有一种合法答案 = **数据管线导入流程**（`ARC-DATAPIPELINE` D-1）；运行期任何模块出现"写回内容行"即违例（GWT-DATA-02）。「谁读」写的是消费该字段的**契约入口**，不是模块内部自由读。
 - 「持久化」列全为 `N` 的理由见 `ADR-S-0006` 与 `64` 第 4 节：静态内容不进存档 ⇒ 填数值不触发 `schema_version` 递增（↑ `INV-07`）。
 
@@ -112,7 +113,7 @@
 | `spell_id` | `RowId` | `FName` | 行 ID | 导入 | `MOD-MGC` | N | ↑ `TAB-SPELLS` |
 | `name` | `DisplayName` | `FText` | 文案 | 导入 | `MOD-UI` | N | ↑ `TAB-SPELLS` |
 | `level` | `Level` | `int32` | 位阶；法术位侧规则不在本层 | 导入 | `RUN-SPELL-SLOTS` | N | ↑ `INT-SPELL-SLOT` |
-| `casting_time_s` | `CastingSeconds` | `int32` | ↑ `INT-GAME-DAY` 绝对秒口径；动作锁定归 B10 | 导入 | `API-AGI-*`（B10） | N | ↑ `INT-ACTION-SPEED` |
+| `casting_time_s` | `CastingSeconds` | `int32` | ↑ `INT-GAME-DAY` 绝对秒口径；动作锁定 **B10 已交** | 导入 | **`API-INP-001`**（B10；原写 `API-AGI-*` 是**命名漂移**，全库无 `AGI` 命名空间，B10 修正）· 施法侧消费归 B11 `MOD-MGC` | N | ↑ `INT-ACTION-SPEED` |
 | `range` | `RangeCells` | `int32` | **以格计**（↑ `INT-FOOTPRINT` 格键）；单位换算不写在字段名里 | 导入 | `MOD-MGC`、`MOD-CHT` | N | ↑ `INT-FOOTPRINT` ↑ `INT-PROJECTILE` |
 | `duration` | `DurationSimSeconds` | `int32` | 换算成**绝对截止模拟秒**后投递到期队列 | 导入 | `JOB-EXPIRY-TICK`（`EXP-BUFF`/`EXP_COOLDOWN` 分类归 B11） | N | ↑ `INT-GAME-DAY` ↑ `ARC-TICK` D-4 |
 | `concentration` | `bConcentration` | `bool` | 同时仅一条 | 导入 | `SM-CONCENTRATION` | N | ↑ `INT-CONCENTRATION` |
@@ -122,7 +123,7 @@
 | `vigor_cost` | `VigorCost` | `int32` | 闸门 `API-CHR-007` | 导入 | `MOD-CHR` | N | ↑ `INT-VIGOR` |
 | `cooldown_s` | `CooldownSeconds` | `int32` | 非全局 CD；到期分类同 `66` 第 4 节留痕手法 | 导入 | `JOB-EXPIRY-TICK`（`EXP-COOLDOWN`） | N | ↑ `INT-SPELL-COOLDOWN` |
 | `upcast_note` | `UpcastNote` | `FText` | 升环说明，**不参与结算** | 导入 | `MOD-UI` | N | ↑ `TAB-SPELLS` |
-| `class_list[]` | `ClassRowIds` | `TArray<FName>` | 极限职业行 ID 列表（表驱动，不在代码里 `switch`） | 导入 | `API-CLS-*`（B10） | N | ↑ `INT-HALF-CASTER` ↑ `需/10-CORE/15-class.md` |
+| `class_list[]` | `ClassRowIds` | `TArray<FName>` | 极限职业行 ID 列表（表驱动，不在代码里 `switch`） | 导入 | **`API-CLS-009`**（B10 已交；具体职业行 ID 落 `DT_ClassCfg.CLASS-*`，`69` 第 3.1 节） | N | ↑ `INT-HALF-CASTER` ↑ `需/10-CORE/15-class.md` |
 | `ip_status` | `IpStatus` | `EAnjiaoIpStatus` | 三值（SRD／需改名／已改名），成员见 `61` 第 2.6 节 | 导入 | `MOD-UI`（改名呈现）、许可留证 | N | ↑ `OPEN-0017` |
 
 ### 2.6 `TYP-FOOD-ROW` ← `TAB-FOOD`（13 列）
@@ -153,7 +154,7 @@
 | `damage_dice` | `DamageDice` | `TYP-DICE-EXPR` | 复用 B4 类型；随机只能走 `API-CHT-DIE` | 导入 | `API-CHT-DIE` | N | ↑ `INT-DIE-ROLL` |
 | `properties[]` | `PropertyRowIds` | `TArray<FName>` | 武器/护甲属性（术语 ↑ `需/13-combat.md`） | 导入 | `MOD-CHT`、`MOD-UI` | N | ↑ `需/10-CORE/13-combat.md` |
 | `str_req` | `StrRequirement` | `int32` | 力量门槛；不足时后果以**贡献项 + 标记位**交出，本层不判 | 导入 | `API-ITEM-013`、`API-CHR-004` | N | ↑ `INT-ATTR-MOD` ↑ `需/15-class 第 5.1 节` |
-| `stealth_disadv` | `bStealthDisadvantage` | `bool` | 隐匿劣势标记（判定与呈现归 B10/B14） | 导入 | `API-CHT-006` 的输入位侧（B10） | N | ↑ `INT-STAND-STILL`（细则 ⛔`OPEN-0024`） |
+| `stealth_disadv` | `bStealthDisadvantage` | `bool` | 隐匿劣势标记（**来源位由 B10 已交** `API-INP-004`；呈现归 B14） | 导入 | `API-CHT-006` 的输入位侧（⛔`OPEN-0224` **整条不准入实装**，B4 原状；B10 只交 `TYP-ADVANTAGE-SOURCE` 的来源侧） | N | ↑ `INT-STAND-STILL`（细则 ⛔`OPEN-0024`） |
 | `weight_kg` | `WeightKg` | `double` | 实重，直接进负重；与 `TAB-ITEMS` 同列同名同类型 | 导入 | `API-ITEM-005` | N | ↑ `INT-WEIGHT-CAP` |
 | `rarity` | `Rarity` | `EAnjiaoRarity` | `TYP-RARITY` 五档（独特装备一律唯一档） | 导入 | `MOD-ECON`、母材质着色 | N | ↑ `INT-RARITY-LADDER` |
 | `durability` | `BaseDura` | `int32` | 类别基准耐久，与第 2.1 节同语义（装备本体耐久自成一层，不复用设施 L1） | 导入 | `API-ITEM-012` | N | ↑ `INT-DURA-MODEL`（装备层）↑ `OPEN-0096` ✅ |

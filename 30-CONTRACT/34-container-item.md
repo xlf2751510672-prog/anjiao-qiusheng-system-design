@@ -95,7 +95,7 @@
 - 后置条件：011 写 `CurrentDura`（钳在 `[0, 上限]`）、濒毁档损耗加倍由内部读 `WEAR-MULT-*` 行（**不由调用方传**）、跨档时发 `EVT-ITEM-001`（只发沿）、归零即 `BROKEN` 且**实例不删**（停止注入贡献项、仍占重量）；012 现算 `MaxDura`（= 类别基准 × 材质系数 × 品质系数 × 维修衰减，**上限不落盘**，实例只落 `RepairCount`）并查 `DURA-BAND-*` 行出 `Band`，`ToolUseCount` 原样交出作显示读数
 - 幂等 / 副作用：011 非幂等（一次调用一次损耗；写实例 + 发沿事件 + 必要时投到期绑定）；012 幂等、纯查询、无副作用
 - 失败语义：`Cause` 非成员、实例号不存在、`WEAR-*`／`DURA-BAND-*` 行缺失或档区间不连续 → Development 断言并报号；`Cause = TOOL_USE` 而 `TOOL-WEAR-*` 行缺失 → `SEQ-BOOT` 断言并报出 **`OPEN-0230`**，**不猜 N**；**禁止**回退"损耗为 0"或"永远 `GOOD`"；无耐久类别（消耗品／弹药／戒指护符／颈披风腰带，↑ 第 3.1 节）→ 012 返回"无耐久轴"标记，**不断言**
-- 调用方清单：011 ← `MOD-CHT`（战斗侧六条原因：命中／暴击／被击／被暴击／类型命中／格挡成功）、`MOD-WRL`（`FALL` 坠落）、`JOB-EXPIRY-TICK` 回调（`WATER_EXPOSURE`／`COLD_EXPOSURE`／`UNMAINTAINED` 三条时间型，成立判定归 `MOD-ECO`／`MOD-WRL`）、`MOD-ITEM` 内部（`TOOL_USE`，⛔ 该路径 `[设计中]`）；012 ← `SM-EQUIP-DURA`（守卫）、`MOD-UI`（耐久条与档色、双轴分别显示）、`API-ITEM-014`（维修报价）、`MOD-CHT`（"损毁件不可攻击"的判定输入，B10）
+- 调用方清单：011 ← `MOD-CHT`（战斗侧六条原因：命中／暴击／被击／被暴击／类型命中／格挡成功）、`MOD-WRL`（`FALL` 坠落）、`JOB-EXPIRY-TICK` 回调（`WATER_EXPOSURE`／`COLD_EXPOSURE`／`UNMAINTAINED` 三条时间型，成立判定归 `MOD-ECO`／`MOD-WRL`）、`MOD-ITEM` 内部（`TOOL_USE`，⛔ 该路径 `[设计中]`）；012 ← `SM-EQUIP-DURA`（守卫）、`MOD-UI`（耐久条与档色、双轴分别显示）、`API-ITEM-014`（维修报价）、**`MOD-INP` 门控侧**（"损毁件不可攻击"的**准入**判定，B10；原写 `MOD-CHT` 由 B10 改派——`API-CHT-006` 整条 ⛔`OPEN-0224` 不准入实装，判定放那里会连带被卡，而准入侧 `API-INP-001` 照常可交，落点见 `30-CONTRACT/40` 与 `50-SEQ/54` 的 A1）
 - ⛔ 缺口：`OPEN-0230`（次数轴的规则与 N 值；关闭前 012 的 `ToolUseCount` 只作显示、不参与任何判定）；`WATER_EXPOSURE`／`COLD_EXPOSURE` 的**环境成立判定**依赖 ⛔`OPEN-0229`（本模块不判环境）
 
 ### API-ITEM-013  `GetEquipmentContributions(InstanceId)`  [契约已定]

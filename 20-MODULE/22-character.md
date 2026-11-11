@@ -76,8 +76,8 @@
 
 **装配与边界**：
 - 接口声明只在 `AnjiaoCore`、实现只在 `AnjiaoSim`、注入点唯一在装配根 `AnjiaoGame`（`ARC-TOPOLOGY` B-1/D-7）。
-- **数值归角色组件、节拍归 World 服务**：若把 `RUN-CHR-*` 提升成 WorldSubsystem 的字段，多角色（B10 队伍/随从）会立刻出现第二份压力账本；本模块因此按"每角色一份"的形态建档。
-- 判定：本模块内 `SpawnActor` 调用点 = 0（角色 Actor 由 B10／`SEQ-CHAR-CREATE` 生成，本模块只挂组件）。
+- **数值归角色组件、节拍归 World 服务**：若把 `RUN-CHR-*` 提升成 WorldSubsystem 的字段，多角色（队伍/随从，**归后续批次**——B10 复核：战斗环与成长面**不含**队伍系统，原写"B10"是错位指针）会立刻出现第二份压力账本；本模块因此按"每角色一份"的形态建档。
+- 判定：本模块内 `SpawnActor` 调用点 = 0（角色 Actor 由 **B15**／`SEQ-CHAR-CREATE` 生成，本模块只挂组件；B10 改派，`ADR-S-0016` D-3 推论二）。
 - 判定：本模块**不实现**任何叠加规则与骰子（第 1 节禁止清单），故 `AnjiaoSim` 里 `FRand`/`FMath::RandRange` 的命中点归 `MOD-CHT` 一家（↑ `INV-01`）。
 
 ## 5. 持有的运行时状态
@@ -108,7 +108,7 @@
 - **架构**：`ARC-TICK`（`10-ARCH/13`）第 3.2 节登记 `JOB-PRESSURE-TICK`；`ARC-OWNERSHIP` D-2/D-5；`ARC-TOPOLOGY` D-4。
 - **口径决策**：`ADR-S-0009`（D-1 节拍 / D-2 派生 / D-3 池 / D-4 求值外包 / D-5 定点 / D-6 表集中 / D-7 存档面）、`ADR-S-0008`（时钟与绝对截止时刻形态）。
 - **下游指针**：叠加求值与伤害 → `MOD-CHT`（B4）；存档字段与迁移 → `MOD-SAV`（B7）；`DT_PressureCfg` 数据落地 → B6；压力条与图标 → `MOD-UI`（B14）。
-- **创建与成长**：`SEQ-CHAR-CREATE`（B14）、`MOD-CLS` 成长节点（B10）——它们调 `API-CHR-003`，本模块不定义创建流程。
+- **创建与成长**：`SEQ-CHAR-CREATE`（**B15**，B10 改派）、`MOD-CLS` 成长节点（**B10 已交**，`20-MODULE/25`）——升级加可分配点走 **`API-CHR-014`**（B10 在 `30-CONTRACT/32` 补的请求入口，writer 仍是本模块，`ADR-S-0016` D-4）；玩家分配走 `API-CHR-003`。本模块不定义创建流程。
 
 ## 8. 缺口登记（需求层未 `[已定]` 处，本层只留接缝）
 

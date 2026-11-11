@@ -154,7 +154,7 @@
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `BaseScores` | `TMap<TYP-ABILITY, int32>` | 六项**必须恰满**，缺项即数据错误 | `MOD-CHR`（唯一 writer，经 `API-CHR-003`） | 实时值合成、`MOD-UI` 面板 | **Y** | ↑ `INT-ATTR-MOD` `需/12-character 第 3.1.2d 节` |
-| `DistributablePoints` | `int32` | 成长节点给的**可分配余额**（未落到某项前的存量） | `MOD-CLS`（升级）· `MOD-CHR`（玩家分配时消费） | `MOD-UI`（升级界面） | **Y** | ↑ `需/12-character 第 3.1.2b 节`（"+2 点自由分配、不自动成长"） |
+| `DistributablePoints` | `int32` | 成长节点给的**可分配余额**（未落到某项前的存量） | `MOD-CHR`（**唯一 writer**；`MOD-CLS` 升级时经 `API-CHR-014` **请求**加点、玩家分配时经 `API-CHR-003` 消费。原双 writer 表述由 `ADR-S-0016` D-4 收窄，B10） | `MOD-UI`（升级界面） | **Y** | ↑ `需/12-character 第 3.1.2b 节`（"+2 点自由分配、不自动成长"） |
 | `Modifiers` | `TArray<TYP-ABILITY-MODIFIER>` | 注入式修改器集合，**本结构不含叠加规则** | `MOD-CHR`（经 `API-CHR-004`，实际调用方是装备/法术/料理） | `MOD-CHT` 的叠加求值服务（↑ `FORM-STACK-01`，定义在 `30-CONTRACT/33`，B4） | **Y** | ↑ `FORM-STACK-01` |
 
 - 判定：`BaseScores` 之外不得出现"某属性当前值"的字段；调整值只有 `API-CHR-002` 一个出口（↑ 需求层"公式一律读实时值"）。
@@ -249,9 +249,9 @@
 | 饥饿／体力／理智当前值 | `RUN-CHR-PRESSURES.CurrentValues` | **Y** |
 | 恢复与周期"攒到哪儿了" | `RegenAccumulators`（定点分子）+ `PeriodNextDueSimSeconds`（绝对时刻） | **Y**（**无倒计时字段**） |
 | 理智的来源与恢复进度 | `SanityContributions`（列表本身）+ `RegainUsedThisDay` / `RegainCountedDayIndex` | **Y** |
-| 等级与经验 | **归 `MOD-CLS`（B10）**，本层零字段 | 由 B10 出 `RUN-CLS-*` |
+| 等级与经验 | **归 `MOD-CLS`（B10 已交）**，本层零字段 | `69-structs-progression-input` 第 2.1 节 `RUN-CLS-PROGRESSION.Level`/`XpTotal` |
 | HP 当前值 | **归 `MOD-CHT`（B4）**；本层只提供 `API-CHR-007` 的"归零扣血"位与 `API-CHT-DAMAGE` 调用点（↑ `INV-02`） | 由 B4 出 |
-| 技能熟练、职业与子职、战斗风格、已用能力次数 | **归 `MOD-CLS`（B10）** 与 `MOD-CHT`（B4）；本层不预测形状 | 由 B4/B10 出 |
+| 技能熟练、职业与子职、战斗风格、已用能力次数 | **归 `MOD-CLS`（B10 已交）**；本层不预测形状 | `69` 第 2.1 节 `ProficiencyRowIds`/`ClassRowId`/`SubclassRowId`/`FightingStyleRowId`/`FeatureUses`（**只存选择与已用次数，加值与剩余一律派生**） |
 | —— 以下**不在**需求层该行内，故本层也**不存** —— | | |
 | 调整值、三压力档位与效果位、上限、AC、负重上限、理智净变化 | 全部由 `API-CHR-002`/`005`/`006`/`007`/`013` 重算（`ADR-S-0009` D-2/D-7） | **N** |
 - **对账结论**：需求层角色行八项待存，本批承接其中 **3 项**（属性点、三压力、理智来源），且全部落在 **两个 `RUN-*`** 里；派生量零落盘 ⇒ 改阈值档位或调整值表**不产生存档迁移**（`INV-07` 的迁移面只剩"字段增删"）。

@@ -4,13 +4,14 @@
   upstream="INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-AC INT-PROFICIENCY INT-DAMAGE-TYPE INT-SPELL-DC INT-STAND-STILL INV-01 INV-02 可运行必需"
   req_src="需/10-CORE/13-combat.md 需/40-INTERFACE.md 第三节"
   provides="API-CHT-DIE API-CHT-DAMAGE API-CHT-001 API-CHT-002 API-CHT-003 API-CHT-004 API-CHT-005 API-CHT-006 EVT-CHT-001 EVT-CHT-002 TYP-DAMAGE-TYPE TYP-RNG-DOMAIN RUN-CHT-VITALS RUN-CHT-MITIGATIONS RUN-RNG-STREAMS"
-  consumes="API-CHR-001 API-CHR-007 API-CHR-013 API-WRL-001"
-  load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/33-dice-damage.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 10-ARCH/16-determinism-rng.md 60-DATA-MODEL/65-structs-combat.md"
+  consumes="API-CHR-001 API-CHR-007 API-CHR-013 API-WRL-001 API-INP-004"
+  load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/33-dice-damage.md 30-CONTRACT/40-input-action.md 50-SEQ/54-attack-resolve.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 10-ARCH/16-determinism-rng.md 60-DATA-MODEL/65-structs-combat.md"
   blocks="OPEN-0024 OPEN-0224 OPEN-0225 OPEN-0226 OPEN-0227 OPEN-0228"
 -->
 
 > 一句话身份：**全工程唯一的"随机数从哪来、伤害怎么算、加值怎么合"三家合一的服务**——别的模块可以决定"该掷什么骰、该注入什么修正、该扣多少血"，只有本模块决定"点数的结果、倍率的合成、HP 的终值"。
 > 状态：`[契约已定]`（2026-11-10 · B4）。⚠ 准入范围见第 8 节：`API-CHT-006`（暴击与大失误语义）**整条不准入实装**（`OPEN-0224`），`API-CHT-005` 只卡 `MaxHp` 一侧（`OPEN-0225`），`MOD-CHR` 归零扣血 → 本模块的**一条调用路径**停在 `[设计中]`（`OPEN-0228`）；其余 7 条 `API-*` 与 2 条 `EVT-*` 可交 Windows 实现。
+> **B10 补记（2026-11-12 · 战斗环消费侧已接，本卡状态与 B4 的准入范围一字不变）**：`SEQ-ATTACK`（`50-SEQ/54`）已转正为本组契约的头号消费方——起锁与站定理由由 `MOD-INP` 门控侧出（`API-INP-001`／`004`），本模块**只接受调用方置的劣势位**（第 4 节末条判定不变）；击杀沿由该链**恰调一次** `API-ECO-003` + `API-CLS-002`，**不经 `EVT-CHT-002` 订阅**；熟练加值仍唯一在本模块（`MOD-CLS` 的 `API-CLS-004` 是**转调**）；职业能力「回气」的治疗走 `API-CHT-005` 的**治疗侧**（调用方清单已在 `33` 同批增补）。
 > 契约正文一律在 `30-CONTRACT/33`，本卡只列 ID 与一句话（L1 层内版）。口径依据在 `ADR-S-0010`，随机流水实现在 `ARC-RNG`（`10-ARCH/16`）。
 
 ## 1. 职责与禁止清单
@@ -28,11 +29,12 @@
 |---|---|---|
 | 武器／法术／怪物的伤害骰面数、加值、倍率具体数值 | 需求层各内容稿（`36b-weapons`／`31-spells-*`／`23-ecology`），运行时经各自 owner 模块读出 | 本模块出现某个武器的伤害常量或某个法术的倍率 |
 | 命中之后"打中了会怎样"（仇恨、惊动、专注中断、理智扣项） | `MOD-ECO`／`MOD-MGC`／`MOD-CHR`，它们订阅 `EVT-CHT-001` | 本模块发事件后替别人改状态 |
-| 站定不足／动作锁定／攻击期不可移动的判定 | B10（`SM-ACTION-LOCK`，↑ `INT-STAND-STILL` ⛔`OPEN-0024`） | 本模块读玩家移动状态自己决定"是否劣势" |
+| 站定不足／动作锁定／攻击期不可移动的判定 | **B10 已交**：`MOD-INP` 门控侧（`API-INP-001`／`004`／`006`，`30-CONTRACT/40`、`SM-ACTION-LOCK`）；成立边界仍 ⛔`OPEN-0024` | 本模块读玩家移动状态自己决定"是否劣势" |
+| **"损毁件不可攻击"的判定** | **B10 改派**：门控**准入**侧 `API-INP-001`（读 `API-ITEM-012`）——`API-CHT-006` 整条 ⛔`OPEN-0224` 不准入实装，判定放本模块会连带被卡（`34` 第 98 行同批同步） | 本模块在命中解析里查耐久档 |
 | HP 上限公式的**语义**（含"力量加成"项） | 需求层 `需/12-character 第 3.1 节` + `需/15-class 第 2 节`（本模块只求值，⛔`OPEN-0225`） | 本模块给力量加成拍一个式子 |
 | 环位、冷却、法术位消耗、施法距离 | `MOD-MGC`（B11，↑ `INT-SPELL-DC` 只借本模块的骰子与求值） | 本模块持法术状态 |
 | 掉落概率、刷怪数量、地牢生成 | `MOD-DUN`／`MOD-ECO`（↑ `INT-DIE-ROLL` 第④条把概率粒度明确排除在接口外） | 本模块解释"该掉什么" |
-| 死亡／重伤的后果与流程 | ↑ `需/11-world 第 6.1 节`（归零即直接死亡、无濒死机制）＋该节三层容错已定；**流程**归 B10/B13 消费方 | 本模块发"角色死亡"结论（只发跨零沿） |
+| 死亡／重伤的后果与流程 | ↑ `需/11-world 第 6.1 节`（归零即直接死亡、无濒死机制）＋该节三层容错已定；**流程**归 **B13** 消费方（`SEQ-EXTRACT`；B10 复核改派，`ADR-S-0016` D-3 推论二） | 本模块发"角色死亡"结论（只发跨零沿） |
 | 存档落盘与迁移、UI 呈现 | `MOD-SAV`（B7）／`MOD-UI`（B14） | 本模块写盘或直接操作控件 |
 
 ## 2. 对外 API 契约清单
@@ -55,6 +57,8 @@
 - **`API-CHR-013`**（B3）：AC 的**加值来源**（护甲／盾／敏捷是否适用／其他加值明细）→ 本模块 `API-CHT-001` 合计。两侧都不求第二份和（`GWT-CHT-08`）。
 - **`API-CHR-007`**（B3 压力闸门）：本模块**读**"体力归零强制劣势位""理智低施法禁止位"等，绝不自比阈值（↑ `SEQ-DAILY-TICK` I-10）；归零的"每 N 秒扣 X HP"后果按 B3 约定转 `API-CHT-DAMAGE`，数值 owner 在 `需/12-character 第 3.5 节`。⚠ **这条转交的类型实参 ⛔`OPEN-0228`**——需求层未声明周期性状态扣血是否属于"伤害"，故本路径停在 `[设计中]`；缺值时 `API-CHT-DAMAGE` 断言并报号，不在本层填。
 - **`API-CHR-001`/`002`**（B3）：属性实时值与调整值——本模块只用，不算；修改器合算回流到本模块的 `API-CHT-003`（B3 的 D-4 外包约定自此闭合）。
+- **`API-INP-004 CollectAdvantageSources`（B10）**：优劣势的**来源位**由门控出（站定不足 ⇒ `TYP-ADVANTAGE-SOURCE.STAND_SHORT`），经 `TYP-ATTACK-INTENT.AdvantageSources` 传入 `API-CHT-006`。**本模块不判站定、不读移动状态**；抵消规则（同时有优势与劣势 ⇒ 正常掷一个 d20）唯一在 `API-CHT-DIE`（↑ `需/13-combat 第 2.3.6 节`）。
+- **`API-CLS-004 GetProficiencyBonus`（B10）是转调方，不是第二处实现**：熟练加值的唯一实现仍是本模块 `API-CHT-002`（`ADR-S-0016` D-8 推论三）；`MOD-CLS` 内 grep 加值公式 = 0（`GWT-CLS-M3`）。
 - **`API-WRL-001`（`SimSeconds`）**：注入决胜键与事件载荷的绝对时刻唯一来源（`ADR-S-0008` D-1）。**禁止**读实时秒或帧计数。
 - **只读内容表**：`DT_CombatCfg`（本层自有技术配置：暴击档、倍率式、固定加值是否翻倍、HP 上限项——形状见 `65-structs-combat` 第 4 节，`CritRule` 列组**首版为空**）。
 - **谁消费本模块**不在本文件维护（第二事实源）——查 `03-TRACEABILITY.md` 反向映射。
@@ -70,7 +74,7 @@
 **装配与边界**：
 - 接口声明只在 `AnjiaoCore`、实现只在 `AnjiaoSim`、注入点唯一在装配根 `AnjiaoGame`（`ARC-TOPOLOGY` B-1/D-7）。
 - **随机流是 World 级、HP 是 Actor 级**：把 `CurrentHp` 提到 World 服务里会让"每只怪一份血"变成一张全局表（读档迁移与实体生死都难办）；把流水提到 Actor 上则同一存档的序列依赖实体顺序（`ARC-RNG` 备选"每实体一条流水"的否决理由）。
-- 判定：本模块 `SpawnActor` 调用点 = 0（Actor 由 B10/B13 生成，本模块只挂组件）。
+- 判定：本模块 `SpawnActor` 调用点 = 0（Actor 由表现层装配根生成：**角色 Pawn 归 B15** `SEQ-CHAR-CREATE`、**怪物与地牢归 B13**；本模块只挂组件）。
 - 判定：本模块是 `AnjiaoSim` 内**唯一**允许出现随机函数调用的编译单元（↑ `INV-01`，`GWT-CHT-01`）。
 - 判定：本模块**不实现**任何站定、动作时长、专注中断规则；它只接受调用方置的劣势位（↑ `INT-STAND-STILL` 细则 ⛔`OPEN-0024`）。
 
@@ -98,7 +102,7 @@
 ## 7. 接缝与状态机 / 时序落点
 
 - **状态机**：本批**不立 `SM-*`**——↑ `需/11-world 第 6.1 节`「HP 归零即直接死亡，无濒死机制」已定，HP 面因此只有"跨零沿"（`EVT-CHT-002`），没有档位机。若将来需求层增设 HP 档位，形态照 `40-STATE/41` 的派生档位机（态不落盘）。
-- **时序**：`SEQ-ATTACK`（B10）是本组契约的头号消费方；B4 只保证它"只调 `API-CHT-006` + `API-CHT-DAMAGE`"这条既有约定（↑ `91-GLOSSARY` 第二章）。`SEQ-DAILY-TICK` 不含本批步骤。
+- **时序**：`SEQ-ATTACK`（`50-SEQ/54`，**B10 已转正**）是本组契约的头号消费方——本模块在该链里只被调到两处：A4 的 `API-CHT-006`（**整条仍 ⛔`OPEN-0224` 不准入实装**）与它内部转交的 `API-CHT-DAMAGE`；**该链不第二次调用管线**（↑ `91-GLOSSARY` 第二章）。职业能力「回气」另经 F4／F5 调 `API-CHT-DIE` 与 `API-CHT-005` 的**治疗侧**。`SEQ-DAILY-TICK` 不含本批步骤。
 - **架构**：`ARC-RNG`（随机流水四条）；`ARC-TOPOLOGY` D-2/D-4；`ARC-OWNERSHIP` D-1/D-5；`ARC-TICK` D-4（不许自行起节拍）。
 - **口径决策**：`ADR-S-0010`（D-1 分域／D-2 同步链／D-3 HP 面／D-4 求值单点／D-5 决胜键／D-6 暴击接缝／D-7 存储面）；与 `ADR-S-0008`/`ADR-S-0009` 同构。
 - **下游指针**：存档字段与迁移 → `MOD-SAV`（B7）；`DT_CombatCfg` 数据落地 → B6；飘字／面板／明细 → `MOD-UI`（B14）；怪物与地牢内容 → B9/B12/B13。
@@ -117,8 +121,8 @@
 > 本层不代用户裁决、不代需求层立项（L4）。`OPEN-0224`~`OPEN-0228` 五号的镜像登记在 `95-DECISION/97-OPEN-S.md`；`OPEN-0079` 经查已由需求层 `ADR-0017`（第五批）结案，本批解除本卡与 `30-CONTRACT/33`、`02-CONTRACT-REGISTRY` 三处的陈旧 `blocks`。
 >
 > **第十九批复核后"不登记"的两项**（原列观察项，取证发现需求层**已定**，登记即造假缺口）：
-> ① **HP 归零后的后果** —— ↑ `需/11-world 第 6.1 节`「HP 归零即直接死亡，无濒死机制」＋该节三层容错已给出结论。本模块仍只发跨零沿、不播死亡结论，但那是**层间分工**（后果判定归 B10/B13 的消费方与世界层），不是缺口。
-> ② **同内容行多实例的身份** —— ↑ `需/11-world 第 6.2.1 节`（按 `equip_id` + 实例属性、品质与耐久逐件存）＋ ↑ `需/23-ecology 第 1.3.1 节`（1 个实体 = 1 只）已定"逐实例"这一事实；"运行时实例 id 用什么形状"是本层的工程形状问题，待 B10/B13 需要时出一条 `ADR-S`（`65-structs-combat` 第 2.6 节已改成这个口径）。
+> ① **HP 归零后的后果** —— ↑ `需/11-world 第 6.1 节`「HP 归零即直接死亡，无濒死机制」＋该节三层容错已给出结论。本模块仍只发跨零沿、不播死亡结论，但那是**层间分工**（后果判定归 **B13** 的消费方与世界层；B10 复核改派，`ADR-S-0016` D-3 推论二），不是缺口。
+> ② **同内容行多实例的身份** —— ↑ `需/11-world 第 6.2.1 节`（按 `equip_id` + 实例属性、品质与耐久逐件存）＋ ↑ `需/23-ecology 第 1.3.1 节`（1 个实体 = 1 只）已定"逐实例"这一事实；"运行时实例 id 用什么形状"是本层的工程形状问题，**已由 `ADR-S-0011` D-7（B5）接管定形**（`int64` 单调、World 级发号、发号器落盘），不再等 B10/B13；战斗侧载荷将来只加一列 `InstanceId`，签名与调用方不动（`65-structs-combat` 第 2.6 节）。
 
 ## 9. 可运行验收
 

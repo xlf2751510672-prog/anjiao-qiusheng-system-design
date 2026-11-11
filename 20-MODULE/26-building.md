@@ -19,7 +19,7 @@
 
 **负责**（每条挂上游）：
 1. **设施身份与占地的唯一权威**：`int64` 实例号（World 级单调发号、发号器落盘）+ `OccupiedCells` 落成定格 + `CanPlaceAt` 的逐格冲突判定（含"残骸仍占格"与多格占地）—— ↑ `INT-FOOTPRINT`、`ADR-S-0014` D-4。格键**形状**来自 `API-WRL-011`，**判定不在 `MOD-WRL`**（`ARC-OWNERSHIP` D-4）。
-2. **全工程唯一的 `SpawnActor`／`DestroyActor` 调用方**，且只落在表现层模块；`AnjiaoSim` 内命中 = 0 —— ↑ `ADR-S-0014` D-4（判据 `GWT-BLD-02`）。
+2. **「设施与生产链 Actor」的唯一 `SpawnActor`／`DestroyActor` 调用方**，且只落在表现层模块；`AnjiaoSim` 内命中 = 0 —— ↑ `ADR-S-0014` D-4（判据 `GWT-BLD-02`）。⚠ **范围由 B10 收窄**（原写"全工程唯一"）：角色 Pawn 归 **B15**、怪物与地牢物件归 **B13**，各自 spawn、不经本模块。
 3. **升级线档位事实的持有**（`Tier` 落盘）与**同类递增项 `N` 的现算**（升级不吃递增项，↑ `需/21-building 第 3.3 节`）—— ↑ `INT-TIER`。**无损耗层 L1**（↑ `ADR-0006`、`OPEN-0096` ✅）。
 4. **驱动五类的相容校验与损耗层 L2 的唯一入口**（`FeedFuel`）：槽内容 = 一个物品实例号，**余量 = 该实例的 `Quantity`（派生）**，每日税在 S3 扣一次；"火熄即停产"是 `SM-FACILITY-STATE` 的**派生态、不是状态位** —— ↑ `INT-DRIVE`、D-3。
 5. **损耗层 L3 的唯一 writer**（`SettleWear`）+ 四类触发标签的分派：`PER_PERIOD_DAY` → S3、`PER_SEASON` → 订阅 `EVT-WRL-004`、`PER_OUTPUT`／`PER_USE` → 对应入口。**没有"每日一次"的统一节拍** —— ↑ `INT-DURA-MODEL`(设施层)、D-3。
@@ -41,7 +41,7 @@
 | 聚落袭击的判定、选中权重、F 档结论、`SM-SETTLEMENT-RELATION`、定价 | B12 `MOD-ECON` | 本模块做袭击判定、写关系态、给 S6 的读数配结论 |
 | 尸体四阶段与基地卫生（"腐坏尸体 > N 日每晚扣理智"） | B9 `MOD-ECO` | 本模块在 S3 里做每游戏夜的相位档结算 |
 | 料理增益位面与法术位驱动（`SPELL_SLOT` 档的消耗） | B11 `MOD-MGC`（`OPEN-0075` ✅ 建造侧不占法术位） | 本模块持 `RUN-BUFF-SLOTS`／`RUN-SPELL-SLOTS`，或写 `36` 的 MGC 半边 |
-| 动作锁定、输入门控、"工时锁定期间能否移动" | B10 `MOD-INP`（`SM-ACTION-LOCK`） | 本模块自己锁输入或为动作时长起节拍 |
+| 动作锁定、输入门控、"工时锁定期间能否移动" | **B10 已交**：`MOD-INP` 门控侧（`API-INP-001`／`003`，`SM-ACTION-LOCK`）；**"能否移动"的执行归 B14 移动组件**（`20-MODULE/33` 第 8.1 节第 9 行） | 本模块自己锁输入或为动作时长起节拍 |
 | 一切**行值与档位值**（工时、回收率、倍率、系数、档边界、F 档双因子） | 内容导入批次（`ADR-S-0012` D-2；⛔`OPEN-0008` 已决未开工） | 本模块正文或实现里出现裸数值（`GWT-BLD-05`） |
 | 存档落盘与迁移、UI 呈现 | `MOD-SAV`（B7）／`MOD-UI`（B14） | 本模块写盘、递增 `schema_version` 或直接操作控件 |
 
@@ -97,7 +97,7 @@
 |---|---|---|---|---|
 | `UAnjiaoFacilitySubsystem : UWorldSubsystem` | **World 级**（单实例，随 World 生死） | `AnjiaoCore` 声明 + `AnjiaoSim` 实现 | 四个 `RUN-FACILITY-*` + **设施发号器** `NextFacilityInstanceId` | 003、004、005、007、010、011、012、013、014、017、018、019、020 + `DAILY`／`DAILY-ASSESS` + 四条 `EVT-BLD-*` 的唯一发布点 |
 | `UAnjiaoFacilityRules`（无 UObject 的纯函数集） | **纯数据级**（无状态） | `AnjiaoCore` 声明 + `AnjiaoSim` 实现 | 无状态 | 001、002、006、008、009、015、016 + **`SM-FACILITY-STATE` 的守卫求值**（四条皆可静态单测） |
-| `AAnjiaoFacilityActor` + `UAnjiaoFacilityVisualComponent` | **Actor 级**（表现物，非模拟事实） | **`AnjiaoPresentation`**（**不是 `AnjiaoSim`**） | 一张**非持久化**的"实例号 ↔ Actor"映射表 | 无 `API-*`；`SpawnActor`／`DestroyActor` 的**唯一落点** |
+| `AAnjiaoFacilityActor` + `UAnjiaoFacilityVisualComponent` | **Actor 级**（表现物，非模拟事实） | **`AnjiaoPresentation`**（**不是 `AnjiaoSim`**） | 一张**非持久化**的"实例号 ↔ Actor"映射表 | 无 `API-*`；**设施 Actor** 的 `SpawnActor`／`DestroyActor` 唯一落点（B10 收窄，非全工程） |
 | 装配根 | — | `AnjiaoGame`（只做装配，不写业务规则） | 注入点唯一 | — |
 
 **装配与边界**：
@@ -105,7 +105,7 @@
 - **为什么设施是 World 级而不是 Actor 级**：设施的**身份**是实例号 + 行 ID，**不是** Actor。把 `RUN-FACILITY-*` 挂到 Actor 上会让"残骸"（已砸但仍占格、仍要能报价与清理）无处安放，也会让发号器随 Actor 生死 ⇒ 读档后撞号。Actor 只是**表现物**：`ADR-S-0014` D-4 明写映射表不落盘、读档后由表现层按实例表重建。
 - **为什么"求值"与"写入"分两个对象**：占地判定、报价、状态档守卫、L3 档查表、扣料族序全是"表值 + 现算"的纯函数，分开才能不构造 World 就单测（同 B4 的 `UAnjiaoStackRules`、B5 的 `UAnjiaoItemRules`）；写入侧集中在 Subsystem 才能守住"L3 唯一 writer"与"生成权唯一"。
 - **判定（可 grep）**：① `AnjiaoSim` 模块内 `SpawnActor|DestroyActor` 命中 = 0；② 任一 `RUN-*` 字段里 `TObjectPtr|AActor\*` 命中 = 0（`ARC-OWNERSHIP` D-3）；③ 本模块随机函数调用点 = 0（袭击选中权重归 B12，经 `API-CHT-DIE`，↑ `INV-01`）；④ HP 加减点 = 0（**设施没有 HP 条**，↑ `ADR-0006`）；⑤ 对 `RUN-CRAFT-SLOTS`／`RUN-FOOD-MONOTONY`／`RUN-SPOILAGE` 的赋值点 = 0（writer 唯一）。
-- **判定**：本模块**不实现**任何环境判定（失温档归 B9）、不实现动作时长与输入门控（归 B10）、不实现定价与关系（归 B12）；它只接受调用方报的**原因行 ID**、**维度行 ID** 与**触发标签**。
+- **判定**：本模块**不实现**任何环境判定（失温档归 B9）、不实现动作时长与输入门控（**B10 已交**，`MOD-INP` 门控侧）、不实现定价与关系（归 B12）；它只接受调用方报的**原因行 ID**、**维度行 ID** 与**触发标签**。
 
 ## 5. 持有的运行时状态
 
@@ -130,7 +130,7 @@
 - **B2 在 `10-ARCH/13` 第 3.2 节预登记的「生产链进度推进 T2」由 `EXP-PRODUCTION` 兑现，不发新 `JOB-*` 号**（留痕手法同 `JOB-SPOILAGE-TICK` 被 `ADR-S-0008` 吸收）。
 - **损耗层 L3 按维度分行、不是每日一次**：`PER_PERIOD_DAY` → S3（`API-BLD-DAILY`）；`PER_SEASON` → 订阅 `EVT-WRL-004`；`PER_OUTPUT` → `API-BLD-013`／`017`／`018`；`PER_USE` → `API-BLD-010`。**S3 只推进第一类，其余三类各挂自己的入口，S3 不得代劳。**
 - S3 与 S6 由 `JOB-DAILY-TICK`（B2）调用，**本模块不为其新开节拍**；链内**禁止**调任何存档写入口（I-7）。
-- 动作时长（补料／取菜／维修的一次工具动作）归 B10 的 `SM-ACTION-LOCK`，本模块只回报"这是一次工具动作"，**不得**为此起 `JOB-*`。
+- 动作时长（补料／取菜／维修的一次工具动作）归 **B10 已交**的 `SM-ACTION-LOCK`（`40-STATE/43`；发起经 `API-INP-001`，本模块是四家发起方之一），本模块只回报"这是一次工具动作"，**不得**为此起 `JOB-*`；**体力扣减由本模块经 `API-CHR-009` 结算**，门控只读不扣（`ADR-S-0003` D-3）。
 
 ## 7. 接缝与状态机 / 时序落点
 
@@ -138,7 +138,7 @@
 - **时序**：`SEQ-CRAFT`（`50-SEQ/55`，本批转 `[契约已定]`）——三条尾链（建造 A／料理 F／非料理生产 P）共用前置 C1~C6；本模块在 C1（`API-BLD-008`）、C2（`API-BLD-010`，**驱动相容校验在此**）、C3（`API-BLD-001`，**仅建造段**）、C4（`API-BLD-002`／`006` 报价）四步上是权威，P1~P5 段全部由本模块写。`SEQ-DAILY-TICK`（`50-SEQ/53`）的 **S3 = `API-BLD-DAILY`、S6 = `API-BLD-DAILY-ASSESS`**（本批写实）。`SEQ-BOOT`（`50-SEQ/51`）是本批三组空列的断言落点。`SEQ-EXTRACT`（B13）消费 007 的拆除清理。
 - **架构**：`ARC-OWNERSHIP` D-1（宿主级别）／D-3（禁 Actor 引用 ⇒ 实例号寻址）／**D-4（占地判定归 `API-BLD-*`，不在 `MOD-WRL`）**／D-5（唯一写入方）／D-7（持久化归属）；`ARC-TOPOLOGY` D-2／D-7；`ARC-TICK` D-4／D-5（到期队列）；`ARC-SAVEPIPELINE`（B7 汇总 + B8 的 `SEC-FACILITY` 面）。
 - **口径决策**：`ADR-S-0014`（D-1~D-5，本批新建）；与 `ADR-S-0008`／`0009`／`0011`／`0012`／`0013` 同构（真源最少、派生全算、到期项复用、缺行即断言）。
-- **下游指针**：存档字段与迁移 → `MOD-SAV`（B7，`schema_version = 2`）；`DT_FacilityCfg` 八组行落地与三组 ⛔ 空列填值 → 内容导入批次（⛔`OPEN-0008`）；设施面板／进度条／荒凉感提示／F 档显示 → `MOD-UI`（B14）；袭击判定与选中权重、F 档结论与 `SM-SETTLEMENT-RELATION`、欠费期数 → B12；医疗防疫四件的**效果侧** → B11 与 `39` 各接一条后果路径（⛔`OPEN-0233`）；弹药回收率的**行值** → 内容导入批次（⛔`OPEN-0008`；叠加上限侧 ⛔`OPEN-0026` 归 `MOD-ITEM`）；补料／取菜／维修的动作锁定与输入门控 → B10。
+- **下游指针**：存档字段与迁移 → `MOD-SAV`（B7；本模块的 `SEC-FACILITY` 于 B8 落在 `schema_version = 2`，**当前构建版本以 `10-ARCH/15` 第 2.4 节为准，本卡不维护该计数**）；`DT_FacilityCfg` 八组行落地与三组 ⛔ 空列填值 → 内容导入批次（⛔`OPEN-0008`）；设施面板／进度条／荒凉感提示／F 档显示 → `MOD-UI`（B14）；袭击判定与选中权重、F 档结论与 `SM-SETTLEMENT-RELATION`、欠费期数 → B12；医疗防疫四件的**效果侧** → B11 与 `39` 各接一条后果路径（⛔`OPEN-0233`）；弹药回收率的**行值** → 内容导入批次（⛔`OPEN-0008`；叠加上限侧 ⛔`OPEN-0026` 归 `MOD-ITEM`）；补料／取菜／维修的动作锁定与输入门控 → **B10 已交**（`30-CONTRACT/40`；本模块只发起、不持锁）。
 
 ## 8. 缺口登记（需求层未 `[已定]` 处，本层只留接缝）
 
@@ -167,7 +167,7 @@
 
 **本卡不重抄 `GWT-BLD-01`~`10`**（唯一落点在 `30-CONTRACT/36` 第 8 节，两处并存即第二事实源，L1 层内版）。本卡只补**模块卡层**的四条装配与归属判据：
 
-- **GWT-BLD-M1**（装配边界）：Given 全工程，When grep ① `AnjiaoSim` 的 `.Build.cs` 依赖列表 ② `SpawnActor|DestroyActor` ③ `UAnjiaoFacilitySubsystem` 的注入点，Then ① 不含 UMG／Slate ②全部命中 `AnjiaoPresentation` 的设施表现物、`AnjiaoSim` 内 = 0 ③ 唯一命中装配根 `AnjiaoGame`。
+- **GWT-BLD-M1**（装配边界）：Given 全工程，When grep ① `AnjiaoSim` 的 `.Build.cs` 依赖列表 ② **设施放置／拆除链上的** `SpawnActor|DestroyActor` ③ `UAnjiaoFacilitySubsystem` 的注入点，Then ① 不含 UMG／Slate ②全部命中 `AnjiaoPresentation` 的设施表现物、`AnjiaoSim` 内 = 0（**全工程口径只对 `AnjiaoSim` 这一项成立**；角色 Pawn／怪物／地牢物件的 spawn 分别归 B15／B13，B10 收窄）③ 唯一命中装配根 `AnjiaoGame`。
 - **GWT-BLD-M2**（World 级理由可测）：Given 一件设施被砸为残骸后清理、并在同一格重建，When 查实例表，Then 旧实例号**已整条移除**、新件拿到**更大的新号**（发号器不回退），且 `OccupiedCells` 在重建前一直被旧残骸占用（`API-BLD-001` 报冲突）。
 - **GWT-BLD-M3**（两套耐久零共用）：Given 全工程，When grep `MOD-BLD` 内的 `TYP-DURA-BAND`／`CurrentDura`／`API-ITEM-011`／`SM-EQUIP-DURA`／损耗层 L1 相关符号，Then 命中 = 0；唯一例外 = `API-BLD-018` 回写 `RepairCount` 一处且只能加一（`GWT-BLD-06` 的模块卡侧镜像）。
 - **GWT-BLD-M4**（writer 唯一与零落盘派生量）：Given 全工程，When grep ① 对 L3 三字段（`CurrentValue`／`CycleCount`／`NextDueSimSeconds`）的赋值点 ② `RUN-FACILITY-*` 里的 `StateBand|IsHalted|Progress|RemainingSeconds|FuelRemaining|FacilityCount|AssessResult` ③ 对 `RUN-CRAFT-SLOTS`／`RUN-FOOD-MONOTONY`／`RUN-SPOILAGE` 的赋值点，Then ① 全部命中 `API-BLD-014` ② 命中 = 0 ③ 命中 = 0。

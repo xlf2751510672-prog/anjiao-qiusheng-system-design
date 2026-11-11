@@ -3,14 +3,14 @@
 <!--HEAD id="CG-ATTR" kind="contract" status="契约已定" max_lines="200"
   upstream="INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-AC INT-RING-TIER INT-SANITY-POOL INV-02 INV-05 FORM-STACK-01 可运行必需"
   req_src="需/40-INTERFACE.md 第二节 需/10-CORE/12-character.md 第 3.1 节 第 3.5 节"
-  provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
+  provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-014 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
   consumes="MOD-CHR"
-  load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 40-STATE/41-primary-pressures.md"
-  blocks="OPEN-0223 OPEN-0227 OPEN-0228"
+  load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 40-STATE/41-primary-pressures.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 30-CONTRACT/38-progression-dungeon.md"
+  blocks="OPEN-0008 OPEN-0223 OPEN-0227 OPEN-0228"
 -->
 
 > 本文件的定义体是 `API-CHR-*` / `EVT-CHR-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。
-> 状态：`[契约已定]`（2026-11-10 · B3）。口径依据（next-due 批量补算、档位不落盘、取整走表列）在 `ADR-S-0009`，节拍档与幂等在 `ARC-TICK`，本文件不重抄。`blocks` 三项**都不卡整条**：`OPEN-0223` 只卡 `API-CHR-009` 的恢复侧取整、`OPEN-0227` 只卡"上限下调越界时的处置"（第十九批二次回流）、`OPEN-0228` 只卡 `API-CHR-007` 归零扣血位转交 `API-CHT-DAMAGE` 时的**类型实参**（同批；本组仍照常出位，卡的是 `CG-DICE` 侧那一条调用路径）；其余 13 条可交实装。两处需求层未定（`INT-SANITY-POOL`、体积轨）以接缝形态出现在各条 `⛔` 行。
+> 状态：`[契约已定]`（2026-11-10 · B3）。口径依据（next-due 批量补算、档位不落盘、取整走表列）在 `ADR-S-0009`，节拍档与幂等在 `ARC-TICK`，本文件不重抄。`blocks` 三项**都不卡整条**：`OPEN-0223` 只卡 `API-CHR-009` 的恢复侧取整、`OPEN-0227` 只卡"上限下调越界时的处置"（第十九批二次回流）、`OPEN-0228` 只卡 `API-CHR-007` 归零扣血位转交 `API-CHT-DAMAGE` 时的**类型实参**（同批；本组仍照常出位，卡的是 `CG-DICE` 侧那一条调用路径）；其余 14 条可交实装。两处需求层未定（`INT-SANITY-POOL`、体积轨）以接缝形态出现在各条 `⛔` 行。**B10 补一条（2026-11-12）**：`API-CHR-014 GrantDistributablePoints` —— `ADR-S-0016` D-4 把 `DistributablePoints` 的唯一 writer 收窄为 `MOD-CHR`、`MOD-CLS` 升级时只**请求**加点，故本组补该入口（号段 `API-CHR-001~099` 内顺延，B3 原 13 条一字未动）。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -140,6 +140,16 @@
 - 失败语义：某来源缺失记为"未登记"，与"该来源值为 0"**区分**（后者合法，前者是 bug）
 - 调用方清单：`MOD-CHT`（命中结算）、`MOD-UI`（面板 AC 明细）
 - ⛔ 缺口：-
+
+### API-CHR-014  `GrantDistributablePoints(Delta, CauseId)`  [契约已定]（**B10 补一条**）
+- 上游：↑ `需/12-character 第 3.1.2b 节`（「+2 点自由分配、不自动成长」，`OPEN-0014` ✅）· `ADR-S-0016` D-4
+- 签名：`void GrantDistributablePoints(int32 Delta, FName CauseId)`
+- 前置条件：`Delta > 0`；`CauseId` 是已登记的成长来源行 ID（`DT_ClassCfg` 的 `CLASS-*`／`FEATURE-*` 行）
+- 后置条件：`RUN-CHR-ATTRIBUTES.DistributablePoints` **+= Delta**（**唯一 writer = `MOD-CHR`**）；**不自动落到任何属性**（分配仍走 `API-CHR-003`，由玩家决定）
+- 幂等 / 副作用：非幂等（写余额）；**同一升级沿只准调一次**（调用方以 `EVT-CLS-001` 的等级为幂等键）
+- 失败语义：`Delta ≤ 0` 或 `CauseId` 未登记 ⇒ Development 断言 + 零写入；加点量缺表行 ⇒ 断言报号（`OPEN-0008`），**不猜 +2**
+- 调用方清单：**`MOD-CLS`**（`API-CLS-002` 升级时**请求**加点，`ADR-S-0016` D-4：`MOD-CLS` 自己不写该字段）；玩家分配消费仍走 `API-CHR-003`（`MOD-CHR`）
+- ⛔ 缺口：加点量走 `DT_ClassCfg` 行，值 ⛔`OPEN-0008`（本批不填数）
 
 ### API-CHR-DAILY  `DailySettlement(AnchorSimSeconds)`  [契约已定]
 - 上游：↑ `INT-HUNGER-RATE` `INT-HUNGER` `INV-05` `INT-SAVE`；调用点 = `SEQ-DAILY-TICK` **S4**
