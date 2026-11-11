@@ -5,13 +5,13 @@
   req_src="需/40-INTERFACE.md 需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/24-equip-item.md 第 1 节 第 2.6 节 第 3 节 第 5 节 第 7.1 节 需/20-SYSTEM/21-building.md 第 91.1.1 节 第 1.2 节 第 1.3 节 第 3.5 节 需/20-SYSTEM/22-food.md 第 1.2 节 第 1.4 节 第 2.4 节 第 2.5 节 第 2.6 节 第 3.2 节 第 3.3 节 第 3.5 节 第 5.4 节"
   provides="TYP-* RUN-*" consumes="MOD-SAV MOD-WRL MOD-CHR MOD-ITEM MOD-BLD MOD-FOOD MOD-ECO"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 60-DATA-MODEL/63-table-mapping.md 10-ARCH/15-save-pipeline.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md 95-DECISION/51-ADR/ADR-S-0013-save-versioning.md 60-DATA-MODEL/65-structs-combat.md 60-DATA-MODEL/66-structs-container.md"
-  blocks="OPEN-0008 OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0221 OPEN-0222 OPEN-0226 OPEN-0227 OPEN-0228 OPEN-0229 OPEN-0230 OPEN-0233"
+  blocks="OPEN-0008 OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0221 OPEN-0222 OPEN-0226 OPEN-0227 OPEN-0228 OPEN-0229 OPEN-0230 OPEN-0233 OPEN-0234"
 -->
 
 > 本目录是第三层（代码）与第四层（持久化）的**唯一交接面**。字段命名在此定，代码与存档都不得自造字段。
-> 状态：`[设计中]`（2026-11-10 · B2 填**时间空间子集**＝第 2.1 节；B3 填**属性与三大压力子集**＝第 2.2 节；B4 填**战斗与随机子集**＝第 2.4 节；B5 填**物品与容器子集**＝第 2.5 节；**B6（2026-11-11）填内容表派生子集＝第 2.6 节**（域归属不变：本层只切成员名，值与语义仍在需求层原节，实装归各内容批次）；**B7（2026-11-11）填存档管线子集＝第 2.7 节**（三条枚举的**定义体在 `10-ARCH/15`**，本层只切 UE 符号与持久化标记）；**B8（2026-11-11）填设施与食物子集＝第 2.8 节**（十条，**全部是派生读数或调用参数，无一落盘**）；其余子集仍 `[未开工]`，逐批补）。
+> 状态：`[设计中]`（2026-11-10 · B2 填**时间空间子集**＝第 2.1 节；B3 填**属性与三大压力子集**＝第 2.2 节；B4 填**战斗与随机子集**＝第 2.4 节；B5 填**物品与容器子集**＝第 2.5 节；**B6（2026-11-11）填内容表派生子集＝第 2.6 节**（域归属不变：本层只切成员名，值与语义仍在需求层原节，实装归各内容批次）；**B7（2026-11-11）填存档管线子集＝第 2.7 节**（三条枚举的**定义体在 `10-ARCH/15`**，本层只切 UE 符号与持久化标记）；**B8（2026-11-11）填设施与食物子集＝第 2.8 节**（十条，**全部是派生读数或调用参数，无一落盘**）；**B9（2026-11-11）填生态子集＝第 2.9 节**（`TYP-CARCASS-STAGE` 四阶段派生不落盘；`TYP-HOSTILITY` 保持零成员、采集六路径以 `FName` 占位不冻结、失温后果不建枚举；并校正 B8 遗漏的 `TYP-EXPIRY-CATEGORY` 五→七）；其余子集仍 `[未开工]`，逐批补）。
 > **取值域纪律**：凡需求层给出取值域的枚举，本文件只写**成员名与 UE 类型**，不重列语义与数值（L1）——语义一律 `↑ INT-*`。
-> 本文件的 `blocks` 分布：`TYP-CHUNK-KEY`（`OPEN-0221`，键形状可用、边长待需求层）· `TYP-SEASON` 的推进（`OPEN-0222`）· `TYP-VOLUME-TRACK` 的第二个取值（`OPEN-0133`）· `TYP-DAMAGE-TYPE` 的第 14 成员（`OPEN-0228`）· 第 2.5 节的 `TYP-SLOT` 三义消歧词条（`OPEN-0010`）、投射物上限（`OPEN-0026`）、堆叠键组成（`OPEN-0066`）、CW/WP 结算侧（`OPEN-0229`）与工具次数轴（`OPEN-0230`）。`OPEN-0223` 的取整口径不进本文件（它是表列取值，不是枚举成员）；`OPEN-0226`/`0227` 卡的是 `DT_CombatCfg` 列组、不卡本文件成员。**B8 追加**：第 2.8 节的 `TYP-RISK-TIER` 挂 `OPEN-0233`（饮水风险的**后果**无落点 ⇒ 成员照需求层六档切、后果不实现）；十条的成员集**不受 `OPEN-0008` 影响**（行值留空不改成员名），把 `OPEN-0008` 记进 `blocks` 只为批次追溯，不构成任何成员的接缝。
+> 本文件的 `blocks` 分布：`TYP-CHUNK-KEY`（`OPEN-0221`，键形状可用、边长待需求层）· `TYP-SEASON` 的推进（`OPEN-0222`）· `TYP-VOLUME-TRACK` 的第二个取值（`OPEN-0133`）· `TYP-DAMAGE-TYPE` 的第 14 成员（`OPEN-0228`）· 第 2.5 节的 `TYP-SLOT` 三义消歧词条（`OPEN-0010`）、投射物上限（`OPEN-0026`）、堆叠键组成（`OPEN-0066`）、CW/WP 结算侧（`OPEN-0229`）与工具次数轴（`OPEN-0230`）。`OPEN-0223` 的取整口径不进本文件（它是表列取值，不是枚举成员）；`OPEN-0226`/`0227` 卡的是 `DT_CombatCfg` 列组、不卡本文件成员。**B8 追加**：第 2.8 节的 `TYP-RISK-TIER` 挂 `OPEN-0233`（饮水风险的**后果**无落点 ⇒ 成员照需求层六档切、后果不实现）；十条的成员集**不受 `OPEN-0008` 影响**（行值留空不改成员名），把 `OPEN-0008` 记进 `blocks` 只为批次追溯，不构成任何成员的接缝。**B9 追加**：第 2.9 节只切 `TYP-CARCASS-STAGE`（四阶段派生不落盘）；`TYP-HOSTILITY` 保持零成员、采集六路径以 `FName` 占位不冻结、失温后果不建枚举（⛔`OPEN-0229`）；基地卫生经用户 2026-11-11 裁定取消 ⇒ 新立 ⛔`OPEN-0234`（✅已决·执行未开工，L4 回流），本层不建任何卫生相关成员；并校正 B8 遗漏的 `TYP-EXPIRY-CATEGORY` 五→七（与 `13` 第 3.1 节对齐）。
 
 ## 1. 清单
 
@@ -33,8 +33,9 @@
 | `TYP-ITEM-CATEGORY` / `TYP-FACILITY-CATEGORY` / `TYP-FACILITY-TIER` / `TYP-CRAFT-TIER` / `TYP-DRIVE` / `TYP-BODY-SIZE` / `TYP-DURA-LAYER` / `TYP-SPELL-RESOLUTION` / `TYP-IP-STATUS` / `TYP-HOSTILITY` | 枚举（**内容表派生面**，B6） | 本文件 第 2.6 节 | 全 **N**（行标签或调用参数，由 `RowId` 查得） | ↑ `TAB-ITEMS` `TAB-FACILITIES` `TAB-FOOD` `TAB-SPELLS` `TAB-CREATURES` `INT-TIER` `INT-DRIVE` `INT-CRAFT-MULT` `INT-BODY-SIZE` `INT-DURA-MODEL` `INT-SPELL-DC` `INT-HOSTILITY` ↑ `OPEN-0017` | `[契约已定]`（九条成员）；`TYP-HOSTILITY` **零成员**（`INT-HOSTILITY` 需求层 `[待立项]`） |
 | `TYP-SAVE-SLOT-KIND` / `TYP-SAVE-TRIGGER` / `TYP-MIGRATE-OUTCOME` | 枚举（**存档管线面**，B7） | 本文件 第 2.7 节（**定义体在 `10-ARCH/15`**，本节只切符号） | `TYP-SAVE-SLOT-KIND` = **Y**；另两条 **N**（请求参数与返回值） | ↑ `INT-SAVE` `INV-07` ↑ `需/11-world 第 6.2.2 节`/`第 6.2.3 节` · `ADR-S-0006` `ADR-S-0013` | `[契约已定]`（三条共 17 成员）；⚠ `OPEN-0227` 的读档侧处置已定为"只断言不截断"⇒ 不建截断类成员 |
 | `TYP-FOOD-LAYER` / `TYP-RISK-TIER` / `TYP-INGEST-SIZE` / `TYP-FLAVOR-TAG` / `TYP-PREPROCESS-KIND` / `TYP-CRAFT-HIGHLIGHT` / `TYP-MONOTONY-TIER` / `TYP-TEARDOWN-MODE` / `TYP-FACILITY-STATE` / `TYP-WEAR-TRIGGER` | 枚举（**设施与食物面**，B8） | 本文件 第 2.8 节 | 全 **N**（派生读数或调用参数；落盘的只有 `67` 的 `ConsecutiveCount`／`CurrentValue`／`CycleCount` 等**整数事实**，档一律现算） | ↑ `INT-SPOILAGE-MODEL` `INT-HUNGER-RATE` `INT-CRAFT-MULT` `INT-DURA-MODEL` `INT-DRIVE` `INT-TIER` ↑ `需/22-food 第 1.4 节`/`第 2.4 节`/`第 2.5 节`/`第 2.6 节`/`第 3.2 节`/`第 3.3 节`/`第 3.5 节` ↑ `需/21-building 第 1.3 节`/`第 3.5 节` · `ADR-S-0014` | `[契约已定]`（十条共 44 成员）；`TYP-RISK-TIER` 的饮水风险后果 ⛔`OPEN-0233` |
-| `TYP-*` 其余（施法类型/掉落权重档/经济档位/生物敌意取值域…） | 枚举 | 待填（B9/B11/B12/B13） | — | 各 `INT-*` | `[未开工]`（B6 只切**内容表逐列映射需要**的九条，B7 只切**存档管线需要**的三条，域归属不变） |
-| 结构体全集 | `USTRUCT` | `62-structs.md`（时间空间 + 属性压力）· `65-structs-combat.md`（战斗与随机）· `66-structs-container.md`（物品与容器）· **`67-structs-facility.md`（设施与食物，B8）** | 见各文件 | — | `62`/`65` `[契约已定]`；`66` `[设计中]`（B5）；`67` `[设计中]`（B8） |
+| `TYP-CARCASS-STAGE` | 枚举（**生态面**，B9） | 本文件 第 2.9 节 | **N**（阶段 = `f(now, Deadline, span)` 派生，`ADR-S-0015` D-1/D-2） | ↑ `INT-SPOILAGE-MODEL` ① 层（`[已定]`，尸体四阶段内容已并入）· `INT-BODY-SIZE` · `ADR-S-0015` | `[契约已定]`（四成员）；日阈值走 `DT_EcoCfg` 的 `CORPSE-STAGE-*` 行 ⛔`OPEN-0008`；`TYP-HOSTILITY` 仍**零成员**（第 2.6 节）、采集六路径 `FName` 占位不冻结、失温后果**不建枚举** ⛔`OPEN-0229` |
+| `TYP-*` 其余（施法类型/掉落权重档/经济档位/生物敌意取值域…） | 枚举 | 待填（B11/B12/B13；生物敌意取值域随 `INT-HOSTILITY` 立项） | — | 各 `INT-*` | `[未开工]`（B6 只切**内容表逐列映射需要**的九条，B7 只切**存档管线需要**的三条，B9 只切**生态派生需要**的 `TYP-CARCASS-STAGE`，域归属不变） |
+| 结构体全集 | `USTRUCT` | `62-structs.md`（时间空间 + 属性压力）· `65-structs-combat.md`（战斗与随机）· `66-structs-container.md`（物品与容器）· **`67-structs-facility.md`（设施与食物，B8）**· **`68-structs-ecology.md`（生态，B9）** | 见各文件 | — | `62`/`65` `[契约已定]`；`66` `[设计中]`（B5）；`67` `[设计中]`（B8）；`68` `[设计中]`（B9） |
 
 ## 2. 字段模板（逐条复制）
 ```
@@ -71,7 +72,7 @@
 
 #### TYP-EXPIRY-CATEGORY  `EAnjiaoExpiryCategory`  [契约已定]
 - UE 类型：`UENUM(BlueprintType) : uint8`
-- 成员 = `ARC-TICK` 第 3.1 节的队列类别：`SPOILAGE`、`COOLDOWN`、`BUFF`、`RESPAWN`、`BILL`（五个，一一对应那张表，**新增类别须同批改 `ARC-TICK`**）
+- 成员 = `ARC-TICK` 第 3.1 节的队列类别：`SPOILAGE`、`COOLDOWN`、`BUFF`、`RESPAWN`、`BILL`、`BUILD`、`PRODUCTION`（**七个**，一一对应那张表，**新增类别须同批改 `ARC-TICK`**）；**B9 校正**：B8 在 `13` 第 3.1 节增 `BUILD`／`PRODUCTION` 两类时漏改本行（原写"五个"），本批补齐；`EXP-SPOILAGE` 一类的权威处理方含 `MOD-FOOD`（②食材）／`MOD-ECO`（①尸体）／`MOD-ITEM`（持数据），三方共用同一队列（`ADR-S-0015` D-2）
 - 谁写：各权威模块投递队列项时填；谁读：`JOB-EXPIRY-TICK`（仅用于分派回调，**不含规则**）
 - 持久化：**Y**（队列项要能往返，否则读档后腐坏/冷却全丢 → `RUN-EXPIRY-ENTRY`，见 `62-structs`）
 - 上游：↑ `可运行必需`（结构）、各类别的规则语义 ↑ 各 `INT-*`（`INT-SPOILAGE-MODEL` / `INT-SPELL-COOLDOWN` / `INT-SC-TRAILEFFECT` …）
@@ -288,6 +289,24 @@
 - **为什么这十条由 B8 切**：`39` 与 `36` 的定义体要给每个签名一个 UE 类型，类型名不能悬空（L2）；本层切的只是**成员名**，语义与数值仍在需求层原节与各 `DT_*` 行（L1），域归属不变（`MOD-FOOD`/`MOD-BLD` 各自负责实装）。
 - ⚠ **本节与既有枚举的三处消歧**（R7）：① `TYP-FOOD-LAYER`（食材三层）≠ B9 的尸体四阶段 ≠ 装备侧 `TYP-DURA-BAND`（五档），**三套不得互填**；② `TYP-CRAFT-TIER`（工艺四档，B6 已切）≠ `TYP-FACILITY-TIER`（科技六档）≠ `TYP-MONOTONY-TIER`（单调五档），三者都叫「档」但轴不同；③ `TYP-WEAR-TRIGGER`（L3 的**节拍**）≠ `TYP-DURA-LAYER`（损耗的**层**）≠ `TYP-WEAR-CAUSE`（B5 的装备侧**原因**），**禁止**把触发标签当原因传。
 
+### 2.9 生态子集（B9 已定）
+
+> 纪律同前：成员名**只准**来自需求层某一小节的取值列表或既有 `INT-*` 的取值域，**不重列语义与数值**（L1）。本节只切**一条**新枚举（`TYP-CARCASS-STAGE`）；其余三项（生物敌意、采集路径、失温后果）需求层未 `[已定]` ⇒ **只留接缝、不建成员**（L3/L4）。定义体（谁在什么条件下取哪个成员、如何结算）在 `30-CONTRACT/37`，字段在 `68-structs-ecology`，口径在 `ADR-S-0015`，本节只切 UE 符号。
+
+#### TYP-CARCASS-STAGE  `EAnjiaoCarcassStage`  [契约已定]
+- UE 类型：`UENUM(BlueprintType) : uint8`
+- 成员（**四阶段**）：`FRESH`（新鲜）、`PENDING_ROT`（待腐）、`ROTTEN`（腐坏）、`BONES`（白骨）
+- 取值域语义：↑ `INT-SPOILAGE-MODEL` ① 层（尸体四阶段内容**已并入** ① 层、`[已定]`；`INT-CARCASS-SPOIL` 独立条目待并链立项，本层不重述各阶段后果与 day-thresholds）；阶段与阈值行的对应只写在 `DT_EcoCfg` 的 `CORPSE-STAGE-*` 行，本文件**一个数都不写**（L1）
+- 谁写：无（**纯派生**，`ADR-S-0015` D-1/D-2：阶段 = `f(now, Deadline, span)`）；谁读：`API-ECO-005`/`CARCASS`、`API-ECO-GATHER`（处理时读判定）、`MOD-UI`、`EVT-ECO-001` 载荷
+- 持久化：**N**——阶段是派生读数，落盘即第二事实源（同 `TYP-FOOD-LAYER`／`TYP-DURA-BAND`／`TYP-PRESSURE-BAND`，`GWT-ECO-04` grep 项）；尸体本体的持久化在 `66` 的 `RUN-ITEM-INSTANCE` + `RUN-SPOILAGE`（writer `MOD-ITEM`），本枚举不随实例落盘
+- ⛔ 缺口：`CORPSE-STAGE-*`／`CORPSE-SPAN-*` 行值 ⛔`OPEN-0008`（缺行即 `SEQ-BOOT` 断言报号，**禁止**回退默认阶段）
+- 禁止：① **不与 `TYP-FOOD-LAYER`（食材三层）共用枚举**——↑ `需/22-food 第 2.4 节` v2.2 明写「此三层与生态稿的尸体四阶段是两套东西」（R7，第 2.8 节消歧①）；② 把「肉类标签食材 → 污物」实现为第五阶段——那是 `API-ECO-GATHER` **处理时的读判定**、不是阶段字段（`ADR-S-0015` D-1 推论二）；③ 把 `BONES` 实现为「删除实例」——尸体到白骨**仍持久**（同 `66` 装备「损毁不删实例」，`ADR-S-0015` 否决项 F）；④ 加 `UNKNOWN`（缺行是配置未就绪 ⇒ 断言，同 `TYP-PRESSURE-BAND` 纪律）
+
+- **`TYP-HOSTILITY` 保持零成员**（第 2.6 节已声明）：`INT-HOSTILITY` 需求层 `[待立项]`（原七类中「夜袭」已随暴露度作废 ⇒ 取值域待重列）⇒ 本层**不裁取值域、不补成员**（L3/L4）；`API-ECO-TRAIL` 的掠食者筛选以 `FName` 行 ID 占位读 `hostility` 列，立项后照需求层新建成员、字段类型随之改（`ADR-S-0012` 复判触发 3）。
+- **采集六路径不冻结枚举**：`INT-GATHER-METHOD` 需求层 `[待立项]`（↑ `OPEN-0210` ✅已决体检降级）⇒ `API-ECO-GATHER` 的 `GatherPath` 以 `FName` 占位，本层**不建** `TYP-GATHER-METHOD`（建了就是给一个未立项的取值域留第二真相）；基础链只交**植物采集**（`NodeCell` 寻址）与**尸体处理**（`TargetInstanceId` 寻址）两路径，非伤害产出／陷阱等需活体生物个体身份的路径留接缝（生物个体实例化 + 养殖归后续批次）。
+- **失温后果不建枚举**：`API-ECO-THERMAL` **只交一半**（消费 `API-ITEM-010` 的 CW/WP 合计 + 环境需求档比较形状）；失温四档后果需求层未裁 ⇒ ⛔`OPEN-0229`（owner = B9 `MOD-ECO`，用户 2026-11-11 指派），本层**不建** `TYP-THERMAL-BAND`／`TYP-CW-BAND`／`TYP-WETNESS`，`DT_EcoCfg` 的 `THERMAL-*` 组留空列（同第 2.5 节 CW/WP 手法）。
+- **基地卫生已取消**：用户 2026-11-11 裁定「本作不采用卫生机制」⇒ ⛔`OPEN-0234`（✅已决·执行未开工，L4 回流）；本层**不建**任何「腐坏尸体每晚扣理智」相关枚举或字段，`MOD-ECO` **零每游戏夜相位档结算**（`ADR-S-0015` 否决项 D）。
+
 ## 3. 与需求层 `30-DATA` 的列映射（B6 定口径）
 
 - **本文件不承载列映射**：需求层八类表 = 七类业务表 + `TAB-ASSETS`；七类业务表逐列 → RowStruct 字段的唯一落点是 `63-table-mapping.md`（B6 已定），`TAB-ASSETS` 的逐列映射唯一落点是 `64-asset-binding.md`（权威在需求层 `ADR-0026`，本层不建第二张绑定表）。
@@ -303,3 +322,4 @@
 - **B3 补记（属性与压力面）**：持久化的枚举只有 `TYP-ABILITY`（作键）、`TYP-SANITY-POOL` 与 `TYP-CONTRIBUTION-MODE`（随池贡献项）；`TYP-PRESSURE-BAND` / `TYP-PRESSURE-ID` / `TYP-REST-KIND` **一律不持久化**——同一理由（`ADR-S-0009` D-2）：派生量与查询参数越少落盘，改阈值档位的迁移面越小（`INV-07`）。
 - **B6 补记（内容表派生面）**：第 2.6 节九条枚举**全部不持久化**（`TYP-ITEM-CATEGORY`/`TYP-FACILITY-CATEGORY`/`TYP-FACILITY-TIER`/`TYP-CRAFT-TIER`/`TYP-DRIVE`/`TYP-BODY-SIZE`/`TYP-DURA-LAYER`/`TYP-SPELL-RESOLUTION`/`TYP-IP-STATUS`）——它们是内容表行的标签，由 `RowId` 查得且从不逐件变化；⇒ **给某件物品换分类、换工艺档、换驱动都不产生存档迁移**（`INV-07`），第四层（B16）在本节**零输入**。运行时若需要"这一件的驱动是什么"，只能查快照（`63` 第 2.9 节），不得写进 `RUN-*`（`ADR-S-0012` D-2/D-4）。
 - **B7 补记（存档管线面）**：持久化的枚举只有 `TYP-SAVE-SLOT-KIND` 一个（作 `RUN-SAVE-HEADER.SlotKind`，`RUN-SAVE-INDEX` 里那份是冗余）；`TYP-SAVE-TRIGGER` / `TYP-MIGRATE-OUTCOME` **一律不持久化**（请求参数与返回值）。⇒ **改自动存档触发点、改失败码分档、改槽轮转顺序都不产生存档迁移**（`INV-07`）；`ADR-S-0013` D-3 第四行另定一条反向纪律：**改任何枚举的成员名 = 递增 `schema_version`**（成员名以 `FName`／整型序数进档，改名等于换语义）。本节的三条枚举**零游戏数值**，第四层（B16）在本节的输入只有一个字段。
+- **B9 补记（生态面）**：第 2.9 节只切 `TYP-CARCASS-STAGE` 一条，**不持久化**（阶段 = `f(now, Deadline, span)` 派生，`ADR-S-0015` D-1/D-2）；`TYP-HOSTILITY` 零成员、采集六路径 `FName` 占位、失温后果不建枚举 ⇒ 三者**第四层零输入**。⇒ **改尸体阶段日阈值、改腐坏 span、改生物敌意取值域都不产生存档迁移**（`INV-07`）；生态侧的持久化事实只有 `68` 的 `RUN-WORLD-STATE`（已探索区块集）与 `RUN-ECO-POPULATION`（种群计数／补刷截止秒／枯竭窗口／采集节点再生秒），存档面归 `SEC-WORLD`（`10-ARCH/15` 第 2 节第 15 面，`schema_version` 2→3）。**校正 B8 遗漏**：第 2.1 节 `TYP-EXPIRY-CATEGORY` 由「五个」补为「七个」（`BUILD`／`PRODUCTION`），与 `13` 第 3.1 节对齐——该枚举随 `RUN-EXPIRY-ENTRY` 落盘，成员名变更属 `schema_version` 递增事项，但本次是**补齐既有定义**（`13` 早已是七类）、非新增语义。

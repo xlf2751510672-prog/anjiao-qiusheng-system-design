@@ -110,15 +110,15 @@
 | ⛔ 装备维修与保养的**执行侧** | 报价侧 `[已定]`（B5） | **`API-BLD-018`/`019`** | 报价在 `API-ITEM-014`／`API-ITEM-015`；本组只执行并回写 `RepairCount`（**只能加一**）；⛔`OPEN-0230` ⇒ 不重置 `ToolUseCount` |
 | ⛔ 医疗与防疫四件的**效果侧** | 需求层无定义体（B8 的 L4 新立） | **`API-BLD-020 GetMedicalReadout`（只读产能）** | ⛔`OPEN-0233` ⇒ 效果侧一律不实现、`MEDICAL-*` 留空列；需求层「疾病系统唯一的落点」与中毒条款并存，**本层不裁决**（R12） |
 
-### `30-CONTRACT/37-ecology-gathering.md` — 归属 `MOD-ECO` ｜ API-ECO-001~099 ｜ EVT-ECO-001~099
+### `30-CONTRACT/37-ecology-gathering.md` — 归属 `MOD-ECO` ｜ API-ECO-001~099（已用 001/003/005/008/009 + `API-ECO-GATHER`/`-TRAIL`/`-CARCASS`/`-THERMAL`/`-DAILY`）｜ EVT-ECO-001~099（已用 001~002）｜ `status=[契约已定]`（B9）
 
 | 上游 INT-* | 需求层状态 | 本层形态 | 备注 |
 |---|---|---|---|
-| `INT-BODY-SIZE` | `[已定]` | `TYP-BODY-SIZE` 枚举 | 影响 AC/伤害骰 |
-| `INT-SC-TRAILEFFECT`(结算) | `[已定 · 数值口径待定]` | `API-ECO-TRAIL` 索敌结算 | 消费 EVT-WRL 昼夜 |
-| `INT-HOSTILITY` | ⛔`[待立项]` | 接缝：`TYP-HOSTILITY` 待定枚举 | 取值域待重列 |
-| `INT-GATHER-METHOD` | ⛔`[待立项]` | 接缝：`API-ECO-GATHER` 六路径 | 刀具定义缺（`OPEN-0041`/`0195`） |
-| `INT-CARCASS-SPOIL` | ⛔`[待立项]` | 并入 `INT-SPOILAGE-MODEL` 链 | R7 术语先统一 |
+| `INT-BODY-SIZE` | `[已定]` | `TYP-BODY-SIZE` 枚举（复用 B2）→ `CORPSE-SPAN-*` 查尸体存在时长 | 影响 AC/伤害骰；本组不建第二套体型枚举 |
+| `INT-SC-TRAILEFFECT`(结算) | `[已定 · 数值口径待定]` | `API-ECO-TRAIL` 索敌结算（**结算 owner**） | 消费 `API-ITEM-009` 合计 + EVT-WRL 昼夜；口径 `OPEN-0175` ✅生态口径；掠食者筛选 ⛔`INT-HOSTILITY` |
+| `INT-HOSTILITY` | ⛔`[待立项]`（`OPEN-0210` 降级） | 接缝：`TYP-HOSTILITY` **零成员**（`61` 第 2.6 节），`API-ECO-TRAIL` 读 `Hostility` `FName` 占位 | 敌意七类取值域待重列、"夜袭"随暴露度作废 ⇒ **不冻结成员**（`ADR-S-0015` 否决项 C，显式推翻 B8 回执三第 7 项展望） |
+| `INT-GATHER-METHOD` | ⛔`[待立项]`（`OPEN-0210` 降级） | 接缝：`API-ECO-GATHER` 六路径用 `FName GatherPath` 占位、**不冻结路径枚举** | 刀具定义 **✅已决**（`OPEN-0041`/`0195` 第五批结，DT1/DT2/DT3 + 品质档 +1）⇒ 原"刀具定义缺"标注属状态漂移、B9 撤除；植物采集 + 尸体处理两条基础链可交 |
+| `INT-CARCASS-SPOIL` | ⛔`[待立项]`（内容已并入 ① `[已定]`，`OPEN-0210` 降级） | 经 `INT-SPOILAGE-MODEL` ① 消费（`API-ECO-CARCASS`），**不消费独立条目** | 独立链待并链立项（R7 术语唯一）；① 层 `[已定]` ⇒ 尸体四阶段计时可交（与 `39` 组同口径） |
 
 ### `30-CONTRACT/38-progression-dungeon.md` — 归属 `MOD-CLS` + `MOD-DUN` ｜ API-CLS/DUN-001~099
 
@@ -139,7 +139,7 @@
 | `INT-CRAFT-MULT` | `[已定]`★ | `API-FOOD-001`~`005` + `TYP-RECIPE-ROW.CraftMult`（**只作分类与过滤标签，不参与运行时乘法**） | 工艺倍率**已在 `TYP-FOOD-ROW.HungerRecover` 的生成口径里**（↑ `需/22-food 第 6.0 节`）⇒ 再乘一次即重复计（`GWT-FOOD-03`） |
 | `INT-HUNGER-RATE` | `[已定]`★ | `API-FOOD-016` `GetDailyMetabolism()`（**只出四参数**）→ `API-CHR-DAILY` 应用与计账 | 结算在 `MOD-CHR`（S4）、数值 owner 在本组；本组**不计当日总量**（I-9） |
 | `INT-SPOILAGE-MODEL` | `[已定]` | `API-FOOD-013` `SettleSpoilage()` + `API-FOOD-014` `GetFreshnessReadout()` + `API-FOOD-DAILY`（S2 对账补算，**同一入口**） | 数据面在 `MOD-ITEM` 的 `RUN-SPOILAGE`（B5，**本组只读不写**，`ARC-OWNERSHIP` D-5）；三层与剩余比例**全派生、本组零腐坏字段**（`ADR-S-0014` D-2）；① 尸体层归 B9、③ 仓储减缓归 `API-BLD-*` |
-| `INT-CARCASS-SPOIL` | `[已定]`（并入 ① 层） | **不在本组**：归 B9 `MOD-ECO` | 本组只管"食材三层" |
+| `INT-CARCASS-SPOIL` | ⛔`[待立项]`（内容已并入 ① `[已定]`，`OPEN-0210` 降级） | **不在本组**：归 B9 `MOD-ECO`（`API-ECO-CARCASS`） | 本组只管"食材三层"；独立条目待立项、① 层内容已定，**与 `37` 组同口径**（原写"`[已定]`"系把独立条目与 ① 层内容混读，B9 校正） |
 | `INT-BUFF-SLOT` | `[已定]` | `API-FOOD-006` `EvaluateMeal()` 只出**增益请求**（空集亦合法） | 增益位面归 **B11**：本组**零字段、不持槽、不判共存、不做到期清空**（`GWT-FOOD-10`）；"吃无增益料理不清 buff"不由本组实现 |
 | `INT-HUNGER` / `INT-VIGOR` / `INT-SANITY` | `[已定]` | `API-FOOD-015` `GetHungerBandContributions()`（三类贡献项）+ `API-FOOD-010` 的理智修正（`SUSTAINED` 模式） | 档成员一律复用 B3 的 `TYP-PRESSURE-BAND`，**本组不建第二套饥饿档枚举**；⛔ 归零扣 HP **不在本组**（`OPEN-0228`，归 B4/B3） |
 | `INT-DIE-ROLL` / `INT-DAMAGE-PIPELINE` | `[已定]` | `API-FOOD-010` 的**风险掷骰** → `API-CHT-DIE`；**毒素伤害** → `API-CHT-DAMAGE`（类型实参恒 `POISON`） | `INV-01`／`INV-02` 本组零绕过（`GWT-FOOD-04`）；⛔`OPEN-0233` 使"饮水风险 → 患病"一条后果路径停 `[设计中]`：**只掷骰、不投递后果、不建状态、不加枚举成员** |
@@ -154,21 +154,23 @@
 
 | 节点 | 落点 | 上游 |
 |---|---|---|
-| `RUN-WORLD-STATE` | `60-DATA-MODEL/62-structs.md` | `INT-SAVE` `INV-07` |
+| `RUN-WORLD-STATE`（writer=`MOD-WRL`，只存已探索区块集） | `60-DATA-MODEL/68-structs-ecology.md` 第 2.1 节（**B9 已交**，原预登记在 `62`、同批迁出；区块边长 ⛔`OPEN-0221`） | `INT-SAVE` `INV-07` `INT-ZONE-DIFFICULTY` |
+| `RUN-ECO-POPULATION`（writer=`MOD-ECO`，种群／补刷／枯竭／采集节点；与上一行按 writer 分家＝`SEC-WORLD` 一面两节点） | `60-DATA-MODEL/68-structs-ecology.md` 第 2.2 节（**B9 已交**；上限／枯竭／可采／再生剩余**一律派生不落盘**，分母 ⛔`OPEN-0221`、值 ⛔`OPEN-0008`） | `INT-BODY-SIZE` `INT-SPOILAGE-MODEL` `INT-GAME-DAY` `INT-SAVE` `INV-07` `ADR-S-0015` |
 | `RUN-GAME-CLOCK` `RUN-EXPIRY-QUEUE` | `60-DATA-MODEL/62-structs.md`（B2 已定，writer=`MOD-WRL`） | `INT-GAME-DAY` `INT-SAVE` |
 | `RUN-CHR-ATTRIBUTES` `RUN-CHR-PRESSURES` | `60-DATA-MODEL/62-structs.md` 第 2.8/2.9 节（B3 已定，writer=`MOD-CHR`；档位与效果**不落盘**） | `INT-ATTR-MOD` `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-SAVE` |
 | `RUN-CHT-VITALS` `RUN-CHT-MITIGATIONS` `RUN-RNG-STREAMS` | `60-DATA-MODEL/65-structs-combat.md`（B4 已定，writer=`MOD-CHT`；AC 合计/MaxHp/结果快照**不落盘**） | `INT-DAMAGE-PIPELINE` `INT-DIE-ROLL` `INT-AC` `INT-SAVE` |
 | `RUN-ITEM-INSTANCE` `RUN-INVENTORY` `RUN-EQUIPPED` `RUN-SPOILAGE` `RUN-ITEM-PRESET` | `60-DATA-MODEL/66-structs-container.md`（B5 已定，writer=`MOD-ITEM`；负重合计/耐久上限/两台档/CW·WP·SC 合计/堆叠键**一律不落盘**） | `INT-WEIGHT-CAP` `INT-STACK` `INT-SLOT` `INT-INVENTORY` `INT-DURA-MODEL` `INT-SPOILAGE-MODEL` `INT-SAVE` `INV-07` |
 | `RUN-FACILITY-INSTANCE` `RUN-FACILITY-SLOTS` `RUN-FACILITY-WEAR` `RUN-FACILITY-STORAGE`（writer=`MOD-BLD`）+ `RUN-CRAFT-SLOTS` `RUN-FOOD-MONOTONY`（writer=`MOD-FOOD`） | `60-DATA-MODEL/67-structs-facility.md`（B8 已定；口径在 `95-DECISION/51-ADR/ADR-S-0014-facility-production.md`；**状态档／进度／剩余工时／L2 余量／鲜度层／单调系数／F 档判定结果一律不落盘**） | `INT-FOOTPRINT` `INT-TIER` `INT-DRIVE` `INT-DURA-MODEL` `INT-CRAFT-MULT` `INT-SPOILAGE-MODEL` `INT-HUNGER-RATE` `INT-SAVE` `INV-04` `ADR-S-0014` |
-| `TYP-*` 枚举全集 | `60-DATA-MODEL/61-enums.md`（B2 时间空间 · B3 属性压力 · B4 战斗与随机＝第 2.4 节 · **B5 物品与容器＝第 2.5 节十条** · **B6 内容表派生子集＝第 2.6 节十条**，其中 `TYP-HOSTILITY` 留接缝零成员 · **B8 设施与食物＝第 2.8 节**） | 各 `INT-*` 取值域 |
+| `TYP-*` 枚举全集 | `60-DATA-MODEL/61-enums.md`（B2 时间空间 · B3 属性压力 · B4 战斗与随机＝第 2.4 节 · **B5 物品与容器＝第 2.5 节十条** · **B6 内容表派生子集＝第 2.6 节十条**，其中 `TYP-HOSTILITY` 留接缝零成员 · **B8 设施与食物＝第 2.8 节** · **B9 生态＝第 2.9 节 `TYP-CARCASS-STAGE` 四成员**；`TYP-HOSTILITY` 仍零成员、采集六路径与失温后果不建枚举） | 各 `INT-*` 取值域 |
 | `DT_ItemCfg`（`ENC-*`／`WEAR-*`／`DURA-BAND-*`／`REPAIR-*`／`MAINT-*`／`STACK-*`／`PROJ-CAP-*`／`SWAP-*`／`SC-*` 九组行 + **四组空列接缝**） | `60-DATA-MODEL/66-structs-container.md` 第 4 节（B5 已定形状；**列与类型本批不变，⛔ 四组零值，其余行值由内容批次落表** —— `ARC-DATAPIPELINE` D-2） | `需/30-DATA/30-SCHEMA.md` `ADR-S-0011` |
 | `TYP-ITEM-ROW` `TYP-RECIPE-ROW` `TYP-FACILITY-ROW` `TYP-CREATURE-ROW` `TYP-SPELL-ROW` `TYP-FOOD-ROW` `TYP-EQUIP-ROW` + 内联 `TYP-ITEM-AMOUNT` `TYP-DROP-ENTRY`（需求层七类业务表逐列 → RowStruct 字段） | `60-DATA-MODEL/63-table-mapping.md` 第 2.1~2.8 节（B6 `[契约已定]`；**只交列与类型**，`slots` 不建字段、`exposure_delta` 不派生、`hostility` 零成员） | `需/30-DATA/30-SCHEMA.md` `INV-08` `ADR-S-0012` `OPEN-0008` `OPEN-0133` |
 | `RUN-CONTENT-SNAPSHOT`（启动期一次成型的只读内容快照，不落盘） | `60-DATA-MODEL/63-table-mapping.md` 第 2.9 节 + `95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md`（B6 `[契约已定]`；唯一 writer = `ARC-DATAPIPELINE`） | `INV-08` `INT-SAVE` `ADR-S-0006` `ADR-S-0012` |
 | `DT_FacilityCfg`（`SCAN-*`／`BUILD-*`／`UPGRADE-*`／`DEMOLISH-*`／`PRODUCTION-*`／`WEAR-L3-*`（**带触发标签列**）／`STORAGE-ORDER-*`／`ASSESS-*` 八组行 + **三组空列接缝**）／`DT_FoodCfg`（`SPOIL-BAND-*`／`SPOIL-EXCEPT-*`／`MONOTONY-*`／`BURNT-*`／`MEAL-CAP-*`／`SATIETY-*`／`PREPROC-*`／`FLAVOR-*`／`RISK-*`／`INGEST-*`／`INGEST-INTERRUPT-*`／`HUNGER-EFFECT-*`／`METAB-*` 十三组行） | `60-DATA-MODEL/67-structs-facility.md` 第 3 节（B8 已定形状；**列与行 ID 形状本批定、值一律留空**，由内容批次落表 —— `ADR-S-0012` D-2；⛔`SLOWDOWN-*`＝`OPEN-0231`/`0232`、⛔`MEDICAL-*`＝`OPEN-0233`、⛔`RECOVERY-*`＝`OPEN-0026`、全部行值＝`OPEN-0008`） | `需/30-DATA/30-SCHEMA.md` `ADR-S-0012` `ADR-S-0014` |
+| `DT_EcoCfg`（`CORPSE-SPAN-*`／`CORPSE-STAGE-*`／`SPAWN-*`／`GATHER-*`／`REGEN-*`／`TRAIL-*` 六组行 + **两组空列接缝**） | `60-DATA-MODEL/68-structs-ecology.md` 第 3 节（B9 已定形状；**列与行 ID 形状本批定、值一律留空**，由内容批次落表 —— `ADR-S-0012` D-2；⛔`SEASON-YIELD-*`＝`OPEN-0222`、⛔`THERMAL-*`＝`OPEN-0229`、全部行值＝`OPEN-0008`、区块边长＝`OPEN-0221`） | `需/30-DATA/30-SCHEMA.md` `ADR-S-0012` `ADR-S-0015` |
 | `JOB-CLOCK-ADVANCE` `JOB-PHASE-TICK` `JOB-DAILY-TICK` `JOB-EXPIRY-TICK` `JOB-PRESSURE-TICK` + 帧预算五档 | `10-ARCH/13-tick-scheduling.md`（B2 已 `[契约已定]`；`JOB-PRESSURE-TICK` 由 B3 登记于第 3.2 节；**B4/B5/B8 各零新 `JOB-*`**——B5 只填 `JOB-EXPIRY-TICK` 的 `EXP-SPOILAGE` 类别，**B8 新增 `EXP-BUILD`／`EXP-PRODUCTION` 两类别**并把 §3.2 预登记的「生产链进度推进 T2」改为留痕指向 §3.1（不发新号，`ADR-S-0014` D-3）；`JOB-SPOILAGE-TICK` 号保持改派留痕） | `INT-GAME-DAY` `ADR-S-0004` `ADR-S-0008` `ADR-S-0009` `ADR-S-0011` `ADR-S-0014` |
-| `SEQ-DAILY-TICK` 日结算步序 | `50-SEQ/53-daily-tick.md`（B2 已定；S4 `API-CHR-DAILY` 已由 B3 写实，**S8 `API-SAV-DAILY` 已由 B7 写实**，**S2 `API-FOOD-DAILY`／S3 `API-BLD-DAILY`／S6 `API-BLD-DAILY-ASSESS` 已由 B8 写实**，其余步的 `API-*-DAILY` 归 B9/B12/B13——**B5 不占步**，其周期项全数走到期队列） | `INT-DAAILY-BALANCE` `INV-04` |
+| `SEQ-DAILY-TICK` 日结算步序 | `50-SEQ/53-daily-tick.md`（B2 已定；S4 `API-CHR-DAILY` 已由 B3 写实，**S8 `API-SAV-DAILY` 已由 B7 写实**，**S2 `API-FOOD-DAILY`／S3 `API-BLD-DAILY`／S6 `API-BLD-DAILY-ASSESS` 已由 B8 写实**，**S5 `API-ECO-DAILY` 已由 B9 写实**，其余步的 `API-*-DAILY` 归 B12/B13——**B5 不占步**，其周期项全数走到期队列） | `INT-DAAILY-BALANCE` `INV-04` |
 | `API-SAV-001~010` + `API-SAV-DAILY` + `EVT-SAV-001/002` 存档管线 | `10-ARCH/15-save-pipeline.md` 第 3 节（**B7 已 `[契约已定]`＝定义体在此，不在 31~38 任一契约组**；号段 `API-SAV-001~099`／`EVT-SAV-001~099` 由 B7 自己声明（L10），`MOD-SAV` 卡只指回本行） | `INT-SAVE` `INV-07` `INV-08` `ADR-S-0006` `ADR-S-0013` |
-| `RUN-SAVE-HEADER` `RUN-SAVE-INDEX` `RUN-SETTINGS` + **存档面清单（manifest）** + **迁移级登记** | `10-ARCH/15-save-pipeline.md` 第 2 节（B7 已定；**2.1 已交 14 面**＝B2~B5 的十二面 + **B8 新增 #13 `SEC-FACILITY`／#14 `SEC-FOOD`**，**2.2 待交 6 面**＝`SEC-WORLD`/`ECON`/`CLS`/`MGC`/`UNIQUE`/`DUN`（基地行已由 B8 拆交、留痕不删）；**2.4 迁移级登记**：当前构建版本 = 2，`Migrate_v1_to_v2` 只补空集与发号器初值；清单是第四层 B16 的唯一输入面，新面三件套缺一即 `SEQ-BOOT` 断言） | `INT-SAVE` `INV-07` `ADR-S-0006` `ADR-S-0012` `ADR-S-0013` `ADR-S-0014` |
+| `RUN-SAVE-HEADER` `RUN-SAVE-INDEX` `RUN-SETTINGS` + **存档面清单（manifest）** + **迁移级登记** | `10-ARCH/15-save-pipeline.md` 第 2 节（B7 已定；**2.1 已交 15 面**＝B2~B5 的十二面 + **B8 新增 #13 `SEC-FACILITY`／#14 `SEC-FOOD`** + **B9 新增 #15 `SEC-WORLD`**（一面两节点：`RUN-WORLD-STATE` writer `MOD-WRL` + `RUN-ECO-POPULATION` writer `MOD-ECO`），**2.2 待交 5 面**＝`SEC-ECON`/`CLS`/`MGC`/`UNIQUE`/`DUN`（基地行已由 B8 拆交、世界行已由 B9 交、留痕不删）；**2.4 迁移级登记**：当前构建版本 = 3，`Migrate_v1_to_v2`／`Migrate_v2_to_v3` 均只补空集与发号器初值（B9 无新发号器）；清单是第四层 B16 的唯一输入面，新面三件套缺一即 `SEQ-BOOT` 断言） | `INT-SAVE` `INV-07` `ADR-S-0006` `ADR-S-0012` `ADR-S-0013` `ADR-S-0014` `ADR-S-0015` |
 | `ARC-RNG` 随机性架构（分域流 + 种子三级来源 + 拒绝采样） | `10-ARCH/16-determinism-rng.md`（B4 已 `[契约已定]`；唯一入口的**契约正文**仍在 `30-CONTRACT/33`） | `INT-DIE-ROLL` `INT-SAVE` `ADR-S-0010` |
 | `SEQ-BOOT` `SEQ-LOAD` `SEQ-SAVE-WRITE` / `SEQ-CHAR-CREATE` | `50-SEQ/51-boot-load.md`（**前三条 B7 已 `[契约已定]`**：启动期快照成型与三条断言＋面清单自检、读档三段十二步、写盘七步＝全工程唯一 `Flush` 点）｜`SEQ-CHAR-CREATE` 仍 `[未开工]`（归 B10，与 `MOD-CLS` 同批） | 五条基础链 · `INT-SAVE` `INV-07` `ADR-S-0012` `ADR-S-0013` |
 

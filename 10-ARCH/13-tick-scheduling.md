@@ -84,7 +84,7 @@
 
 | 类别 ID | 语义 | 权威处理方 | 原登记名（**留痕不重派**，L10） | 批次 |
 |---|---|---|---|---|
-| `EXP-SPOILAGE` | 腐坏/保质到期 | `MOD-FOOD`（链）+ `MOD-ITEM`（持数据） | `JOB-SPOILAGE-TICK`（`02-REGISTRY` 34 组）——由本 JOB 统一驱动，档位与宿主以本表为准 | B5 **B8** B9 |
+| `EXP-SPOILAGE` | 腐坏/保质到期 | `MOD-FOOD`（②食材链）+ `MOD-ECO`（①尸体链，B9）+ `MOD-ITEM`（持数据） | `JOB-SPOILAGE-TICK`（`02-REGISTRY` 34 组）——由本 JOB 统一驱动，档位与宿主以本表为准 | B5 **B8** B9 |
 | `EXP-COOLDOWN` | 单法术冷却 | `MOD-MGC` | `JOB-COOLDOWN-TICK`（36 组）——同上；冷却**不是**全局 CD（↑ `INT-SPELL-COOLDOWN`） | B11 |
 | `EXP-BUFF` | 增益/食物效果时限 | `MOD-FOOD` / `MOD-MGC` / `MOD-BLD` 共用 `FORM-STACK-01` 求值 | 新增类别 | B11 |
 | `EXP-RESPAWN` | 区块补刷计时 | `MOD-ECO` | 新增类别；**分母（区块尺寸）⛔`OPEN-0221`** | B9 |

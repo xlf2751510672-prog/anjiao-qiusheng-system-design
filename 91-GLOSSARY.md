@@ -55,7 +55,7 @@
 | **双轴（工具次数轴 / 武器百分比轴）** | 损耗的两套计量：工具类扣**整数次数**、武器类扣**千分比**（`ADR-S-0011` D-3） | 不是"耐久统一换算成一个数"。混用即丢余数（`OPEN-0230` 卡的就是 `TOOL_USE` 这一路走哪根轴） |
 | **贡献项 ≠ 闸门** | 超重、损毁这类"能不能做某事"的结论，本模块只出**比率/状态贡献项**，闸门在 `API-CHR-007`／`API-CHT-*`（`ADR-S-0011` D-4） | 不是"再加一个入口位"。`IMMOBILE` 表达为千分比 **0** 的一条比率贡献项，而不是第二个开关；两处各判一遍 = 第二事实源 |
 | **空列接缝（`DT_ItemCfg`）** | B5 四组列：`CW-*`／`WP-*`（⛔`OPEN-0229`）、`TOOL-WEAR-*`（⛔`OPEN-0230`）、`MITIG-*`（⛔`OPEN-0226`）、`PROJ-CAP-*`（⛔`OPEN-0026`） | 与 `CritRule` 同型：**列空即 `SEQ-BOOT` 断言并报号**，本层一行不填（L3） |
-| **存档面（`SEC-*`）** | 一组同 writer 的 `RUN-*` 在一个存档槽里的**落盘单元**（`10-ARCH/15` 第 2 节清单的行）；已交 12 面（B2~B5）+ 待交 7 面（B8~B13） | 不是模块、不是结构体、不是"存档文件夹"。新增一面必须同批交**三件套**（清单行 + `schema_version` 递增 + 该级迁移函数），缺一即 `SEQ-BOOT` 断言（`ADR-S-0013` D-3） |
+| **存档面（`SEC-*`）** | 一组同 writer 的 `RUN-*` 在一个存档槽里的**落盘单元**（`10-ARCH/15` 第 2 节清单的行）；已交 15 面（B2~B5 十二 + B8 #13 `SEC-FACILITY`／#14 `SEC-FOOD` + B9 #15 `SEC-WORLD`）+ 待交 5 面（B10~B13：`SEC-CLS`/`MGC`/`ECON`/`UNIQUE`/`DUN`）。**一面可多节点**（按 writer 分册，B8 `SEC-FACILITY` 四节点／B9 `SEC-WORLD` 两节点先例） | 不是模块、不是结构体、不是"存档文件夹"。新增一面必须同批交**三件套**（清单行 + `schema_version` 递增 + 该级迁移函数），缺一即 `SEQ-BOOT` 断言（`ADR-S-0013` D-3） |
 | **面清单（manifest）** | "存档里有哪些面、谁是 writer、哪批交、迁移函数谁写"的唯一权威表，也是**第四层（B16）的唯一输入面** | 不是目录、不是索引文件（那是 `RUN-SAVE-INDEX`，只管"有哪些槽"）。`60-DATA-MODEL` 与 B16 都指向它，**不各写一份** |
 | **一致点（consistency point）** | 上一次 `SEQ-SAVE-WRITE` W6 成功落盘时的全部状态；链内（`SEQ-DAILY-TICK` S1~S8）**禁止**调用任何存档写入口 | 不是"每帧"、不是"S8 内部"、不是"退出时"。崩溃后回到的一致点只能是它（`50-SEQ/53` 第 3 节） |
 | **幂等键（存档侧）** | `API-SAV-001 RequestSave(Trigger, Key)` 的 `Key`：一个 `SimSeconds` 值（实时档例外，用进程内单调序号且**不落盘**）；同键重复投递只保留一条 | 不是"今天存过了吗"的布尔位（读档后不可靠），也不是触发种类。拂晓的 `PHASE_CHANGE` 与 `DAILY_ANCHOR` 同刻 ⇒ **键相等 ⇒ 只写一次盘、槽只轮转一格**（`GWT-SAV-01`） |
@@ -66,6 +66,9 @@
 | **停产（派生态）** | "这座设施现在出不出活"的结论，由守卫现算：**损耗层 L2 槽空 ∨ 损耗层 L3 衰减到停**（`ADR-S-0014` D-3） | **不是状态位、不落盘、不进 `SM-FACILITY-STATE` 的四态**。落盘即第二事实源，且读档后与库存／L3 值可能对不上（`GWT-BLD-03`） |
 | **设施实例号（`FacilityInstanceId`）** | 设施身份 = `int64` 单调实例号 + `FName` 行 ID；**第二台发号器** `NextFacilityInstanceId`，与 `SEC-ITEM.NextInstanceId` 各自单调、互不影响（`ADR-S-0014` D-4） | 不是格键、不是数组下标、不是 `TObjectPtr<AActor>`。**备选 E「用格键当身份」已否决**（一座设施可跨多格、可被拆除后原格再建 ⇒ 格键会复用旧身份）。`MOD-BLD` 是全工程**唯一 `SpawnActor` 调用方** |
 | **来源行 ID 接缝（`SlowdownSourceRowId`）** | B8 的"只准交一半"形状：**读写来源行 ID 可交实装**，倍率值与作用轴 ⛔`OPEN-0231`／`OPEN-0232` ⇒ `SLOWDOWN-*` 组**零字段** | 与 `CritRule` 同型但多一层：**行 ID 为空是合法态**（＝无仓储减缓、无仓储路径照常可跑）；一旦要向 `SLOWDOWN-*` **取值**而列为空 ⇒ `SEQ-BOOT` 断言并报号（`GWT-BLD-07`），不得按默认值继续 |
+| **尸体四阶段（`TYP-CARCASS-STAGE`）** | 新鲜／待腐／腐坏／白骨四档，**阶段 = `f(now, Deadline, span)` 纯派生**（span = 体型档 `CORPSE-SPAN-*` × 减缓，野外空减缓）；结算唯一入口 `API-ECO-CARCASS`（`EXP-SPOILAGE` 的 `Settler = MOD-ECO` 回调，镜像 `API-FOOD-013`、不经 `EVT-ITEM-004` 订阅）（`ADR-S-0015` D-2） | 不是存档字段、不是死亡时刻计数器。`RUN-*` 出现 `CarcassStage`/`DeathSimSeconds` 即违例；**到白骨仍持久不删实例**（取空判定需骨架在）；**基地卫生"每晚扣理智"已取消**（`OPEN-0234`），四阶段计时与卫生惩罚解耦 |
+| **区块种群（`RUN-ECO-POPULATION`）** | 按区块键 × 物种行 ID 存的**聚合计数**（当前数 + 补刷/枯竭绝对秒 + 窗口击杀计数），上限/枯竭/可采一律派生；补刷走 `EXP-RESPAWN`（`ADR-S-0015` D-3） | 不是逐生物个体实例（**无发号器**，养殖个体归后续批次）；区块边长 ⛔`OPEN-0221` ⇒ 分母待回填、密度不可算，但键形状与存档面已交（`SEC-WORLD` #15，writer `MOD-ECO`；探索面 `RUN-WORLD-STATE` writer `MOD-WRL`） |
+| **失温档接缝（`API-ECO-THERMAL`）** | B9 的"只准交一半"形状：消费 `API-ITEM-010` 的 CW/WP 合计 + 环境需求档**比较形状可交**，失温四档后果 ⛔`OPEN-0229` ⇒ `THERMAL-*` 组**零值**、不建 `TYP-CW-BAND`/`TYP-WETNESS` | 与 `CritRule`/`SlowdownSourceRowId` 同型：缺值即 `SEQ-BOOT` 断言报号，**不得按"需求档 = 0"续跑**（那等于宣布永不失温）；后果侧不动 `API-CHR-007` 三压力闸门 |
 
 ## 二、需求层词 → 本层技术对象的拆分对照
 
@@ -89,7 +92,7 @@
 | 「资产/外观」（需求层 `TAB-ASSETS`，`ADR-0026` 已立项） | `asset_id`（绑定键）+ `TYP-ASSET-BINDING`（绑定表行）+ `RUN-ASSET-LEDGER`（台账快照）+ `.uasset`（本体，走 LFS） | 绑定归数据，本体归 `Content/`；**任何模块都不得自己持有资产路径** |
 | 「数据库」（用户提问，答案：**首版没有**） | 静态值 = DataTable（只读）· 进度 = `USaveGame` 版本化槽 · 调试 = JSON 单向导出 | `MOD-SAV`（写入唯一）；SQLite 只在 `ADR-S-0006` D-4 触发条件成立后评估 |
 | 「时间/昼夜/季」（需求层 `INT-GAME-DAY` 三样都要） | **一个** `RUN-GAME-CLOCK.SimSeconds`（落盘）+ 日序/时刻/相位/季（纯派生，不落盘）+ `DT_GameCalendar` 边界行（`CAL-PHASE-*`/`CAL-ANCHOR-DAILY`/`CAL-SEASON-*` ⛔） | `MOD-WRL`（唯一 writer）；其余模块只读或订阅 `EVT-WRL-*` |
-| 「游戏日结算」「到期」（需求层在多个系统各写一次周期） | `SEQ-DAILY-TICK`（步序权威，S0~S8）+ `JOB-EXPIRY-TICK` + `EXP-*` 五类到期；周期一律折成绝对截止时刻 | 顺序归 `50-SEQ/53`；**每一步的规则与数值归该步的权威模块**（BLD/CHR/ECO/ECON/FOOD…），本层日结算体不含规则 |
+| 「游戏日结算」「到期」（需求层在多个系统各写一次周期） | `SEQ-DAILY-TICK`（步序权威，S0~S8）+ `JOB-EXPIRY-TICK` + `EXP-*` 七类到期（`SPOILAGE`/`COOLDOWN`/`BUFF`/`RESPAWN`/`BILL`/`BUILD`/`PRODUCTION`）；周期一律折成绝对截止时刻 | 顺序归 `50-SEQ/53`；**每一步的规则与数值归该步的权威模块**（BLD/CHR/ECO/ECON/FOOD…），本层日结算体不含规则 |
 | 「表 / `30-DATA` 八类表」（需求层一个词指整张业务表，本层按四段拆开） | ① **列契约**（需求层 `30-SCHEMA`，唯一事实源，本层不改列名/不补列）→ ② **RowStruct 字段**（七类业务表落 `63`，`TAB-ASSETS` 落 `64`）→ ③ **`Content/Data/DT_*.uasset`**（行值由内容批次 B8/B9/B12/B13 填）→ ④ **`RUN-CONTENT-SNAPSHOT`**（启动期只读快照） | 派生与快照的**唯一 writer = `ARC-DATAPIPELINE`**；各模块只经 `API-*` 取读数，**无人可写**（`GWT-DATA-02`） |
 
 ## 三、单位与写法（层间口径）

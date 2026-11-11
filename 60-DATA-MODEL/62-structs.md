@@ -23,7 +23,7 @@
 | `TYP-CELL-KEY` / `TYP-CHUNK-KEY` | `USTRUCT`（可哈希键） | 第 2.4 节 | **Y**（作主键） | `MOD-WRL` | 格 `[契约已定]` / 区块 ⛔`OPEN-0221` |
 | `TYP-DAY-ADVANCED` / `TYP-PHASE-CHANGED` / `TYP-SEASON-CHANGED` | `USTRUCT`（事件载荷） | 第 2.5 节 | N | `JOB-*` 发布 | `[契约已定]`（季 ⛔`OPEN-0222`） |
 | `RUN-EXPIRY-QUEUE` / `RUN-EXPIRY-ENTRY` | `USTRUCT` + 容器 | 第 2.6 节 | **Y** | `MOD-WRL`（队列本身），条目由各权威模块投递 | `[契约已定]` |
-| `RUN-WORLD-STATE`（时间面） | 见 B9（面 `SEC-WORLD`；**B7 只在 `10-ARCH/15` 第 2.2 节登记为待交面、零字段**） | 第 3 节 | Y | `MOD-WRL` | `[未开工]` |
+| `RUN-WORLD-STATE`（世界探索面） | `USTRUCT`（存档载荷，**B9 已交** → `68` 第 2.1 节） | `68` 第 2.1 节（本文件第 3 节只留时间面对账） | **Y** | `MOD-WRL` | `[契约已定]`（B9；区块边长 ⛔`OPEN-0221`） |
 | `DT_GameCalendar` / 空间参数行 | DataTable RowStruct | 第 2.7 节 | N（随包静态） | 内容表管线 B6 | `[契约已定]`（形状） |
 | `RUN-CHR-ATTRIBUTES` | `USTRUCT`（存档载荷） | 第 2.8 节 | **Y** | `MOD-CHR` | `[契约已定]` |
 | `TYP-ABILITY-MODIFIER` | `USTRUCT`（载荷成员） | 第 2.8 节 | **Y** | 投递方经 `API-CHR-004` | `[契约已定]`（`Delta` 数值 ⛔ 归 B8/B11） |
@@ -121,7 +121,7 @@
 #### RUN-EXPIRY-ENTRY  `FAnjiaoExpiryEntry`  [契约已定]
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
-| `Category` | `TYP-EXPIRY-CATEGORY` | 见 `61-enums` 第 2.1 节五成员 | 投递方（权威模块） | `JOB-EXPIRY-TICK` | **Y** | ↑ `可运行必需` |
+| `Category` | `TYP-EXPIRY-CATEGORY` | 见 `61-enums` 第 2.1 节**七成员**（B8 增 `BUILD`／`PRODUCTION`，B9 校正本行） | 投递方（权威模块） | `JOB-EXPIRY-TICK` | **Y** | ↑ `可运行必需` |
 | `DeadlineSimSeconds` | `int64` | 绝对时刻（**不是**剩余量） | 投递方（经 `API-WRL-007` 换算） | 同上 | **Y** | ↑ `INT-GAME-DAY` `INV-07` |
 | `OwnerKind` | `FName` | 内容表名（如设施/物品行所属表） | 投递方 | 回调分派 | **Y** | ↑ `INT-SAVE` |
 | `OwnerId` | `FName` | **行 ID**（禁止 Actor 引用） | 投递方 | 回调分派 | **Y** | ↑ `可运行必需`（`ARC-OWNERSHIP` D-3） |
@@ -237,7 +237,7 @@
 | 当日时刻（昼/夜） | `SimSeconds` 派生（`API-WRL-003`/`004`） | N（派生） |
 | 两季相位 | `SimSeconds` + `CAL-SEASON-*` 派生 | N；⛔ 待 `OPEN-0222` |
 - **对账结论**：需求层要存的三项，本层用**一个 `int64`** 全部满足，且不产生第二事实源（`INV-07` 的迁移面因此最小）。
-- `RUN-WORLD-STATE` 的其余字段（已探索区块、各区块已采集、种群与补刷计时）**以 `TYP-CHUNK-KEY` 为主键** → 其形状本批已定，正文归 **B9**（存档面 `SEC-WORLD`，已在 `10-ARCH/15` 第 2.2 节登记为待交面；**B7 零字段**），第四层落盘派生归 B16。
+- `RUN-WORLD-STATE`（已探索区块）与 `RUN-ECO-POPULATION`（种群／补刷／枯竭／采集节点）**以 `TYP-CHUNK-KEY`／`TYP-CELL-KEY` 为主键** → **B9 已交**，定义体在 `68-structs-ecology` 第 2.1/2.2 节（存档面 `SEC-WORLD`，`10-ARCH/15` 第 2.1 节 #15，`schema_version` 2→3、`Migrate_v2_to_v3` 补空集）；**尸体腐化进度不在世界面**，在 `SEC-SPOILAGE`（#11，`RUN-SPOILAGE` writer `MOD-ITEM`，阶段全派生）。第四层落盘派生归 B16。
 
 ### 3b. 与需求层角色存档面的对账（B3）
 

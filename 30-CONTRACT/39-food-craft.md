@@ -20,7 +20,7 @@
 | `INT-CRAFT-MULT` | `[已定]` | `TYP-CRAFT-TIER`（B6 已落 `61-enums` 第 2.6 节）+ `TYP-FOOD-ROW.Tier` | **工艺档在本组只作分类与过滤标签，不参与任何乘法**——`TYP-FOOD-ROW.HungerRecover` 是"已含工艺倍率的成品基准值"（↑ `需/22-food 第 6.0 节`「恢复量全部由第 1.2 节公式推出」），再乘一次即重复计（判据 `GWT-FOOD-03`） |
 | `INT-HUNGER-RATE` | `[已定]` | `API-FOOD-016` `GetDailyMetabolism()`（**纯参数出口**）→ 消费方 `API-CHR-DAILY`（S4） | 日代谢的**结算在 `MOD-CHR`、数值 owner 在本组**（`53-daily-tick` S4 已写明"`MOD-CHR` 只接受其调用参数"）；本组只出参数、**不计账**（封顶与长休倍率的计账唯一在 `API-CHR-DAILY`，同一规则算两遍 = 违 I-9） |
 | `INT-SPOILAGE-MODEL` | `[已定]` | `API-FOOD-013`（② 层唯一结算方）+ `API-FOOD-014` 读数 + `EVT-FOOD-002` | **① 尸体层归 B9 `MOD-ECO`、③ 仓储减缓归 B8 `MOD-BLD`**；数据面（截止时刻、减缓来源行、结算方标签）在 `MOD-ITEM` 的 `RUN-SPOILAGE`（B5 已交，本组**只读不写**）；本组**零腐坏字段**（`ADR-S-0014` D-2） |
-| `INT-CARCASS-SPOIL` | `[已并入 ①]` | **不在本组** | ↑ `需/40-INTERFACE.md` 已并入 `INT-SPOILAGE-MODEL` ① 层 ⇒ 归 B9；本组只在 `EVT-FOOD-002` 的订阅方清单里给 `MOD-ECO` 留口 |
+| `INT-CARCASS-SPOIL` | ⛔`[待立项]`（内容已并入 ① `[已定]`，`OPEN-0210` 降级） | **不在本组** | ↑ `需/40-INTERFACE.md` 独立条目待立项、内容已并入 `INT-SPOILAGE-MODEL` ① 层 ⇒ 尸体四阶段计时归 B9 `MOD-ECO`（`API-ECO-CARCASS`）；**基地卫生取消（`OPEN-0234`）⇒ 本组 `EVT-FOOD-002` 不再给 `MOD-ECO` 留卫生订阅口**（原留口撤除、留痕不删，与 `02`/`37` 同口径） |
 | `INT-BUFF-SLOT` | `[已定]` | **本组零字段**（B11 接缝） | 料理增益位面归 B11 的 `RUN-BUFF-SLOTS`；本组只把"这道菜请求什么增益"以 `BuffRowId` 转交，**不持槽、不判共存、不做到期清空**（`GWT-FOOD-10`）；↑ `需/22-food 第 4.1 节` 的"吃无增益料理不清 buff"因此**不由本组实现** |
 | `INT-HUNGER` / `INT-VIGOR` / `INT-SANITY` | `[已定]` | `API-FOOD-015`（缺粮档三类贡献项）+ `API-FOOD-010` 的进食注入 | 三压力的**闸门唯一在 `API-CHR-007`**、档位唯一在 `SM-HUNGER`（`40-STATE/41`）；本组只出贡献项与请求量，**不自建第二套档**、不比阈值 |
 | `INT-DIE-ROLL` / `INT-DAMAGE-PIPELINE` / `FORM-STACK-01` | `[已定]` | 风险掷骰 → `API-CHT-DIE`；毒素伤害 → `API-CHT-DAMAGE`（`POISON`）；撑胀 → 贡献项 → `API-CHT-003`／`API-CHR-009` | `INV-01`/`INV-02` 的落点；本组**零随机数、零伤害自算、零叠加求值**（`GWT-FOOD-04`） |
@@ -112,7 +112,7 @@
 - 上游：↑ `INT-SPOILAGE-MODEL` · `50-SEQ/53` S2 行（**B8 已写实**）· ↑ `INV-04`
 - 签名：`TYP-DAILY-OUTCOME DailySettlement(int64 AnchorSimSeconds)`
 - 前置条件：幂等键 = S0 的 `AnchorSimSeconds`（已处理即短路，同 `API-CHR-DAILY`）
-- 后置条件：**S2 不是第二条腐坏结算路径**（I-9 一周期一处结算）——它只做三件可断言的事：① **对账与补算**：断言所有 `Settler = MOD-FOOD` 且 `Deadline ≤ AnchorSimSeconds` 的 `EXP-SPOILAGE` 项均已结算，未结算的**经同一个 `API-FOOD-013` 入口补算**（不另开一条链）② **库存条目数只减不增**（S2 的声明判据）③ 回报"N 项未完成"给 S8 的汇总。**明确不做**：日代谢（S4 经 `016`）、生产产出（S3 经 `API-BLD-DAILY`）、基地卫生的"腐坏尸体 > N 日每晚扣理智"（那是**每游戏夜**的相位档、且尸体归 `MOD-ECO`，B9）
+- 后置条件：**S2 不是第二条腐坏结算路径**（I-9 一周期一处结算）——它只做三件可断言的事：① **对账与补算**：断言所有 `Settler = MOD-FOOD` 且 `Deadline ≤ AnchorSimSeconds` 的 `EXP-SPOILAGE` 项均已结算，未结算的**经同一个 `API-FOOD-013` 入口补算**（不另开一条链）② **库存条目数只减不增**（S2 的声明判据）③ 回报"N 项未完成"给 S8 的汇总。**明确不做**：日代谢（S4 经 `016`）、生产产出（S3 经 `API-BLD-DAILY`）、基地卫生的"腐坏尸体 > N 日每晚扣理智"（**已由用户裁定取消 `OPEN-0234`，本作不采用卫生机制**；尸体四阶段腐坏计时仍归 B9 `MOD-ECO`，但与卫生惩罚解耦、且那是每游戏夜相位档不是日链）
 - 幂等 / 副作用：按 `AnchorSimSeconds` 幂等；副作用 = 补算所经的 `013` 的副作用
 - 失败语义：对账不平（有条目已过期却未结算且补算失败）→ Development 断言、Shipping 记入 S8 的未完成计数（同 `53-daily-tick` 第 4 节）；**禁止**静默把过期项标记为已结算
 - 调用方清单：`JOB-DAILY-TICK`（唯一）
@@ -133,7 +133,7 @@
 | `EVT-*` | 载荷（`TYP-*`，禁止塞裸数值） | 发布方 | 主要订阅方 |
 |---|---|---|---|
 | `EVT-FOOD-001` `OnCraftCollected` | `TYP-CRAFT-COLLECTED`（设施实例号 + 食谱行 ID + 成品实例号清单 + 是否焦糊 + 绝对时刻） | `MOD-FOOD`（`API-FOOD-005`，唯一发布点） | `MOD-UI`（出锅提示）、`MOD-BLD`（产能与耗材税对账）、`MOD-SAV`（诊断导出，不存载荷） |
-| `EVT-FOOD-002` `OnFoodSpoiled` | `TYP-FOOD-SPOILED`（实例号 + 行 ID + 结算前的层 + 绝对时刻） | `MOD-FOOD`（`API-FOOD-013` 的到期沿，唯一发布点） | `MOD-UI`、`MOD-ECO`（基地卫生与污物去向，B9）、`MOD-BLD`（堆肥／炼金线的入料校验） |
+| `EVT-FOOD-002` `OnFoodSpoiled` | `TYP-FOOD-SPOILED`（实例号 + 行 ID + 结算前的层 + 绝对时刻） | `MOD-FOOD`（`API-FOOD-013` 的到期沿，唯一发布点） | `MOD-UI`、`MOD-BLD`（堆肥／炼金线的入料校验）。**留痕**：原列 `MOD-ECO`（基地卫生与污物去向，B9），因基地卫生经用户裁定取消（`OPEN-0234`）⇒ B9 撤除该订阅口（原文不删，R10 同规；与 `37` 第 111 行⑤同步） |
 | `EVT-FOOD-003` `OnMealIngested` | `TYP-MEAL-INGESTED`（实例号 + 食谱行 ID + 风险档 + 是否撑胀 + 绝对时刻） | `MOD-FOOD`（`API-FOOD-010`） | `MOD-CHR`（三压力注入的沿）、`MOD-MGC`（环位闸门重判，B11）、`MOD-UI` |
 | `EVT-FOOD-004` `OnMonotonyTierChanged` | `TYP-MONOTONY-CHANGED`（食谱行 ID + 前后次数 + 绝对时刻） | `MOD-FOOD`（`API-FOOD-010` 的计数沿，唯一发布点） | `MOD-UI`（"吃腻 ×N" 角标与悬停恢复量） |
 
@@ -158,6 +158,6 @@
 - 在运行时重算 ↑ `需/22-food 第 1.2 节` 的恢复公式（那一列已由内容表给出）；把 `CraftMult` 再乘一遍；自建第二套饥饿档枚举（用 `TYP-PRESSURE-BAND`）。
 - 自掷随机数（`INV-01`）；自算伤害或自建"毒素扣血"通道（`INV-02`）；在本模块求叠加或自实现"池内取最高"（唯一实现是 `API-CHT-003`）。
 - 新开 `JOB-*`，或为腐坏／单调／撑胀各开一个节拍；把到期时刻存成"剩余量"而非绝对模拟秒；在 `AnjiaoSim` 内使用实时秒（`ADR-S-0008` D-5）。
-- 持有增益位、判增益共存、做到期清空（归 B11）；写 `RUN-SPOILAGE` 的任何字段（writer 唯一 = `MOD-ITEM`，`ARC-OWNERSHIP` D-5）；在 S2 里做日代谢（S4）、生产产出（S3）或基地卫生（相位档 + `MOD-ECO`）。
+- 持有增益位、判增益共存、做到期清空（归 B11）；写 `RUN-SPOILAGE` 的任何字段（writer 唯一 = `MOD-ITEM`，`ARC-OWNERSHIP` D-5）；在 S2 里做日代谢（S4）、生产产出（S3）或基地卫生（**已取消 `OPEN-0234`**，零实装、零相位档）。
 - 用 `FString` 传风险档、层、工艺档或食谱身份（grep 到即违例）；把 `Readout`／`Band`／事件载荷塞进任何 `RUN-*`；用数组下标或 `TObjectPtr<AActor>` 当设施或物品身份（只准 `FName` 行 ID + `int64` 实例号，`ARC-OWNERSHIP` D-3）。
 - 写 `UCLASS` 名与宿主细节（归 `20-MODULE/29` 第 4 节）；在本文件写进食与取菜的动作锁定、输入门控（归 B10）；写设施占地校验、建造执行、耗材税与维修执行（归 `30-CONTRACT/36` 的 `API-BLD-*`）；写定价与交易（归 B12）；写尸体四阶段（归 B9）。

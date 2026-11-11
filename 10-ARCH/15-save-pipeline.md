@@ -26,7 +26,7 @@
 ### D-2 · 版本键**只有一个**：`RUN-SAVE-HEADER.schema_version`
 
 - 迁移分派、逐级链、"只进不退"全部只认 header 里这一个 `int32`（↑ `ADR-S-0013` D-1；起始值与命名等价见 `ADR-S-0006` D-3）。
-- 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处，**B8 起加 `RUN-FACILITY-INSTANCE` 共八处**）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66`／`67` 四处的 writer 列不变，只有语义列改写）。
+- 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处，**B8 起加 `RUN-FACILITY-INSTANCE` 共八处**、**B9 起加 `RUN-WORLD-STATE`／`RUN-ECO-POPULATION` 共十处**）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66`／`67`／`68` 五处的 writer 列不变，只有语义列改写）。
 - 服务：`INV-07`（迁移规则唯一）、`INT-SAVE` 硬规则③（新增持久化字段必须带版本迁移规则）。
 - **判定**：全工程 grep `schema_version`／`SchemaVersion` 的比较点，**只有 `MOD-SAV` 的迁移分派一处**用 header 值；出现"按面版本号选迁移函数"即违例（`GWT-SAV-02`）。
 
@@ -105,7 +105,7 @@
 
 ## 2. 面清单（manifest）· 第四层的唯一输入面
 
-### 2.1 已交形状的面（B2~B6 汇总 · B7 版本盖章 · **B8 新增 #13/#14**）
+### 2.1 已交形状的面（B2~B6 汇总 · B7 版本盖章 · **B8 新增 #13/#14** · **B9 新增 #15**）
 
 | # | 面 ID | 载荷节点（定义处） | 唯一 writer | 交付批次 | 备注 |
 |---|---|---|---|---|---|
@@ -123,12 +123,13 @@
 | 12 | `SEC-PRESET` | `RUN-ITEM-PRESET`（`66` 第 2.4 节） | `MOD-ITEM` | B5 | 只存选择，缺口每次现算 |
 | 13 | `SEC-FACILITY` | `RUN-FACILITY-INSTANCE` + `RUN-FACILITY-SLOTS` + `RUN-FACILITY-WEAR` + `RUN-FACILITY-STORAGE`（`67` 第 2.1/2.2/2.4/2.5 节） | `MOD-BLD` | **B8** | **一面四节点**（面按 writer 分册，不按 `RUN-*` 分册，`ADR-S-0014` D-5）；含**设施发号器 `NextFacilityInstanceId`**（D-10）；**仓储内容不在此**（在 #9 `SEC-INVENTORY`）、**欠费期数不在此**（归 `SEC-ECON`，B12）、**L2 燃料不存物品本体**（只存实例号，本体在 #8 `SEC-ITEM`）；在建进度只存一条绝对截止秒 |
 | 14 | `SEC-FOOD` | `RUN-CRAFT-SLOTS` + `RUN-FOOD-MONOTONY`（`67` 第 2.3/2.6 节） | `MOD-FOOD` | **B8** | 出锅槽与 #13 的生产槽**形状同族但互不共用**（writer 分家，`ADR-S-0014` D-5）；⚠ 需求层 `第 6.2.1 节` 的八类**未单列食物类**：出锅槽归"基地"类范围、单调计数归"角色"类范围，本层按 writer 独立成面（**已报用户，不因此立号**） |
+| 15 | `SEC-WORLD` | `RUN-WORLD-STATE` + `RUN-ECO-POPULATION`（`68` 第 2.1/2.2 节） | `MOD-WRL`（已探索区块）／`MOD-ECO`（种群／补刷／枯竭／采集节点） | **B9** | **一面两节点**（按 writer 分册，`ADR-S-0015` D-5，同 #13 手法）；以 `TYP-CHUNK-KEY`／`TYP-CELL-KEY` 为主键，**边长 ⛔`OPEN-0221`**（只影响键取值，不影响面形状）；**尸体腐化进度不在此**（在 #11 `SEC-SPOILAGE`，`RUN-SPOILAGE` writer `MOD-ITEM`）；种群上限／是否枯竭／补刷剩余／采集节点可采／尸体阶段**全派生不落盘**（`ADR-S-0015` D-1/D-2）；**无新发号器**（尸体复用 #8 `SEC-ITEM.NextInstanceId`，种群是计数、采集节点以格键为身份，`ADR-S-0015` D-3） |
 
 ### 2.2 待交批次的面（↑ `需/11-world 第 6.2.1 节` 的八类范围，本批**零字段**）
 
 | 需求层存档类别 | 本层待交面 | 权威模块 | 交付批次 |
 |---|---|---|---|
-| 世界状态（已探索区块／已采集节点与余量／种群与补刷计时／尸体腐化进度） | `SEC-WORLD`（`RUN-WORLD-STATE`，以 `TYP-CHUNK-KEY` 为主键，`62` 第 3 节已定形状） | `MOD-WRL`（键与已探索）／`MOD-ECO`（种群与尸体） | B9（⛔`OPEN-0221` 只影响键的**边长取值**，不影响面形状） |
+| ~~世界状态（已探索区块／已采集节点与余量／种群与补刷计时／尸体腐化进度）~~ | **已由 B9 交**：已探索区块 → #15 `SEC-WORLD`（`RUN-WORLD-STATE`，`68` 第 2.1 节）；种群／补刷／枯竭／采集节点 → #15 `SEC-WORLD`（`RUN-ECO-POPULATION`，`68` 第 2.2 节）；**尸体腐化进度 → #11 `SEC-SPOILAGE`**（B5 已交，`RUN-SPOILAGE`，阶段全派生） | `MOD-WRL`（已探索）／`MOD-ECO`（种群与采集）／`MOD-ITEM`（尸体数据面） | **B9 已交**（本行留痕不删，R10 同型；⛔`OPEN-0221` 只影响键的**边长取值**，不影响面形状） |
 | ~~基地（设施位置／占地／等级／两层损耗／L2 燃料／L3 地力／在建进度／仓储内容／欠费期数）~~ | **已由 B8 拆交**：设施本体与损耗 → #13 `SEC-FACILITY`；仓储内容 → #9 `SEC-INVENTORY`（B5 已交）；欠费期数与好感档 → `SEC-ECON`（B12） | `MOD-BLD`／`MOD-ITEM`／`MOD-ECON` | **B8 已交**（本行留痕不删，R10 同型） |
 | 关系与经济（两阵营好感档／欠费期数／已接任务与进度／黑市限购已用） | `SEC-ECON` | `MOD-ECON` | B12 |
 | 角色（等级与经验／技能熟练／职业与子职／战斗风格／已用能力次数） | `SEC-CLS` | `MOD-CLS` | B10 |
@@ -162,8 +163,9 @@
 |---|---|---|
 | `v1`（起始） | B7 盖章 | #1~#12 十二面 + header／索引；**当前构建版本 = 1** 直到 B8 |
 | `Migrate_v1_to_v2` | **B8** | ① 补 **#13 `SEC-FACILITY`**：四个容器一律补**空集**（`Instances` 空数组、三个 `TMap` 空）② 补 **#14 `SEC-FOOD`**：`SlotSets` 与 `Entries` 补空集 ③ 两台发号器补**声明初值**（`NextFacilityInstanceId`；`SEC-ITEM.NextInstanceId` 已在 v1）④ 把 header 与 **#13 的冗余 `SchemaVersion` 副本**（`67` 第 2.1 节，`RUN-FACILITY-INSTANCE` 一处）写成 2，返回 `OK`。**红线**：**不得**从 `DT_FacilityCfg`／`DT_FoodCfg` 的行数据反推任何设施或料理条目（那是"用内容表补进度面"，等于凭空造基地）；不得给 `Instances` 补任何默认设施（`ADR-S-0013` D-5：默认只来自声明过的零值／空集） |
+| `Migrate_v2_to_v3` | **B9** | ① 补 **#15 `SEC-WORLD`**：`RUN-WORLD-STATE.ExploredChunks` 补**空集**、`RUN-ECO-POPULATION` 的 `ChunkPopulations`／`GatherNodes` 两个 `TMap` 补空集 ② **无新发号器**（尸体复用 `SEC-ITEM.NextInstanceId`，已在 v1；种群是计数、采集节点以格键为身份，`ADR-S-0015` D-3）③ 把 header 与 **#15 两处冗余 `SchemaVersion` 副本**（`68` 第 2.1/2.2 节，`RUN-WORLD-STATE`／`RUN-ECO-POPULATION` 各一处）写成 3，返回 `OK`。**红线**：**不得**从 `DT_EcoCfg` 的行数据反推任何种群／采集节点（"用内容表补进度面"＝凭空造生态）；不得给 `ExploredChunks` 补任何默认已探索区块（`ADR-S-0013` D-5）；**尸体腐化进度不在本级**（`SEC-SPOILAGE` #11 自 v1 已在，`RUN-SPOILAGE` 不因本面新增而迁移） |
 
-- **当前构建版本 = 2**（B8 起）。旧档（v1）读入后是一个**没有任何设施的基地**——这是正确的：v1 存档产生于建造系统交付之前。
+- **当前构建版本 = 3**（B9 起）。旧档（v1）读入后是一个**没有任何设施的基地**、旧档（v2）读入后是一个**没有任何已探索区块与野生种群的世界**——这是正确的：v1 存档产生于建造系统交付之前、v2 产生于生态系统交付之前。
 - 后续每批新增持久化字段 ⇒ 本表加一行 + 递增当前构建版本（D-3）；**只进不退**（`ADR-S-0013` D-1）。
 
 ## 3. 契约定义体（`API-SAV-*`｜格式同 `30-CONTRACT/34`：签名／前置／后置／幂等／失败／调用方）
@@ -295,7 +297,7 @@
 | `10-ARCH/12` D-2 | `MOD-SAV` 在 GameInstance 白名单里的地位由本批写实（存档会话状态 = 挂起请求集 + 索引缓存） | 已对齐，未改文 |
 | `10-ARCH/13` 第 3 节 | **零新 `JOB-*`**：D-6 的实时计时器**不登记为 `JOB-*`**（它不产生结算、不进任务表），本批在该表加一行例外说明 | 本批已同步 |
 | `10-ARCH/14`／`ADR-S-0012` | 兑现 B6 交下的三条：快照不是存档槽、填数值不递增版本、发号器必须落盘（D-9／D-3／D-10） | 已对齐 |
-| B8/B9/B10/B11/B12/B13 | 第 2.2 节的七个待交面：各自"加一行清单 + 递增版本 + 交迁移函数"（D-3 三件套）；B10 另交战斗态读数（`API-SAV-007` 的来源）与死亡三选一的时序 | 已在 `04-BACKLOG` 第二章逐行登记 |
+| B10/B11/B12/B13 | 第 2.2 节的**五个待交面**（B8 已交基地拆分的 #13/#14、B9 已交世界状态 #15）：各自"加一行清单 + 递增版本 + 交迁移函数"（D-3 三件套）；B10 另交战斗态读数（`API-SAV-007` 的来源）与死亡三选一的时序 | 已在 `04-BACKLOG` 第二章逐行登记 |
 | B16（第四层） | 唯一输入面 = 本文件第 2 节清单 + `60-DATA-MODEL` 各面的"持久化 = Y"列；**不得**从内容表字段派生存档列（`ADR-S-0012` D-4） | 本批已定 |
 | 需求层 | **零改动**。本批未发现新的需求层缺口：`INT-SAVE` 已 `[已定]`，`6.2.1~6.2.4` 四节齐备；`save_version`（需求层词）与本层 `schema_version`（实现名）按**等价**处理并登记进 `91-GLOSSARY`，**不因此立号**（R7 消歧在本层内可完成，非跨库冲突） | 无 |
 

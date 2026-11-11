@@ -78,15 +78,15 @@
 - 调用方清单：`MOD-UI`（穿脱）、`MOD-CLS`（职业限定校验）、`SEQ-*`（B10 换装动作锁定）、`MOD-SAV`（读档校验：槽内实例号必须实存）
 - ⛔ 缺口：动作锁定与输入门控归 B10；逐件抗性档位值 ⛔`OPEN-0226`（归 B8）
 
-### API-ITEM-009 / 010  `GetTrailReadout` ｜ `GetThermalReadout`  [契约已定]（010 的**消费侧不存在**，⛔`OPEN-0229`）
+### API-ITEM-009 / 010  `GetTrailReadout` ｜ `GetThermalReadout`  [契约已定]（010 的消费方自 B9 起 = `API-ECO-THERMAL`，**只交一半**；失温后果判定侧 ⛔`OPEN-0229`）
 - 上游：↑ `INT-SC-TRAILEFFECT`（009）· ↑ `需/24-equip-item 第 2.2 节`／第 2.3 节（010，**需求层无对应 `INT-*` 条目**）
 - 签名：`TYP-TRAIL-READOUT GetTrailReadout()`；`TYP-THERMAL-READOUT GetThermalReadout()`
 - 前置条件：两者都是**只读合计**——逐件值取自内容表列（↑ `需/36a-armor` 的 CW／WP／SC 三列），本组不发明任何单件值
 - 后置条件：只出合计与逐槽明细；**不判档、不比阈值、不产出任何后果**（009 的索敌结算归 B9、010 的失温结算归 **B9 `MOD-ECO`**＝⛔`OPEN-0229` 的 owner，用户 2026-11-11 指派）
 - 幂等 / 副作用：幂等，纯查询，无副作用；**读数一律不落盘**
 - 失败语义：`SC-*` 行缺失 → 断言报号；`CW-*`／`WP-*` 行缺失 → `SEQ-BOOT` 断言并报出 `OPEN-0229`，**禁止**按"需求档为 0"继续跑（那等于宣布永不失温）
-- 调用方清单：009 → `MOD-ECO`（B9 `API-ECO-TRAIL`）、`MOD-UI`；010 → **首版无合法消费方**（`MOD-UI` 可显示合计，判定侧待 `OPEN-0229` 指派 owner）
-- ⛔ 缺口：**`OPEN-0229`** —— CW／WP 跨五稿引用而 `40-INTERFACE` 无条目，"环境需求档"的合成方（群系 + 昼夜 + 天气）与失温后果的结算 owner 均未指派；且 ↑ `需/24-equip-item 第 2.6 节` 把 CW 列为**首版全量实装 + 验收口径第一条** ⇒ 本号是本批唯一使首版验收无法闭合的口子。建议与 `OPEN-0228` 同批裁决（"扣 HP 走不走统一入口"是同一句话）
+- 调用方清单：009 → `MOD-ECO`（B9 `API-ECO-TRAIL`）、`MOD-UI`；010 → `MOD-ECO`（B9 `API-ECO-THERMAL`，**只交一半**：消费合计 + 环境需求档比较形状）、`MOD-UI`（显示合计）；**失温四档后果判定侧仍 ⛔`OPEN-0229`**（owner = B9 `MOD-ECO`，用户 2026-11-11 指派，需求层未裁后果）
+- ⛔ 缺口：**`OPEN-0229`** —— CW／WP 跨五稿引用而 `40-INTERFACE` 无条目；**结算 owner 已指派 = B9 `MOD-ECO`**（用户 2026-11-11），但"环境需求档"的合成口径（群系 + 昼夜 + 天气）与**失温四档后果**需求层未裁 ⇒ 本批 `API-ECO-THERMAL` **只交一半**（消费 `API-ITEM-010` 合计 + 比较形状），后果侧 ⛔ 不实现；且 ↑ `需/24-equip-item 第 2.6 节` 把 CW 列为**首版全量实装 + 验收口径第一条** ⇒ 本号是唯一使首版验收无法闭合的口子。建议与 `OPEN-0228` 同批裁决（"扣 HP 走不走统一入口"是同一句话）
 
 ### API-ITEM-011 / 012  `ApplyWear(InstanceId, Cause, DamageType)` ｜ `GetDuraReadout(InstanceId)`  [契约已定] · **011 是全工程唯一耐久 writer**（`TOOL_USE` 一条原因路径 `[设计中]`，⛔`OPEN-0230`）
 - 上游：↑ `INT-DURA-MODEL` · ↑ `需/24-equip-item 第 3.1 节`（分层耐久基准）· 第 3.2 节（损耗事件表）· 第 3.2.1 节（材质 × 伤害类型抗性）· 第 3.3 节（五档与"损毁不等于消失"）· ↑ `INV-02` 同型手法
@@ -165,7 +165,7 @@
 | `EVT-ITEM-001` `OnDuraBandChanged` | `TYP-DURA-BAND-CHANGED`（实例号 + 行 ID + 前后档 + 绝对时刻） | `MOD-ITEM`（`API-ITEM-011` 的跨档沿，唯一发布点） | `MOD-UI`（档色与警告）、`MOD-CHT`（损毁件不可攻击）、`MOD-SAV`（诊断导出，不存载荷） |
 | `EVT-ITEM-002` `OnEncumbranceBandChanged` | `TYP-ENCUMBRANCE-BAND-CHANGED`（前后档 + 当前负重 + 绝对时刻） | `MOD-ITEM`（`SM-ENCUMBRANCE` 的跨档沿） | `MOD-CHR`（超重扣体力经 `API-CHR-009`）、`MOD-CHT`（移速比率池）、`MOD-UI` |
 | `EVT-ITEM-003` `OnEquipChanged` | `TYP-EQUIP-CHANGED`（槽 + 新旧实例号 + 行 ID + 绝对时刻） | `MOD-ITEM`（`API-ITEM-007`/`008`） | `MOD-CHR`（重建属性与 AC 来源）、`MOD-CHT`（重注入抗性集合）、`MOD-UI` |
-| `EVT-ITEM-004` `OnItemExpired` | `TYP-ITEM-EXPIRED`（实例号 + 行 ID + 原因 + 结算方 + 绝对时刻） | `MOD-ITEM`（`JOB-EXPIRY-TICK` 回调分派后） | `MOD-FOOD`（食材三层）、`MOD-ECO`（尸体四阶段，B9）、`MOD-UI` |
+| `EVT-ITEM-004` `OnItemExpired` | `TYP-ITEM-EXPIRED`（实例号 + 行 ID + 原因 + 结算方 + 绝对时刻） | `MOD-ITEM`（`JOB-EXPIRY-TICK` 回调分派后） | `MOD-UI`（到期提示）、`MOD-SAV`（诊断导出，不存载荷）。**结算方（`MOD-FOOD`/`MOD-ECO`/`MOD-ITEM`）经 `JOB-EXPIRY-TICK` 直接 `Settler` 回调结算、不订阅本事件**（避免双路径，`GWT-FOOD-06`/`GWT-ECO-03`；原列 `MOD-FOOD`/`MOD-ECO` 为订阅方属 B5 陈旧表述，B9 校正） |
 | `EVT-ITEM-005` `OnProjectileSpent` | `TYP-PROJECTILE-SPENT`（实例号 + 行 ID + 余量 + 绝对时刻） | `MOD-ITEM`（`API-ITEM-017`） | `MOD-UI`（弹药计数）、`MOD-BLD`（B8 回收产出）、`MOD-ECO`（声响与惊动，B9） |
 
 **发布纪律**：① **只发跨档沿，不发每次扣耐久、不发每帧负重**；订阅方禁止轮询 `CurrentDura` 或 `CarriedKg` 自己做沿检测（同 `ADR-S-0009` D-2 手法）。② 载荷只带**身份 + 数值 + 绝对时刻**，不带"该怎么反应"——超重之后扣多少体力归 `JOB-PRESSURE-TICK`（B3）、损毁之后能不能攻击归 B10。③ 快进期间跨多个档 → **只发最终档的一条沿**（与 `EVT-CHR-001` 同口径）；但到期项**逐项各发一条** `EVT-ITEM-004`（腐坏是玩家要逐件看见的事实）。④ 事件载荷**一律不落盘**（`66-structs-container` 第 2.6 节）。
