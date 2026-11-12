@@ -5,7 +5,7 @@
   req_src="需/10-CORE/13-combat.md 第 2.3.1 节 第 2.3.2 节 第 2.3.4 节 需/40-INTERFACE.md INT-ACTION-SPEED INT-STAND-STILL"
   provides="SM-ACTION-LOCK" consumes="MOD-INP MOD-CHT MOD-UI MOD-ECO MOD-BLD MOD-FOOD MOD-SAV"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/40-input-action.md 20-MODULE/33-input.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/69-structs-progression-input.md 10-ARCH/13-tick-scheduling.md 50-SEQ/54-attack-resolve.md 95-DECISION/51-ADR/ADR-S-0003-ui-input-boundary.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md"
-  blocks="OPEN-0008 OPEN-0016 OPEN-0024 OPEN-0205 OPEN-0237 OPEN-0238"
+  blocks="OPEN-0008 OPEN-0016 OPEN-0024 OPEN-0205"
 -->
 
 > 状态：`[契约已定]`（2026-11-12 · B10）。`ADR-S-0003` D-1 把 `MOD-INP` 一分为二后，本机的宿主唯一 = **门控侧**（`AnjiaoSim` 的 `UAnjiaoActionGateSubsystem : UTickableWorldSubsystem`）；写入口在 `30-CONTRACT/40` 的 `API-INP-001`/`002`/`006`，字段名在 `69-structs-progression-input` 第 2.2 节，本文件只定**态与守卫**，不重抄。
@@ -13,7 +13,7 @@
 > **本机是 World 级一份，不是逐件的**（对照 `44` 的逐设施一台）：地牢与地表同一 World（↑ `ARC-TOPOLOGY` D-4）⇒ 进地牢**不重建、不清零**；动作以**行 ID** 寻址，不带实例号。
 > 表内**不写任何数字**（L1）：执行时长、站定阈值、装填时长一律以 `ACTION-EXEC-*`／`STAND-*`／`ACTION-RELOAD-*` 行 ID 表达；语义 ↑ `INT-ACTION-SPEED`／`INT-STAND-STILL`。
 > 态名在 `61-enums` 第 2.10 节的 `TYP-ACTION-LOCK-STATE` 定死（**只两成员** `IDLE`／`LOCKED`）。
-> ⚠ **站定与战斗态都不是本机的态轴**：站定是"起点事实 + 阈值行 → 现算"的读数（`API-INP-004`），战斗态是**另一条派生读数**（`API-INP-005`，判据 ⛔`OPEN-0238`）。把二者建成本机的态就要给它们落状态位，违 `ADR-S-0013` D-9。
+> ⚠ **站定与战斗态都不是本机的态轴**：站定是"起点事实 + 阈值行 → 现算"的读数（`API-INP-004`），战斗态是**另一条派生读数**（`API-INP-005`，判据 ✅已解除〔`ADR-0028`〕`OPEN-0238`）。把二者建成本机的态就要给它们落状态位，违 `ADR-S-0013` D-9。
 
 ## 1. 状态集与初态
 
@@ -23,9 +23,9 @@
 
 - **完备且互斥**：两态覆盖门控的整个生命期，任一时刻恰属一态。**判定式写死在本机**：`ActiveActionRowId` 为空 ⇒ `IDLE`；非空 ⇒ `LOCKED`（`now` 与 `ExecEndSimSeconds` 的比较只决定**何时迁移**，不决定"当前属哪一态"——到点即由 T1 解锁，不存在"已过期但仍持锁"的第三态）。
 - **无 `UNKNOWN`**：`ACTION-EXEC-*` 缺行 = 配置未就绪 → `SEQ-BOOT` 断言失败并报号（⛔`OPEN-0008`/`OPEN-0016`），**不得**默认"时长为零"或"永远可行动"（同 `44` 第 1 节手法，`ADR-S-0012` D-1）。
-- **无「排队中」「冷却中」两态**：已持锁时重复 `BeginAction` **一律拒绝**（不排队、不覆盖、不延长）；冷却"可用"是 `now >= CooldownEnd` 的**无副作用派生读数**，不需要态（`10-ARCH/13` 第 95 行分界）。⛔`OPEN-0237` 期间**首版根本没有冷却段**。
+- **无「排队中」「冷却中」两态**：已持锁时重复 `BeginAction` **一律拒绝**（不排队、不覆盖、不延长）；冷却"可用"是 `now >= CooldownEnd` 的**无副作用派生读数**，不需要态（`10-ARCH/13` 第 95 行分界）。✅已解除〔`ADR-0028`〕`OPEN-0237` 期间**首版根本没有冷却段**。
 - **无「前摇」「判定」「后摇」三态**：三段拆分 ⛔`OPEN-0205`（需求层 `[待系统设计]`、以手感实装为前提）⇒ 本批**单段执行窗口**；将来拆段须加字段并**递增 `schema_version`**。
-- **无「战斗中」态**：`TYP-COMBAT-STATE`（`61` 第 2.10 节，两成员）是 `API-INP-005` 的派生读数、**零落盘**，其进入/退出判据 ⛔`OPEN-0238` ⇒ 本机**不建第三态、不建 `SM-COMBAT-STATE`**。首版下界口径（持锁且属攻击类动作 ⇒ `IN_COMBAT`）只是**读数的一条充分条件**，不是本机的迁移。
+- **无「战斗中」态**：`TYP-COMBAT-STATE`（`61` 第 2.10 节，两成员）是 `API-INP-005` 的派生读数、**零落盘**，其进入/退出判据 ✅已解除〔`ADR-0028`〕`OPEN-0238` ⇒ 本机**不建第三态、不建 `SM-COMBAT-STATE`**。首版下界口径（持锁且属攻击类动作 ⇒ `IN_COMBAT`）只是**读数的一条充分条件**，不是本机的迁移。
 - **站定不是态**：`StandStillSinceSimSeconds` 是**事实字段**（移动沿重写），"够不够阈值"每次现算；`API-INP-006` 的调用**不引起本机迁移**（第 2 节第 6 行）。
 
 ## 2. 迁移表
@@ -40,9 +40,9 @@
 | `LOCKED` | `API-INP-002 CancelAction(ReasonRowId)` | `ActiveActionRowId` 非空 ∧ `ReasonRowId` 是已登记行 | 同上清锁＋发沿，载荷额外带 `ReasonRowId`；**打断惩罚由动作的权威模块结算，门控不代扣**（不扣体力、不扣料、不退工时） | `IDLE` | ↑ `需/13-combat 第 2.3.1 节`（动作打断） |
 | `IDLE` | `API-INP-002 EndAction`／`CancelAction` | `ActiveActionRowId` 为空 | **幂等短路**：零写入、零沿（空闲态是合法输入，不是错误） | `IDLE`（**本态不变**） | `30-CONTRACT/40` 第 2.1 节（幂等语义） |
 | 任一态 | `API-INP-006 ReportMovement(bMoving, TargetCell)` | `bMoving` 与上次回报**不同**（相同则短路，不重写起点） | 移动 ⇒ `StandStillSinceSimSeconds` 置哨兵（重新起算）；停止 ⇒ 写当前绝对秒。**不执行移动、不写角色位置** | **本态不变**（站定不是本机的态轴） | ↑ `INT-STAND-STILL` · `需/13-combat 第 2.3.2 节`（边界 ⛔`OPEN-0024`，本批按"任何移动即破"的保守口径） |
-| 任一态 | 读档完成（`SEQ-SAVE-LOAD`） | `ExecEndSimSeconds` 必为哨兵（存档时必为非战斗态，↑ `INT-SAVE` 硬规则①） | 从 `IDLE` 起；next-due 由事实字段**现算重建**；`CooldownEndByAction` 逐字恢复（⛔`OPEN-0237` 期间恒为空表） | `IDLE` | ↑ `ADR-S-0003` D-4 推论三 · `ADR-S-0013` D-9 |
+| 任一态 | 读档完成（`SEQ-SAVE-LOAD`） | `ExecEndSimSeconds` 必为哨兵（存档时必为非战斗态，↑ `INT-SAVE` 硬规则①） | 从 `IDLE` 起；next-due 由事实字段**现算重建**；`CooldownEndByAction` 逐字恢复（✅已解除〔`ADR-0028`〕`OPEN-0237` 期间恒为空表） | `IDLE` | ↑ `ADR-S-0003` D-4 推论三 · `ADR-S-0013` D-9 |
 | `LOCKED` | B13 `SEQ-EXTRACT` 的撤离复位（**本批只交入口、不写时序**） | 撤离完成 | **复用第 4 行**的 `CancelAction`，不另建一条迁移 | `IDLE` | ↑ `ADR-S-0003` D-4 推论二（清理归 B13） |
-| ⛔ `LOCKED`／`IDLE` | `API-INP-001` 的**冷却准入项** | ⛔`OPEN-0237`：`ACTION-INTERVAL-*` **整组空列** ⇒ **本行守卫可写不可判** | 缺行即断言并报出 `OPEN-0237`、**不猜**；`CooldownEndByAction` **本批永不写入**，`TYP-ACTION-QUOTE.CooldownEndSimSeconds` 恒哨兵 + Development 断言 | —（本批无冷却段，不构成迁移） | ↑ `需/13-combat 第 2.3.4 节` 两条 `[已定]` 互斥 · `ADR-S-0016` D-1 |
+| ⛔ `LOCKED`／`IDLE` | `API-INP-001` 的**冷却准入项** | ✅已解除〔`ADR-0028`〕`OPEN-0237`：`ACTION-INTERVAL-*` **整组空列** ⇒ **本行守卫可写不可判** | 缺行即断言并报出 `OPEN-0237`、**不猜**；`CooldownEndByAction` **本批永不写入**，`TYP-ACTION-QUOTE.CooldownEndSimSeconds` 恒哨兵 + Development 断言 | —（本批无冷却段，不构成迁移） | ↑ `需/13-combat 第 2.3.4 节` 两条 `[已定]` 互斥 · `ADR-S-0016` D-1 |
 
 ## 3. 禁区（不允许的迁移及理由）
 
@@ -62,7 +62,7 @@
 ## 4. 存档面
 
 - 本机**零持久化字段**（态、剩余比例、站定是否达标、战斗态都不落盘）。读档后首次查 `API-INP-003 GetActionLockReadout` 即得正确态——这是派生态机换来的"读档即自洽"，也是"改行值不迁存档"的直接收益。
-- 支撑本机迁移的存储全在 `60-DATA-MODEL/69-structs-progression-input.md` 第 2.2 节：`ActiveActionRowId`、`ExecEndSimSeconds`、`StandStillSinceSimSeconds`、`CooldownEndByAction`（⛔`OPEN-0237` 期间恒空表）、`ReactionCooldownEndSimSeconds`。**无发号器**（World 级单例、动作以行 ID 寻址）。
+- 支撑本机迁移的存储全在 `60-DATA-MODEL/69-structs-progression-input.md` 第 2.2 节：`ActiveActionRowId`、`ExecEndSimSeconds`、`StandStillSinceSimSeconds`、`CooldownEndByAction`（✅已解除〔`ADR-0028`〕`OPEN-0237` 期间恒空表）、`ReactionCooldownEndSimSeconds`。**无发号器**（World 级单例、动作以行 ID 寻址）。
 - 面归属：`SEC-INP` #17（**一面一节点**，writer `MOD-INP` 门控侧），自 `schema_version = 4` 起存在（B10，与 `SEC-CLS` #16 **共用一次递增**）；v3 槽经 `Migrate_v3_to_v4` **补空集** ⇒ 读回一个**空闲、无冷却、站定起点为哨兵**的门控，这是正确结果，**不得**从 `DT_ActionCfg` 反推任何进行中动作（`ADR-S-0013` D-4）。
-- 时刻一律是**绝对模拟秒**（↑ `INT-SAVE`、`INV-07`）：读档后按 `SimSeconds` 自然补算，**不需要**"重算剩余"字段。`ExecEndSimSeconds` 存档时**必为哨兵**（战斗中禁止存档，↑ `需/11-world 第 6.2.2 节` 硬规则①）；冷却截止时刻则**跨战斗存活**、必须落盘（⛔`OPEN-0237` 裁决后才写入）。
+- 时刻一律是**绝对模拟秒**（↑ `INT-SAVE`、`INV-07`）：读档后按 `SimSeconds` 自然补算，**不需要**"重算剩余"字段。`ExecEndSimSeconds` 存档时**必为哨兵**（战斗中禁止存档，↑ `需/11-world 第 6.2.2 节` 硬规则①）；冷却截止时刻则**跨战斗存活**、必须落盘（✅已解除〔`ADR-0028`〕`OPEN-0237` 裁决后才写入）。
 - ⛔ 未定：`ACTION-EXEC-*`／`STAND-*`／`ACTION-RELOAD-*` 行值（`OPEN-0008`/`OPEN-0016`，缺行即断言）；攻击间隔基准值与合成式（`OPEN-0237`，**冷却段整段不实现**）；战斗态进入/退出判据（`OPEN-0238`，**不影响本机任何守卫**——本机只两态）；站定成立边界（`OPEN-0024`，本机按保守口径）；三段拆分（`OPEN-0205`，加字段须递增版本）；换装动作的起锁顺序（归 **B14** 换装链，`20-MODULE/33` 第 8.1 节，**无号**）。

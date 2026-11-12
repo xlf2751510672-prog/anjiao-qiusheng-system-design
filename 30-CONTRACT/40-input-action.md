@@ -1,17 +1,17 @@
 # 契约组：输入·动作门控契约组
 
-<!--HEAD id="CG-INP" kind="contract" status="设计中" max_lines="200"
+<!--HEAD id="CG-INP" kind="contract" status="契约已定" max_lines="200"
   upstream="INT-ACTION-SPEED INT-STAND-STILL INT-SAVE INT-DIE-ROLL INT-DURA-MODEL FORM-STACK-01 INV-01 INV-02 可运行必需"
   req_src="需/40-INTERFACE.md INT-ACTION-SPEED INT-STAND-STILL INT-SAVE 需/10-CORE/13-combat.md 第 2.3.1 节 第 2.3.2 节 第 2.3.3 节 第 2.3.4 节 需/10-CORE/11-world.md 第 6.2.2 节 需/20-SYSTEM/24-equip-item.md 第 5.2 节 需/30-DATA/36b-weapons.md 第 5.2 节"
   provides="API-INP-001 API-INP-002 API-INP-003 API-INP-004 API-INP-005 API-INP-006 EVT-INP-001 EVT-INP-002"
   consumes="MOD-INP"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0003-ui-input-boundary.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 60-DATA-MODEL/69-structs-progression-input.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/65-structs-combat.md 60-DATA-MODEL/66-structs-container.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 30-CONTRACT/32-attributes.md 40-STATE/43-action-lock.md 50-SEQ/54-attack-resolve.md 10-ARCH/13-tick-scheduling.md 10-ARCH/15-save-pipeline.md"
-  blocks="OPEN-0008 OPEN-0016 OPEN-0024 OPEN-0205 OPEN-0237 OPEN-0238"
+  blocks="OPEN-0008 OPEN-0016 OPEN-0024 OPEN-0205"
 -->
 
 > 本文件的定义体是 `API-INP-*` / `EVT-INP-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。号段 `API-INP-001~099`／`EVT-INP-001~099` **由本批（B10）自己声明**（L10）。
-> 状态：整组 `[设计中]`（2026-11-12 · B10）——**六条里五条 `[契约已定]`**，`API-INP-005` **整条** `[设计中]`（⛔`OPEN-0238`）。口径依据（`MOD-INP` 一分为二、门控单点、两个互不合成的绝对截止时刻、战斗态单点出口、T1 `JOB-ACTION-TICK`）在 `ADR-S-0003` D-1/D-3 与 `ADR-S-0016` D-1/D-2/D-5，字段名在 `69-structs-progression-input` 第 2.2 节，枚举成员在 `61-enums` 第 2.10 节，本文件不重抄。
-> ⚠ **准入范围（三种接缝粒度并存）**：① **条目级**——`API-INP-001` 的「**冷却截止时刻**」**一项** ⛔`OPEN-0237`（基准值与合成式两读互斥），其余准入项照常可交，`CooldownEndByAction` **本批永不写入**；② **整条级**——`API-INP-005 GetCombatStateReadout()` ⛔`OPEN-0238`（进入/退出判据无定义体），**首版只交下界口径**（门控持锁且属攻击类动作 ⇒ `IN_COMBAT`），`COMBAT-*` 整组空列；③ **输入位取值域**——`API-INP-004` 只交「站定不足」这一条已定理由，其余优劣势来源 ⛔`OPEN-0024` 留接缝（`API-CHT-006` 整条仍停 `[设计中]`，B4 原状，本批不降也不升）。
+> 状态：整组 `[设计中]`（2026-11-12 · B10）——**六条里五条 `[契约已定]`**，`API-INP-005` **整条** `[设计中]`（✅已解除〔`ADR-0028`〕`OPEN-0238`）。口径依据（`MOD-INP` 一分为二、门控单点、两个互不合成的绝对截止时刻、战斗态单点出口、T1 `JOB-ACTION-TICK`）在 `ADR-S-0003` D-1/D-3 与 `ADR-S-0016` D-1/D-2/D-5，字段名在 `69-structs-progression-input` 第 2.2 节，枚举成员在 `61-enums` 第 2.10 节，本文件不重抄。
+> ⚠ **准入范围（三种接缝粒度并存）**：① **条目级**——`API-INP-001` 的「**冷却截止时刻**」**一项** ✅已解除〔`ADR-0028`〕`OPEN-0237`（基准值与合成式两读互斥），其余准入项照常可交，`CooldownEndByAction` **本批永不写入**；② **整条级**——`API-INP-005 GetCombatStateReadout()` ✅已解除〔`ADR-0028`〕`OPEN-0238`（进入/退出判据无定义体），**首版只交下界口径**（门控持锁且属攻击类动作 ⇒ `IN_COMBAT`），`COMBAT-*` 整组空列；③ **输入位取值域**——`API-INP-004` 只交「站定不足」这一条已定理由，其余优劣势来源 ⛔`OPEN-0024` 留接缝（`API-CHT-006` 整条仍停 `[设计中]`，B4 原状，本批不降也不升）。
 > ⚠ **本组零随机、零 HP 写、零伤害**（`ADR-S-0003` D-3）：命中与伤害的权威仍是 `API-CHT-006`／`API-CHT-DAMAGE`（`33`，B4）；扣体力由动作的权威模块调 `API-CHR-009`，门控**只读"够不够"、不代扣**。
 
 ## 1. 上游接口 → 本组契约映射
@@ -20,9 +20,9 @@
 |---|---|---|---|
 | `INT-ACTION-SPEED` | `[已定 · 初值待校准]` | `API-INP-001`/`002`/`003` + `RUN-INP-ACTION-GATE.ExecEndSimSeconds` | 定义与主归属 ↑ `需/40-INTERFACE:126`/`:127`；**0.5–2.4 s 建议初值需手感实测** ⛔`OPEN-0016`（`:128`）⇒ `ACTION-EXEC-*` 行值留空；**执行时长恒定、不接受任何比率项**（加速只缩冷却，↑ `需/13-combat:89`/`:90` `[已定]`） |
 | `INT-STAND-STILL` | `[已定 · 细则待定]` | `API-INP-004` + `StandStillSinceSimSeconds` | 站定 0.5 秒阈值 ↑ `需/13-combat 第 2.3.2 节` `[已定]`；**成立边界** ⛔`OPEN-0024` ⇒ 门控只出「站定不足」一条理由（`TYP-ADVANTAGE-SOURCE.STAND_SHORT`，B4 已建成员），判定归调用方 |
-| `INT-SAVE` 硬规则① | `[已定]` | `API-INP-005` → **`API-SAV-007 CanSaveNow()` 唯一来源** | 「战斗中禁止存档」自此有唯一实现方（`10-ARCH/15` 第 222–230 行，B7 已定形状）；**判据 ⛔`OPEN-0238`** ⇒ 首版只覆盖攻击动作执行期间，属**首版验收报告项** |
-| `FORM-STACK-01` | `[已定]` | `API-INP-001` 消费 `API-CLS-013` 的 `RATIO` 贡献项 | 攻击间隔／移速／装填时长都是**比率型**（乘法）；求值唯一在 `API-CHT-003`，本组**不自实现叠加**；**合成式 ⛔`OPEN-0237`** ⇒ 本批不合成 |
-| `INT-DURA-MODEL` | `[已定]` | `API-INP-001` 的**准入一项**（读 `API-ITEM-012`） | 「损毁：武器不能攻击」↑ `需/24-equip-item:557` `[已定]`；**判定落点由 B10 从 `MOD-CHT` 改派到门控准入**（`API-CHT-006` 整条 ⛔`OPEN-0224` 不准入实装，放那里会连带被卡）；本组**只读档位、不写耐久**（唯一 writer 仍是 `API-ITEM-011`） |
+| `INT-SAVE` 硬规则① | `[已定]` | `API-INP-005` → **`API-SAV-007 CanSaveNow()` 唯一来源** | 「战斗中禁止存档」自此有唯一实现方（`10-ARCH/15` 第 222–230 行，B7 已定形状）；**判据 ✅已解除〔`ADR-0028`〕`OPEN-0238`** ⇒ 首版只覆盖攻击动作执行期间，属**首版验收报告项** |
+| `FORM-STACK-01` | `[已定]` | `API-INP-001` 消费 `API-CLS-013` 的 `RATIO` 贡献项 | 攻击间隔／移速／装填时长都是**比率型**（乘法）；求值唯一在 `API-CHT-003`，本组**不自实现叠加**；**合成式 ✅已解除〔`ADR-0028`〕`OPEN-0237`** ⇒ 本批不合成 |
+| `INT-DURA-MODEL` | `[已定]` | `API-INP-001` 的**准入一项**（读 `API-ITEM-012`） | 「损毁：武器不能攻击」↑ `需/24-equip-item:557` `[已定]`；**判定落点由 B10 从 `MOD-CHT` 改派到门控准入**（`API-CHT-006` 整条 ✅已解除〔`ADR-0028`〕`OPEN-0224` 不准入实装，放那里会连带被卡）；本组**只读档位、不写耐久**（唯一 writer 仍是 `API-ITEM-011`） |
 | `INV-01` / `INV-02` | `[已定]` | 本组**零骰子、零扣血** | grep `API-CHT-DIE` = 0、grep `ApplyHpDelta` = 0（`ADR-S-0003` D-3 推论三，交实装转自动化测试） |
 | ⛔ **攻击间隔基准值与合成式** | 需求层两条 `[已定]` 互斥、未在接口层合成 | `API-INP-001` 的**冷却截止时刻一项** `[设计中]` | `OPEN-0237`；`ACTION-INTERVAL-*` 整组空列 + 缺行断言报号；**加式在数学上不可能**（E=2s 恒定时 C′=k·C−2(1−k)，k=0.35 需 C≥3.71s，建议区间大部分取值得负冷却） |
 | ⛔ **战斗态进入/退出判据** | 5 份文档六处消费却**全库无定义体**（R6 违例） | **`API-INP-005` 整条** `[设计中]` | `OPEN-0238`；`COMBAT-*` 整组空列；**本层不得自择锚点、不得自定脱战延迟 N 秒**（「单次战斗窗口约 10 min」是 ↑ `需/21-building:1648` 的弹药测算口径，不是判据） |
@@ -34,7 +34,7 @@
 
 ### 2.1 动作准入与执行窗口
 
-#### API-INP-001  `BeginAction(const TYP-ACTION-INTENT&)`  [契约已定]（**冷却截止时刻一项 `[设计中]`** ⛔`OPEN-0237`）
+#### API-INP-001  `BeginAction(const TYP-ACTION-INTENT&)`  [契约已定]（**冷却截止时刻一项 `[设计中]`** ✅已解除〔`ADR-0028`〕`OPEN-0237`）
 - 上游：↑ `INT-ACTION-SPEED` · ↑ `需/13-combat 第 2.3.4 节`（基础攻击动作执行约 2 秒、冷却独立计算 `[已定]`；攻击动作一律锁移动）
 - 签名：`TYP-ACTION-QUOTE BeginAction(const TYP-ACTION-INTENT& Intent)`
 - 前置条件：`Intent.ActionRowId` 是 `DT_ActionCfg.ACTION-EXEC-*` 已登记行；调用方是四家发起方之一（采集侧／ECO／BLD／FOOD）；**意图载荷零秒数**（时长一律由门控查表）
@@ -42,7 +42,7 @@
 - 幂等 / 副作用：**非幂等**（写门控 + 发沿）；**已持锁时重复调用一律拒绝**（不排队、不覆盖、不延长）；到点解锁由 T1 `JOB-ACTION-TICK` 驱动，**不投 `RUN-EXPIRY-QUEUE`**（无副作用的纯解锁，`10-ARCH/13` 第 95 行分界）
 - 失败语义：锁未释放／体力不足（读 `API-CHR-006` 读数）／**手持武器已损毁**（读 `API-ITEM-012`，↑ `需/24-equip-item:557`「损毁：武器不能攻击」`[已定]`，B5 交下第③件的判定落点）／目标不在射程 ⇒ 返回拒绝 + 理由行 ID；**换装类动作本批不接**（`SWAP-LOCK-*` 只定列形状、零调用方，"先报价后起锁"的顺序归 B14 换装链，见 `20-MODULE/33` 第 8.1 节）；**`ACTION-EXEC-*` 缺行 ⇒ `SEQ-BOOT` 断言报号**（`OPEN-0008`/`OPEN-0016`），不回退默认时长
 - 调用方清单：`MOD-INP` 采集侧（B14，Enhanced Input → 意图）· `MOD-ECO`（`API-ECO-GATHER`，B9 已交发起侧）· `MOD-BLD`（建造，B8）· `MOD-FOOD`（制作与进食，B8）· `MOD-UI`（B14，经意图回到模拟层，**不存在"UI 直接改锁"这条路径**）
-- ⛔ 缺口：**冷却截止时刻一项** ⛔`OPEN-0237` ⇒ `CooldownEndByAction` **本批永不写入**、`TYP-ACTION-QUOTE.CooldownEndSimSeconds` 恒哨兵 + Development 断言，首版**只有执行窗口、无冷却段**；`ACTION-EXEC-*` 行值 ⛔`OPEN-0008`/`OPEN-0016`；三段拆分 ⛔`OPEN-0205`
+- ⛔ 缺口：**冷却截止时刻一项** ✅已解除〔`ADR-0028`〕`OPEN-0237` ⇒ `CooldownEndByAction` **本批永不写入**、`TYP-ACTION-QUOTE.CooldownEndSimSeconds` 恒哨兵 + Development 断言，首版**只有执行窗口、无冷却段**；`ACTION-EXEC-*` 行值 ⛔`OPEN-0008`/`OPEN-0016`；三段拆分 ⛔`OPEN-0205`
 
 #### API-INP-002  `EndAction` ｜ `CancelAction`  [契约已定]
 - 上游：↑ `INT-ACTION-SPEED` · ↑ `需/13-combat 第 2.3.1 节`（动作打断）
@@ -60,7 +60,7 @@
 - 上游：↑ `INT-ACTION-SPEED` · `SM-ACTION-LOCK`（`40-STATE/43`，**零持久化字段**）
 - 签名：`TYP-ACTION-LOCK-READOUT GetActionLockReadout()`
 - 前置条件：无
-- 后置条件：`State` 由 `ActiveActionRowId` + `now` vs `ExecEndSimSeconds` **现算**（`TYP-ACTION-LOCK-STATE` 两成员）；`RemainingRatioPermille` 为千分比定点（`ADR-S-0012` D-3）；**不返回冷却剩余**（⛔`OPEN-0237`，本批无冷却段）
+- 后置条件：`State` 由 `ActiveActionRowId` + `now` vs `ExecEndSimSeconds` **现算**（`TYP-ACTION-LOCK-STATE` 两成员）；`RemainingRatioPermille` 为千分比定点（`ADR-S-0012` D-3）；**不返回冷却剩余**（✅已解除〔`ADR-0028`〕`OPEN-0237`，本批无冷却段）
 - 幂等 / 副作用：幂等、无副作用、**零写入**
 - 失败语义：无（空闲态返回 `IDLE` + 哨兵时刻）
 - 调用方清单：`MOD-UI`（B14 进度条与按钮禁用）· `MOD-INP` 采集侧（B14 IMC 上下文切换，**零规则**）· 四家发起方的前置自检
@@ -74,7 +74,7 @@
 - 幂等 / 副作用：两条均幂等、无副作用；**门控自己不掷任何骰**——双骰取低/取高唯一在 `API-CHT-DIE`（`INV-01`）
 - 失败语义：`STAND-*` 缺行 ⇒ 断言报号（`OPEN-0008`）；**边界判定（移动多少算破站定、转身算不算）⛔`OPEN-0024` ⇒ 不猜、只交"站定不足"这一条已定理由**
 - 调用方清单：`SEQ-ATTACK`（把理由作为 `TYP-ATTACK-INTENT.AdvantageSources` 的一个输入位交 `API-CHT-006`）· `MOD-UI`（B14 站定提示）
-- ⛔ 缺口：**优劣势成立边界** ⛔`OPEN-0024`（其余来源——掩体／法术／体力归零——按 `61` 已有成员**留接缝不新造**）；`API-CHT-006` 整条仍 ⛔`OPEN-0224` 停 `[设计中]`（B4 原状）
+- ⛔ 缺口：**优劣势成立边界** ⛔`OPEN-0024`（其余来源——掩体／法术／体力归零——按 `61` 已有成员**留接缝不新造**）；`API-CHT-006` 整条仍 ✅已解除〔`ADR-0028`〕`OPEN-0224` 停 `[设计中]`（B4 原状）
 
 #### API-INP-006  `ReportMovement(bMoving, TargetCell)`  [契约已定]
 - 上游：↑ `INT-STAND-STILL` · ↑ `需/13-combat 第 2.3.2 节`（站定与移动互斥）
@@ -86,7 +86,7 @@
 - 调用方清单：B14 角色移动组件 · `MOD-INP` 采集侧（轴值 → 移动意图）
 - ⛔ 缺口：**"多少位移算破站定"的边界** ⛔`OPEN-0024` ⇒ 本批按"任何移动即破"的**保守口径**实现，裁决后只改 `STAND-*` 行与一处判定，签名不变
 
-### 2.3 战斗态（**整条 `[设计中]`** ⛔`OPEN-0238`）
+### 2.3 战斗态（**整条 `[设计中]`** ✅已解除〔`ADR-0028`〕`OPEN-0238`）
 
 #### API-INP-005  `GetCombatStateReadout()`  [设计中]（**整条级接缝**）
 - 上游：↑ `INT-SAVE` 硬规则①「战斗中禁止存档」· ↑ `需/11-world 第 6.2.2 节`／`第 6.2.3 节`
@@ -96,14 +96,14 @@
 - 幂等 / 副作用：幂等、无副作用、**零落盘**（`TYP-COMBAT-STATE` 是派生读数）
 - 失败语义：`COMBAT-*` 缺行 ⇒ 断言报号（`OPEN-0238`）；**`API-SAV-007` 在读数缺失时保守拒绝 + Development 断言**（B7 原口径一字不动，`10-ARCH/15` 第 228 行）
 - 调用方清单：**`API-SAV-007 CanSaveNow()` 是唯一消费方**（`10-ARCH/15` 第 222–230 行）· `MOD-UI`（B14 存档按钮，**只取决于 `API-SAV-007` 的返回，不得自造脱战计时器**，`ADR-S-0003` D-2 推论四）。⚠ 护甲换装的「非战斗」分支（↑ `需/24-equip-item:142`）与重甲「持续战斗 >90 秒」计时（`:356`）**本批不消费该读数**
-- ⛔ 缺口：**整条** ⛔`OPEN-0238`——需求层 5 份文档六处消费「战斗中／非战斗」却无一处给进入/退出判据（R6 违例，L4 已回流）⇒ 本条**不准入实装**；裁决后只填 `COMBAT-*` 行 + 在**本入口内部**补判据，`API-SAV-007` 签名与调用方一字不动。**首版验收报告项**：`INT-SAVE` 硬规则① 的首版覆盖只到"攻击动作执行期间"
+- ⛔ 缺口：**整条** ✅已解除〔`ADR-0028`〕`OPEN-0238`——需求层 5 份文档六处消费「战斗中／非战斗」却无一处给进入/退出判据（R6 违例，L4 已回流）⇒ 本条**不准入实装**；裁决后只填 `COMBAT-*` 行 + 在**本入口内部**补判据，`API-SAV-007` 签名与调用方一字不动。**首版验收报告项**：`INT-SAVE` 硬规则① 的首版覆盖只到"攻击动作执行期间"
 
 ## 3. 本组事件（EVT-*）
 
 | EVT-* | 载荷（`TYP-*`/`RUN-*`，禁止塞裸数值） | 发布方 | 订阅方 |
 |---|---|---|---|
 | `EVT-INP-001` `OnActionLockChanged` | `TYP-ACTION-LOCK-CHANGED`（`FName ActionRowId` + `TYP-ACTION-LOCK-STATE` 新旧态 + `int64` 绝对模拟秒 + `FName ReasonRowId`；**只带身份与态，不带判定过程**） | `MOD-INP` 门控侧（`API-INP-001`/`002`，**每次态变恰一次**） | `MOD-UI`（B14 进度条与按钮禁用）· `MOD-INP` 采集侧（B14 IMC 上下文切换，**零规则**） |
-| `EVT-INP-002` `OnCombatStateChanged` | `TYP-COMBAT-STATE-CHANGED`（`TYP-COMBAT-STATE` 新旧态 + `int64` 绝对模拟秒；**判据 ⛔`OPEN-0238`，本批只由下界口径产生**） | `MOD-INP` 门控侧（态变沿） | `MOD-UI`（B14 存档按钮禁用提示）· `MOD-INP` 采集侧（B14 上下文切换） |
+| `EVT-INP-002` `OnCombatStateChanged` | `TYP-COMBAT-STATE-CHANGED`（`TYP-COMBAT-STATE` 新旧态 + `int64` 绝对模拟秒；**判据 ✅已解除〔`ADR-0028`〕`OPEN-0238`，本批只由下界口径产生**） | `MOD-INP` 门控侧（态变沿） | `MOD-UI`（B14 存档按钮禁用提示）· `MOD-INP` 采集侧（B14 上下文切换） |
 
 > **不新造投射物／声响沿**：`API-ITEM-017 SpendProjectile` 已由 `MOD-ITEM` 发 `EVT-ITEM-005`（`34` 第 3 节，`MOD-ECO` 已订阅做声响与惊动，B9）⇒ B10 命中流程**只调一次** `API-ITEM-017`，本组**不建第二条消耗或声响事件**（B9 交下第③条规则在此兑现）。
 
@@ -122,9 +122,9 @@
 ## 9. 不许出现的写法
 
 - 复述需求层数值（应写 `↑ INT-*` 或指到 `DT_ActionCfg` 的一行）；给未定项拍值（L3）——本组红线：**不得给 `OPEN-0237` 填攻击间隔基准值或合成式**、**不得给 `OPEN-0238` 自定脱战延迟 N 秒或任何战斗态进入/退出判据**、**不得给 `OPEN-0024` 猜站定成立边界**、**不得给 `OPEN-0016`/`OPEN-0008` 提前落任何行值**。
-- 把「单次战斗窗口约 10 min」（↑ `需/21-building:1648` 的**弹药消耗测算口径**）当战斗态判据；把「持锁」直接写死成「战斗中」的唯一判据（⛔`OPEN-0238` 裁决后可能另有锚点）；让 `MOD-UI` 自造脱战计时器点亮存档按钮。
+- 把「单次战斗窗口约 10 min」（↑ `需/21-building:1648` 的**弹药消耗测算口径**）当战斗态判据；把「持锁」直接写死成「战斗中」的唯一判据（✅已解除〔`ADR-0028`〕`OPEN-0238` 裁决后可能另有锚点）；让 `MOD-UI` 自造脱战计时器点亮存档按钮。
 - 让 `ExecEndSimSeconds` 接受比率项（加速只缩冷却，↑ `需/13-combat:89`/`:90`）；把执行窗口拆三段（⛔`OPEN-0205`）；把冷却截止存成剩余量而非绝对模拟秒；用 T2 `JOB-EXPIRY-TICK` 兑现 T1 预登记（最坏晚 1 秒解锁）。
-- 在门控内掷骰／算 AC／算伤害／扣 HP（`INV-01`/`INV-02`，权威在 `33`）；代扣体力（归动作的权威模块调 `API-CHR-009`）；自实现叠加求值（唯一 `API-CHT-003`）；出最终攻击间隔（⛔`OPEN-0237`）。
+- 在门控内掷骰／算 AC／算伤害／扣 HP（`INV-01`/`INV-02`，权威在 `33`）；代扣体力（归动作的权威模块调 `API-CHR-009`）；自实现叠加求值（唯一 `API-CHT-003`）；出最终攻击间隔（✅已解除〔`ADR-0028`〕`OPEN-0237`）。
 - 让采集侧（`AnjiaoPresentation`）持锁、写 `RUN-*`、算时长或在载荷里带秒数；让四家发起方各自建"是否可行动"布尔；让 `MOD-UI` 直接改锁（`ADR-S-0003` D-2 推论三）。
 - 新造第二条投射物消耗沿或声响沿（唯一在 `API-ITEM-017` → `EVT-ITEM-005`）；新开 `EXP-*` 类别；`SpawnActor`（`AnjiaoSim` grep = 0）；在本批写撤离清理（归 B13 `SEQ-EXTRACT`）。
 - 用 `FString` 传动作行 ID／理由行 ID／战斗态；把 `Readout`／`Quote`／事件载荷塞进任何 `RUN-*`；用数组下标或 `TObjectPtr<AActor>` 当身份。

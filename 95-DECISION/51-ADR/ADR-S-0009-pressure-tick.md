@@ -6,7 +6,7 @@
   provides="ADR-S-0009 JOB-PRESSURE-TICK TYP-PRESSURE-BAND TYP-SANITY-POOL RUN-CHR-ATTRIBUTES RUN-CHR-PRESSURES"
   consumes="MOD-CHR MOD-WRL"
   load_with="00-ENTRY 30-CONTRACT/32-attributes.md 40-STATE/41-primary-pressures.md 10-ARCH/13-tick-scheduling.md"
-  blocks="OPEN-0223"
+  blocks="-"
 -->
 
 **状态**：已接受（用户 2026-11-10 批准 B3 施工清单＝授权按本层推荐推进；本 ADR 只定"程序怎么长"，**不新增也不改动任何需求层数值**） ｜ **日期**：2026-11-10 ｜ **决策人**：用户（授权） ｜ **执行**：助手

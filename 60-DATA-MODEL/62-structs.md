@@ -5,7 +5,7 @@
   req_src="需/40-INTERFACE.md 需/10-CORE/11-world.md 第 6.2 节 需/10-CORE/12-character.md 第 3.1 节 第 3.5 节"
   provides="TYP-* RUN-*" consumes="MOD-WRL MOD-SAV MOD-CHR"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 10-ARCH/12-runtime-objects.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md"
-  blocks="OPEN-0221 OPEN-0222 OPEN-0223"
+  blocks="-"
 -->
 
 > 状态：`[设计中]`（2026-11-10 · B2 填**时间空间子集**＝第 2.1~2.7 节；B3 填**属性与三大压力子集**＝第 2.8~2.11 节；其余 `RUN-*` 待各批补，逐批把该条从 `[未开工]` 抬起）。
@@ -20,17 +20,17 @@
 | `TYP-GAME-CLOCK` | `USTRUCT`（查询值） | 第 2.2 节 | N | `MOD-WRL`（派生） | `[契约已定]` |
 | `TYP-PHASE-WINDOW` | `USTRUCT` | 第 2.2 节 | N | `MOD-WRL`（派生） | `[契约已定]` |
 | `TYP-UNIT-SCALE` | `USTRUCT` | 第 2.3 节 | N | `AnjiaoCore` 常量供给 | `[契约已定]` |
-| `TYP-CELL-KEY` / `TYP-CHUNK-KEY` | `USTRUCT`（可哈希键） | 第 2.4 节 | **Y**（作主键） | `MOD-WRL` | 格 `[契约已定]` / 区块 ⛔`OPEN-0221` |
-| `TYP-DAY-ADVANCED` / `TYP-PHASE-CHANGED` / `TYP-SEASON-CHANGED` | `USTRUCT`（事件载荷） | 第 2.5 节 | N | `JOB-*` 发布 | `[契约已定]`（季 ⛔`OPEN-0222`） |
+| `TYP-CELL-KEY` / `TYP-CHUNK-KEY` | `USTRUCT`（可哈希键） | 第 2.4 节 | **Y**（作主键） | `MOD-WRL` | 格 `[契约已定]` / 区块 ✅已解除〔`ADR-0028`〕`OPEN-0221` |
+| `TYP-DAY-ADVANCED` / `TYP-PHASE-CHANGED` / `TYP-SEASON-CHANGED` | `USTRUCT`（事件载荷） | 第 2.5 节 | N | `JOB-*` 发布 | `[契约已定]`（季 ✅已解除〔`ADR-0028`〕`OPEN-0222`） |
 | `RUN-EXPIRY-QUEUE` / `RUN-EXPIRY-ENTRY` | `USTRUCT` + 容器 | 第 2.6 节 | **Y** | `MOD-WRL`（队列本身），条目由各权威模块投递 | `[契约已定]` |
-| `RUN-WORLD-STATE`（世界探索面） | `USTRUCT`（存档载荷，**B9 已交** → `68` 第 2.1 节） | `68` 第 2.1 节（本文件第 3 节只留时间面对账） | **Y** | `MOD-WRL` | `[契约已定]`（B9；区块边长 ⛔`OPEN-0221`） |
+| `RUN-WORLD-STATE`（世界探索面） | `USTRUCT`（存档载荷，**B9 已交** → `68` 第 2.1 节） | `68` 第 2.1 节（本文件第 3 节只留时间面对账） | **Y** | `MOD-WRL` | `[契约已定]`（B9；区块边长 ✅已解除〔`ADR-0028`〕`OPEN-0221`） |
 | `DT_GameCalendar` / 空间参数行 | DataTable RowStruct | 第 2.7 节 | N（随包静态） | 内容表管线 B6 | `[契约已定]`（形状） |
 | `RUN-CHR-ATTRIBUTES` | `USTRUCT`（存档载荷） | 第 2.8 节 | **Y** | `MOD-CHR` | `[契约已定]` |
 | `TYP-ABILITY-MODIFIER` | `USTRUCT`（载荷成员） | 第 2.8 节 | **Y** | 投递方经 `API-CHR-004` | `[契约已定]`（`Delta` 数值 ⛔ 归 B8/B11） |
-| `RUN-CHR-PRESSURES` | `USTRUCT`（存档载荷） | 第 2.9 节 | **Y** | `MOD-CHR` | `[契约已定]`（取整 ⛔`OPEN-0223`／池值 ⛔`INT-SANITY-POOL`） |
+| `RUN-CHR-PRESSURES` | `USTRUCT`（存档载荷） | 第 2.9 节 | **Y** | `MOD-CHR` | `[契约已定]`（取整 ✅已解除〔`ADR-0028`〕`OPEN-0223`／池值 ⛔`INT-SANITY-POOL`） |
 | `TYP-SANITY-CONTRIBUTION` | `USTRUCT`（载荷成员） | 第 2.9 节 | **Y** | 各权威模块经 `API-CHR-010` | `[契约已定]`（形状） |
 | 属性/压力查询值与事件载荷（`TYP-PRESSURE-READOUT` 等八条） | `USTRUCT` | 第 2.10 节 | **N**（派生） | `MOD-CHR` / `JOB-*` | `[契约已定]` |
-| `DT_PressureCfg` | DataTable RowStruct | 第 2.11 节 | N（随包静态） | 内容表管线 B6 + `MOD-CHR` 读 | `[契约已定]`（形状）；`RATE` 两列 ⛔`OPEN-0223` |
+| `DT_PressureCfg` | DataTable RowStruct | 第 2.11 节 | N（随包静态） | 内容表管线 B6 + `MOD-CHR` 读 | `[契约已定]`（形状）；`RATE` 两列 ✅已解除〔`ADR-0028`〕`OPEN-0223` |
 
 ## 2. 定义体（六列格式：字段 / UE 类型 / 单位取值域 / 谁写 / 谁读 / 持久化 + 上游）
 
@@ -90,7 +90,7 @@
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `X` | `int32` | 区块坐标 = `格坐标 / 每边格数` | `MOD-WRL`（`API-WRL-010`） | `MOD-ECO`、`MOD-WRL`（已探索/已采集主键面） | **Y**（作键） | ⛔ 需求层未立项（`OPEN-0221`） |
-| `Y` | `int32` | 同上 | 同上 | 同上 | **Y**（作键） | ⛔ `OPEN-0221` |
+| `Y` | `int32` | 同上 | 同上 | 同上 | **Y**（作键） | ✅已解除〔`ADR-0028`〕`OPEN-0221` |
 
 - ⛔ **每边格数不落本文件、不落代码**：唯一来源是第 2.7 节的空间参数行；启动期缺行 → 断言失败（`CG-TIME` GWT-TS-07）。
 - 与 UE 的 World Partition cell **无关**（`ADR-S-0002` 已决定不启用 World Partition）。命名上禁止把本键叫"cell"，`91-GLOSSARY` 已登记三义区分。
@@ -110,7 +110,7 @@
 | `BoundarySimSeconds` | `int64` | 边界绝对时刻 | 同上 | 同上 | N | ↑ `INT-GAME-DAY` |
 | `Window` | `TYP-PHASE-WINDOW` | 新相位的起止 | 同上 | `MOD-ECO`（窗口分母） | N | ↑ `INT-GAME-DAY` |
 
-#### TYP-SEASON-CHANGED  `FAnjiaoSeasonChangedEvent`  [接缝 ⛔`OPEN-0222`]
+#### TYP-SEASON-CHANGED  `FAnjiaoSeasonChangedEvent`  [接缝 ✅已解除〔`ADR-0028`〕`OPEN-0222`]
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|
 | `Season` | `TYP-SEASON` | `GROWING`/`BARREN` | `JOB-DAILY-TICK`（仅当跨过季界） | `MOD-ECO`、`MOD-FOOD`、`MOD-BLD` | N | ⛔ 季长未定义 |
@@ -213,7 +213,7 @@
 - 纪律：查询值结构**一律不落盘**（含 `Band`/效果的载荷一旦被塞进 `RUN-*` 即 `GWT-ATTR-09` 违例）；事件载荷只带**身份 + 绝对时刻**，不带"该怎么反应"。
 - `TYP-VOLUME-TRACK` 首版唯一取值 `NOT_IMPLEMENTED`（**不是 0 也不是 false**——那会被读成"体积轨已实现且容量为零"）；加第二个取值须等 `OPEN-0133` 关闭。
 
-### 2.11 `DT_PressureCfg` RowStruct（形状本批定；数值由内容批次落表，`RATE` 两列 ⛔`OPEN-0223` 零值 —— `ARC-DATAPIPELINE` D-2）
+### 2.11 `DT_PressureCfg` RowStruct（形状本批定；数值由内容批次落表，`RATE` 两列 ✅已解除〔`ADR-0028`〕`OPEN-0223` 零值 —— `ARC-DATAPIPELINE` D-2）
 
 | 字段 | UE 类型 | 语义 | 状态 |
 |---|---|---|---|
@@ -221,8 +221,8 @@
 | `Pressure` | `TYP-PRESSURE-ID` | 归属哪条压力（`Kind = SPACE` 之类的非压力行不属于本表） | `[契约已定]` |
 | `Kind` | `TYP-CFG-KIND` | `BAND_EDGE`（档边界）/ `PERIOD`（周期）/ `RATE`（非整除速率的分子与分母）/ `MULT`（倍率）/ `FLAG`（开关）/ `CAP`（封顶） | `[契约已定]` |
 | `Lower` / `Upper` | `int32` | 仅 `BAND_EDGE` 用：区间开闭写在列名旁注，**语义 ↑ 需求层阈值表** | `[契约已定]`（形状） |
-| `Numer` / `Denum` | `int32` | 仅 `RATE` 用：定点分子/分母（`RegenAccumulators` 的进位阈值） | ⛔ `OPEN-0223` |
-| `RoundingMode` | `TYP-ROUNDING-MODE` | 仅 `RATE` 用：取整口径（`OPEN-0223` 裁决后**只填本列**，签名与调用方不动） | ⛔ `OPEN-0223` |
+| `Numer` / `Denum` | `int32` | 仅 `RATE` 用：定点分子/分母（`RegenAccumulators` 的进位阈值） | ✅已解除〔`ADR-0028`〕`OPEN-0223` |
+| `RoundingMode` | `TYP-ROUNDING-MODE` | 仅 `RATE` 用：取整口径（`OPEN-0223` 裁决后**只填本列**，签名与调用方不动） | ✅已解除〔`ADR-0028`〕`OPEN-0223` |
 | `Band` | `TYP-PRESSURE-BAND` | `BAND_EDGE` 行对应的档成员（`40-STATE/41` 的守卫就是读这一列） | `[契约已定]` |
 | `SourceRef` | `FString` | 逐行写需求层出处（`需/12-character 第 3.5.x 节` / `INT-*` / `INV-05`），使"表里为什么是这个数"可机械审计 | `[契约已定]` |
 

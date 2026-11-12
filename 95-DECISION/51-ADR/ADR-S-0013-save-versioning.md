@@ -6,7 +6,7 @@
   provides="ADR-S-0013 RUN-SAVE-HEADER TYP-MIGRATE-OUTCOME"
   consumes="MOD-SAV MOD-WRL MOD-CHR MOD-CHT MOD-ITEM MOD-UI"
   load_with="00-ENTRY 10-ARCH/15-save-pipeline.md 10-ARCH/14-data-pipeline.md 60-DATA-MODEL/62-structs.md 95-DECISION/51-ADR/ADR-S-0006-persistence.md 95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md"
-  blocks="OPEN-0227"
+  blocks="-"
 -->
 
 **状态**：已接受（用户 2026-11-11 批准 B7 施工清单＝授权按本层推荐推进；本 ADR 只定"版本怎么管"，**不新增也不改动任何需求层数值**） ｜ **日期**：2026-11-11 ｜ **决策人**：用户（授权） ｜ **执行**：助手

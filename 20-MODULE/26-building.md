@@ -6,11 +6,11 @@
   provides="API-BLD-001 API-BLD-002 API-BLD-003 API-BLD-004 API-BLD-005 API-BLD-006 API-BLD-007 API-BLD-008 API-BLD-009 API-BLD-010 API-BLD-011 API-BLD-012 API-BLD-013 API-BLD-014 API-BLD-015 API-BLD-016 API-BLD-017 API-BLD-018 API-BLD-019 API-BLD-020 API-BLD-DAILY API-BLD-DAILY-ASSESS EVT-BLD-001 EVT-BLD-002 EVT-BLD-003 EVT-BLD-004 RUN-FACILITY-INSTANCE RUN-FACILITY-SLOTS RUN-FACILITY-WEAR RUN-FACILITY-STORAGE TYP-FACILITY-STATE TYP-TEARDOWN-MODE TYP-WEAR-TRIGGER"
   consumes="MOD-ITEM MOD-FOOD MOD-CHR MOD-WRL MOD-CHT MOD-SAV MOD-UI MOD-ECON API-ITEM-001 API-ITEM-002 API-ITEM-014 API-ITEM-015 API-ITEM-018 API-CHR-006 API-CHR-008 API-CHR-009 API-WRL-001 API-WRL-007 API-WRL-011 EVT-WRL-004 INV-02 INV-04 INV-07 INT-FOOTPRINT INT-DRIVE INT-TIER INT-DURA-MODEL INT-CRAFT-MULT INT-SPOILAGE-MODEL"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/36-magic-facility.md 95-DECISION/51-ADR/ADR-S-0014-facility-production.md 60-DATA-MODEL/67-structs-facility.md 60-DATA-MODEL/61-enums.md 40-STATE/44-facility-equip-dura.md 50-SEQ/55-craft-flow.md 50-SEQ/53-daily-tick.md 10-ARCH/13-tick-scheduling.md"
-  blocks="OPEN-0008 OPEN-0226 OPEN-0230 OPEN-0231 OPEN-0232 OPEN-0233"
+  blocks="OPEN-0008"
 -->
 
 > 一句话身份：**全工程唯一的"哪一件设施、占哪些格、什么档、损耗层 L3 还剩多少"四问的权威，也是唯一的 Actor 生成方**——别的模块可以决定"该扣多少耗材、该给什么产能读数、袭击该砸哪一件"，只有本模块决定"设施实例的身份、占地的成立、档位与 L3 的当前值、生产周期的调度"。
-> 状态：`[契约已定]`（2026-11-11 · B8）。⚠ **准入范围**：本模块**没有整条不准入实装的契约条**，只有**两条只准交一半**——`API-BLD-015` 只准交**来源行 ID 与宿主容器行的读写**（倍率值与作用轴零字段，⛔`OPEN-0231`/`OPEN-0232`；`SlowdownSourceRowId` 为空即无减缓 ⇒ 无仓储路径照常可跑），`API-BLD-020` 只准交**只读产能读数**（"解除中毒／疾病""疾病不扩散""消除疾病源"三类效果一律不实现，⛔`OPEN-0233`）。其余 18 条 `API-BLD-*` + 2 条日结算 + 4 条 `EVT-BLD-*` 可交实装。缺口关闭后**只填表**，签名与调用方一字不动。
+> 状态：`[契约已定]`（2026-11-11 · B8）。⚠ **准入范围**：本模块**没有整条不准入实装的契约条**，只有**两条只准交一半**——`API-BLD-015` 只准交**来源行 ID 与宿主容器行的读写**（倍率值与作用轴零字段，✅已解除〔`ADR-0028`〕`OPEN-0231`/`OPEN-0232`；`SlowdownSourceRowId` 为空即无减缓 ⇒ 无仓储路径照常可跑），`API-BLD-020` 只准交**只读产能读数**（"解除中毒／疾病""疾病不扩散""消除疾病源"三类效果一律不实现，✅已解除〔`ADR-0028`〕`OPEN-0233`）。其余 18 条 `API-BLD-*` + 2 条日结算 + 4 条 `EVT-BLD-*` 可交实装。缺口关闭后**只填表**，签名与调用方一字不动。
 > 🗂 **留痕**：`API-BLD-017`（弹药回收）曾被本卡与 `30-CONTRACT/36` 同批误判为"整条 `[设计中]`（⛔`OPEN-0026`）"，复核后**撤除**——回收率需求层 `[已定]` 有值（↑ `需/21-building 第 5.1 节 链 E`「战斗后现场回收 40% 未损箭矢」），`OPEN-0026` 现状态只余**叠加上限数值仍留实装期**且卡在 `MOD-ITEM` 的 `PROJ-CAP-*` 侧、**不在本模块**；`API-BLD-017` 与 `API-BLD-011`~`013` 同型（只等内容批次落 `RECOVERY-*` 行值 ⛔`OPEN-0008`）。结论与 `97-OPEN-S` 第二十二批"不登记"四项之② 一致，原文留痕不删（需求层 R10 同规）。
 > 契约正文一律在 `30-CONTRACT/36`（**BLD 半边**；同文件的 MGC 半边归 B11，本批零改动），本卡只列 ID 与一句话（L1 层内版）。口径依据在 `ADR-S-0014`（D-1 时间单位读法／D-2 腐坏与进度全派生／D-3 零新 `JOB-*` 与停产是派生态／D-4 设施身份与生成权／D-5 存档面收窄），字段名在 `67-structs-facility`，枚举成员在 `61-enums` 第 2.8 节。
 > ⚠ **记号纪律**（↑ `需/21-building 第 4.0.5 节` 命名冲突警示）：本卡一律写"**损耗层 L2／L3**"与"**火源线（L1 线）**"，**禁止**裸写 `L1`／`L2`／`L3`——升级线 `L1~L23` 与损耗层 `L1/L2/L3` 是两套完全不同的记号。
@@ -24,7 +24,7 @@
 4. **驱动五类的相容校验与损耗层 L2 的唯一入口**（`FeedFuel`）：槽内容 = 一个物品实例号，**余量 = 该实例的 `Quantity`（派生）**，每日税在 S3 扣一次；"火熄即停产"是 `SM-FACILITY-STATE` 的**派生态、不是状态位** —— ↑ `INT-DRIVE`、D-3。
 5. **损耗层 L3 的唯一 writer**（`SettleWear`）+ 四类触发标签的分派：`PER_PERIOD_DAY` → S3、`PER_SEASON` → 订阅 `EVT-WRL-004`、`PER_OUTPUT`／`PER_USE` → 对应入口。**没有"每日一次"的统一节拍** —— ↑ `INT-DURA-MODEL`(设施层)、D-3。
 6. **非料理生产链的调度与仓储宿主面**：三槽入口（`CommitProduction`／`CancelProduction`／`CollectProduction`）+ 扣料族序计划（`GetDeductionOrder`，**不扣料**）+ `RUN-FACILITY-STORAGE` **只存宿主与减缓来源、不存内容**（内容在 `MOD-ITEM` 的 `RUN-INVENTORY`）—— ↑ `INT-CRAFT-MULT`、↑ `INT-SPOILAGE-MODEL` ③、D-5。
-7. **B5 交下三件的执行侧**：① 维修／保养的**执行**（成本一律取自 `API-ITEM-014`／`API-ITEM-015` 的报价，本模块**不得自建第二份公式**；唯一被允许改的装备侧字段 = `RepairCount` 且只能加一）② 仓储腐坏**减缓倍率的来源行 ID 读写**（值 ⛔`OPEN-0231`/`0232` 留空）③ 装备**逐件抗性档位值**的渠道对账（`MITIG-*` 值 ⛔`OPEN-0226` 归内容批次）。
+7. **B5 交下三件的执行侧**：① 维修／保养的**执行**（成本一律取自 `API-ITEM-014`／`API-ITEM-015` 的报价，本模块**不得自建第二份公式**；唯一被允许改的装备侧字段 = `RepairCount` 且只能加一）② 仓储腐坏**减缓倍率的来源行 ID 读写**（值 ✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232` 留空）③ 装备**逐件抗性档位值**的渠道对账（`MITIG-*` 值 ✅已解除〔`ADR-0028`〕`OPEN-0226` 归内容批次）。
 8. **`SEQ-DAILY-TICK` 的 S3 与 S6 入口**：S3 只做三件可断言的事（到期对账补算走同一入口／损耗层 L2 每日税扣一次／`PER_PERIOD_DAY` 维度推进）；S6 出 F 档双因子与住所品质的**输入面读数**，**结论与关系写入归 `MOD-ECON`（B12）** —— ↑ `INV-04`。
 
 **明确不负责**（写在这里是为了让"越界"成为可 grep 的违例）：
@@ -63,12 +63,12 @@
 | `API-BLD-012` | `CancelProduction`：按 `InputPlan` 原额退还 + 释放槽 + 撤到期项 | ↑ `需/21-building 第 4.2.1 节` | 同上 |
 | `API-BLD-013` | `CollectProduction`：到期回调产出入库 + 推进 `PER_OUTPUT` 维度 | ↑ `INV-04` | 同上 |
 | `API-BLD-014` | `SettleWear`：**损耗层 L3 唯一 writer**（调用方只报维度与触发标签） | ↑ `INT-DURA-MODEL` | 同上 |
-| `API-BLD-015` | `GetStorageSlowdown`：只出**来源行 ID 与宿主容器行**（倍率值零字段） | ⛔ `OPEN-0231`/`0232` | 同上（第 2.3 节） |
+| `API-BLD-015` | `GetStorageSlowdown`：只出**来源行 ID 与宿主容器行**（倍率值零字段） | ✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232` | 同上（第 2.3 节） |
 | `API-BLD-016` | `GetDeductionOrder`：扣料族序计划（**不扣料**，执行侧只执行不重排） | ↑ `需/21-building 第 4.2.1 节` | 同上 |
 | `API-BLD-017` | `SettleProjectileRecovery`：弹药回收产出结算 | ↑ `INT-PROJECTILE` · ↑ `需/21-building 第 5.1 节 链 E`（回收率 `[已定]`；`RECOVERY-*` 行值 ⛔`OPEN-0008`） | 同上 |
 | `API-BLD-018` | `ExecuteRepair`：维修**执行**（成本取自 `API-ITEM-014`，回写 `RepairCount`） | ↑ `需/24-equip-item 第 3.4.1 节` | 同上 |
 | `API-BLD-019` | `ExecuteMaintenance`：保养四动作**执行**（成本取自 `API-ITEM-015`） | ↑ `需/24-equip-item 第 3.4.2 节` | 同上 |
-| `API-BLD-020` | `GetMedicalReadout`：医疗防疫四件的**只读产能**（效果侧零字段） | ⛔ `OPEN-0233` | 同上 |
+| `API-BLD-020` | `GetMedicalReadout`：医疗防疫四件的**只读产能**（效果侧零字段） | ✅已解除〔`ADR-0028`〕`OPEN-0233` | 同上 |
 | `API-BLD-DAILY` | **S3**：到期对账补算 + L2 每日税 + `PER_PERIOD_DAY` 维度推进 | ↑ `INV-04` | `36` 第 2.4 节 |
 | `API-BLD-DAILY-ASSESS` | **S6**：F 档双因子与住所品质的**输入面读数**（结论归 B12） | ↑ `需/21-building 第 3.6.2 节`/`第 6.3 节` | 同上 |
 | `EVT-BLD-001` | 设施状态档跨档沿（**`SM-FACILITY-STATE` 的唯一发布点**） | ↑ `ADR-S-0014` D-3 | `36` 第 3 节 |
@@ -80,13 +80,13 @@
 
 - **`API-ITEM-002`（B5）**：一切扣料的唯一出口（建造开工、拆除退料的反向、补料、S3 的 L2 每日税、维修耗材）。**要求原子**：任一料扣除失败即整单回滚（`GWT-BLD-09`）。
 - **`API-ITEM-001`（B5）**：一切产出入库的唯一出口（生产成品、拆除退料、维修产物）。**禁止**在 `API-BLD-013` 之外产出入库。
-- **`API-ITEM-014`／`015`（B5）**：维修与保养的**报价来源**。本模块只执行、只回写 `RepairCount`（且只能加一），**不直接写 `CurrentDura`**。⛔`OPEN-0230`（`TOOL_USE` 次数轴）⇒ 本模块**不重置 `ToolUseCount`**（不猜）。
+- **`API-ITEM-014`／`015`（B5）**：维修与保养的**报价来源**。本模块只执行、只回写 `RepairCount`（且只能加一），**不直接写 `CurrentDura`**。✅已解除〔`ADR-0028`〕`OPEN-0230`（`TOOL_USE` 次数轴）⇒ 本模块**不重置 `ToolUseCount`**（不猜）。
 - **`API-ITEM-018`（B5）**：腐坏绑定的投递口。仓储建成后由本模块提供 `SlowdownSourceRowId`，**绑定明细的 writer 仍是 `MOD-ITEM`**。
 - **`API-CHR-006`（B3）**：开工前置（体力为零或饥饿不足即无法开工）。
 - **`API-CHR-008`／`009`（B3）**：饥饿与体力的唯一注入口。**体力按实际工时结算、不预扣**；**饥饿仅在落成时扣一次**（↑ `需/21-building 第 3.4 节`）。本模块只报 `CauseId`，**不写任何压力值**。
 - **`API-WRL-001`（`SimSeconds`）**：一切时刻的唯一来源。**禁止**读实时秒或帧计数（`ADR-S-0008` D-5）。
 - **`API-WRL-007`（`DeadlineOf`）**：把工时／周期／L3 周期长度换算成**绝对截止模拟秒**，供 `EXP-BUILD`／`EXP-PRODUCTION` 投递与 `NextDueSimSeconds` 写入。单位读法见 `ADR-S-0014` D-1（需求层的"小时／游戏时／min"一律读作游戏内刻度）。
-- **`API-WRL-011`（B2）**：格键**形状**（`FAnjiaoCellKey`）。**判定不在 `MOD-WRL`**（`ARC-OWNERSHIP` D-4）；⛔`OPEN-0221`（区块边长）**不影响本模块**——占地只用格键，不用区块键。
+- **`API-WRL-011`（B2）**：格键**形状**（`FAnjiaoCellKey`）。**判定不在 `MOD-WRL`**（`ARC-OWNERSHIP` D-4）；✅已解除〔`ADR-0028`〕`OPEN-0221`（区块边长）**不影响本模块**——占地只用格键，不用区块键。
 - **消费的 `EVT-*`（只一条）**：`EVT-WRL-004`（季沿）——用于 `PER_SEASON` 一类 L3 维度的推进。**除此之外本模块不订阅任何事件**：腐坏到期归 `MOD-FOOD`，袭击后果由 B12 **调用** `API-BLD-004`／写 `IsRubble`（不是本模块订阅袭击事件）。
 - **只读内容表**：`DT_FacilityCfg`（八组行：`SCAN-*`／`BUILD-*`·`UPGRADE-*`·`DEMOLISH-*`／`PRODUCTION-*`／`WEAR-L3-*`／`STORAGE-ORDER-*`／`ASSESS-*` + **三组 ⛔ 空列** `SLOWDOWN-*`／`MEDICAL-*`／`RECOVERY-*`；形状见 `67-structs-facility` 第 3 节）。
 - **谁消费本模块**不在本文件维护（第二事实源）——查 `03-TRACEABILITY.md` 反向映射。
@@ -114,7 +114,7 @@
 | `RUN-FACILITY-INSTANCE`（逐件：行 ID、占格、`Tier`、在建截止、`IsRubble`、燃料槽指向 + **发号器**） | `MOD-BLD`（唯一：003／004／005／007／010／B12 的袭击后果入口） | 008／009、`MOD-FOOD`、`SM-FACILITY-STATE`、`MOD-SAV`、`MOD-UI` | **Y**（发号器不落则读档撞号） | `[契约已定]` |
 | `RUN-FACILITY-SLOTS`（**非料理生产链**周期槽：配方行、完成绝对秒、`InputPlan`） | `MOD-BLD`（唯一：011／012／013） | 009、`JOB-EXPIRY-TICK` 回调、`MOD-UI`、S3 对账 | **Y** | `[契约已定]` |
 | `RUN-FACILITY-WEAR`（**损耗层 L3** 逐维度：当前值、`CycleCount`、`NextDueSimSeconds`） | `MOD-BLD`（**唯一：014**） | 008、`SM-FACILITY-STATE` 守卫、`MOD-UI`、S3 | **Y** | `[契约已定]`（逐维度的量与档边界 ⛔`OPEN-0008`） |
-| `RUN-FACILITY-STORAGE`（仓储宿主：容器行清单 + `SlowdownSourceRowId`） | `MOD-BLD`（唯一：005／007 落成与拆除时同步） | `API-ITEM-018`（投绑定）、`API-FOOD-013`（合成 span）、`API-FOOD-002`（扣料序） | **Y** | `[契约已定]`（倍率值与作用轴 ⛔`OPEN-0231`/`0232` **零字段**） |
+| `RUN-FACILITY-STORAGE`（仓储宿主：容器行清单 + `SlowdownSourceRowId`） | `MOD-BLD`（唯一：005／007 落成与拆除时同步） | `API-ITEM-018`（投绑定）、`API-FOOD-013`（合成 span）、`API-FOOD-002`（扣料序） | **Y** | `[契约已定]`（倍率值与作用轴 ✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232` **零字段**） |
 | 状态档、进度百分比、剩余工时、L2 槽余量、L3 上限与档、同类实例数 `N`、F 档判定结果、驱动类、槽容量上限 | **无人写**（每次现算：内容表 + `now` + `API-WRL-*`） | 经 `API-BLD-*` 查询 | **N**（`ADR-S-0014` D-2；`GWT-BLD-03` 的 grep 项） | `[契约已定]` |
 
 **writer 唯一性**（`ARC-OWNERSHIP` D-5 自检）：上表前四行的"谁写"各只有一个模块，第五行无 writer（派生量）。**损耗层 L3 三字段的写入口全工程只有 `API-BLD-014` 一个**（与 `INV-02` 的伤害管线、B5 的 `API-ITEM-011` 同型手法，判据 `GWT-BLD-04`）；**损耗层 L2 在本模块零字段**——余量就是燃料物品实例的 `Quantity`（在 `66` 的 `RUN-ITEM-INSTANCE` 里），给它建 next-due 或余量字段 = 与日锚点各算一遍（违 I-9）。
@@ -138,7 +138,7 @@
 - **时序**：`SEQ-CRAFT`（`50-SEQ/55`，本批转 `[契约已定]`）——三条尾链（建造 A／料理 F／非料理生产 P）共用前置 C1~C6；本模块在 C1（`API-BLD-008`）、C2（`API-BLD-010`，**驱动相容校验在此**）、C3（`API-BLD-001`，**仅建造段**）、C4（`API-BLD-002`／`006` 报价）四步上是权威，P1~P5 段全部由本模块写。`SEQ-DAILY-TICK`（`50-SEQ/53`）的 **S3 = `API-BLD-DAILY`、S6 = `API-BLD-DAILY-ASSESS`**（本批写实）。`SEQ-BOOT`（`50-SEQ/51`）是本批三组空列的断言落点。`SEQ-EXTRACT`（B13）消费 007 的拆除清理。
 - **架构**：`ARC-OWNERSHIP` D-1（宿主级别）／D-3（禁 Actor 引用 ⇒ 实例号寻址）／**D-4（占地判定归 `API-BLD-*`，不在 `MOD-WRL`）**／D-5（唯一写入方）／D-7（持久化归属）；`ARC-TOPOLOGY` D-2／D-7；`ARC-TICK` D-4／D-5（到期队列）；`ARC-SAVEPIPELINE`（B7 汇总 + B8 的 `SEC-FACILITY` 面）。
 - **口径决策**：`ADR-S-0014`（D-1~D-5，本批新建）；与 `ADR-S-0008`／`0009`／`0011`／`0012`／`0013` 同构（真源最少、派生全算、到期项复用、缺行即断言）。
-- **下游指针**：存档字段与迁移 → `MOD-SAV`（B7；本模块的 `SEC-FACILITY` 于 B8 落在 `schema_version = 2`，**当前构建版本以 `10-ARCH/15` 第 2.4 节为准，本卡不维护该计数**）；`DT_FacilityCfg` 八组行落地与三组 ⛔ 空列填值 → 内容导入批次（⛔`OPEN-0008`）；设施面板／进度条／荒凉感提示／F 档显示 → `MOD-UI`（B14）；袭击判定与选中权重、F 档结论与 `SM-SETTLEMENT-RELATION`、欠费期数 → B12；医疗防疫四件的**效果侧** → B11 与 `39` 各接一条后果路径（⛔`OPEN-0233`）；弹药回收率的**行值** → 内容导入批次（⛔`OPEN-0008`；叠加上限侧 ⛔`OPEN-0026` 归 `MOD-ITEM`）；补料／取菜／维修的动作锁定与输入门控 → **B10 已交**（`30-CONTRACT/40`；本模块只发起、不持锁）。
+- **下游指针**：存档字段与迁移 → `MOD-SAV`（B7；本模块的 `SEC-FACILITY` 于 B8 落在 `schema_version = 2`，**当前构建版本以 `10-ARCH/15` 第 2.4 节为准，本卡不维护该计数**）；`DT_FacilityCfg` 八组行落地与三组 ⛔ 空列填值 → 内容导入批次（⛔`OPEN-0008`）；设施面板／进度条／荒凉感提示／F 档显示 → `MOD-UI`（B14）；袭击判定与选中权重、F 档结论与 `SM-SETTLEMENT-RELATION`、欠费期数 → B12；医疗防疫四件的**效果侧** → B11 与 `39` 各接一条后果路径（✅已解除〔`ADR-0028`〕`OPEN-0233`）；弹药回收率的**行值** → 内容导入批次（⛔`OPEN-0008`；叠加上限侧 ⛔`OPEN-0026` 归 `MOD-ITEM`）；补料／取菜／维修的动作锁定与输入门控 → **B10 已交**（`30-CONTRACT/40`；本模块只发起、不持锁）。
 
 ## 8. 缺口登记（需求层未 `[已定]` 处，本层只留接缝）
 

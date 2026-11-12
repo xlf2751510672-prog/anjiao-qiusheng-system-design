@@ -6,12 +6,12 @@
   provides="API-ITEM-001 API-ITEM-002 API-ITEM-003 API-ITEM-004 API-ITEM-005 API-ITEM-006 API-ITEM-007 API-ITEM-008 API-ITEM-009 API-ITEM-010 API-ITEM-011 API-ITEM-012 API-ITEM-013 API-ITEM-014 API-ITEM-015 API-ITEM-016 API-ITEM-017 API-ITEM-018 API-ITEM-019 EVT-ITEM-001 EVT-ITEM-002 EVT-ITEM-003 EVT-ITEM-004 EVT-ITEM-005"
   consumes="MOD-ITEM"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 60-DATA-MODEL/66-structs-container.md 60-DATA-MODEL/61-enums.md 40-STATE/42-encumbrance.md 40-STATE/47-equip-dura.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md"
-  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0226 OPEN-0229 OPEN-0230"
+  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133"
 -->
 
 > 本文件的定义体是 `API-ITEM-*` / `EVT-ITEM-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。
 > 状态：`[契约已定]`（2026-11-10 · B5）。口径依据（重量轨唯一、派生档不落盘、耐久两层解耦、到期队列复用、贡献项外包求值、单调实例号）在 `ADR-S-0011`，字段名在 `66-structs-container`，枚举成员在 `61-enums` 第 2.5 节，本文件不重抄。
-> ⚠ **准入范围**：本组**没有整条不准入实装的契约条**；两处接缝按 L7 收窄到"一条原因路径"与"一组空表行"——① ⛔`OPEN-0230` 使 `API-ITEM-011` 的 **`TOOL_USE` 一条原因路径**停在 `[设计中]`（`ToolUseCount` 字段照旧落盘、百分比轴与其余十条原因照常可交实装）；② ⛔`OPEN-0229` 卡的是**本组之外**的结算侧（CW／WP 无接口条目、失温判定与后果无 owner）⇒ `API-ITEM-010` 只出**只读合计**，`DT_ItemCfg` 的 `CW-*`／`WP-*` 两组行留空、缺行即 `SEQ-BOOT` 断言报号，**本组不实现任何失温档判定**。另有 ⛔`OPEN-0226`（装备逐件抗性档位值归 B8）、⛔`OPEN-0026`（投射物上限与回收率）、⛔`OPEN-0066`（堆叠键是否含品质段）、⛔`OPEN-0133`（体积轨**零字段**）、⛔`OPEN-0010`（"格"字三义消歧）。缺口关闭后**只填表**，签名与调用方一字不动。
+> ⚠ **准入范围**：本组**没有整条不准入实装的契约条**；两处接缝按 L7 收窄到"一条原因路径"与"一组空表行"——① ✅已解除〔`ADR-0028`〕`OPEN-0230` 使 `API-ITEM-011` 的 **`TOOL_USE` 一条原因路径**停在 `[设计中]`（`ToolUseCount` 字段照旧落盘、百分比轴与其余十条原因照常可交实装）；② ✅已解除〔`ADR-0028`〕`OPEN-0229` 卡的是**本组之外**的结算侧（CW／WP 无接口条目、失温判定与后果无 owner）⇒ `API-ITEM-010` 只出**只读合计**，`DT_ItemCfg` 的 `CW-*`／`WP-*` 两组行留空、缺行即 `SEQ-BOOT` 断言报号，**本组不实现任何失温档判定**。另有 ✅已解除〔`ADR-0028`〕`OPEN-0226`（装备逐件抗性档位值归 B8）、⛔`OPEN-0026`（投射物上限与回收率）、⛔`OPEN-0066`（堆叠键是否含品质段）、⛔`OPEN-0133`（体积轨**零字段**）、⛔`OPEN-0010`（"格"字三义消歧）。缺口关闭后**只填表**，签名与调用方一字不动。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -76,27 +76,27 @@
 - 幂等 / 副作用：`CanEquip` 幂等无副作用；`Equip`／`Unequip` 非幂等（写表 + 注入/撤销 + 发 `EVT-ITEM-003`）
 - 失败语义：结构性校验不过 → 返回失败原因 ID，**不写表**；`SWAP-*` 行缺失 → 断言报号；穿戴前置不足**不阻止穿戴**，只产出贡献项 + 标记位（后果归 B10／B14）
 - 调用方清单：`MOD-UI`（穿脱）、`MOD-CLS`（职业限定校验）、`SEQ-*`（B10 换装动作锁定）、`MOD-SAV`（读档校验：槽内实例号必须实存）
-- ⛔ 缺口：动作锁定与输入门控归 B10；逐件抗性档位值 ⛔`OPEN-0226`（归 B8）
+- ⛔ 缺口：动作锁定与输入门控归 B10；逐件抗性档位值 ✅已解除〔`ADR-0028`〕`OPEN-0226`（归 B8）
 
-### API-ITEM-009 / 010  `GetTrailReadout` ｜ `GetThermalReadout`  [契约已定]（010 的消费方自 B9 起 = `API-ECO-THERMAL`，**只交一半**；失温后果判定侧 ⛔`OPEN-0229`）
+### API-ITEM-009 / 010  `GetTrailReadout` ｜ `GetThermalReadout`  [契约已定]（010 的消费方自 B9 起 = `API-ECO-THERMAL`，**只交一半**；失温后果判定侧 ✅已解除〔`ADR-0028`〕`OPEN-0229`）
 - 上游：↑ `INT-SC-TRAILEFFECT`（009）· ↑ `需/24-equip-item 第 2.2 节`／第 2.3 节（010，**需求层无对应 `INT-*` 条目**）
 - 签名：`TYP-TRAIL-READOUT GetTrailReadout()`；`TYP-THERMAL-READOUT GetThermalReadout()`
 - 前置条件：两者都是**只读合计**——逐件值取自内容表列（↑ `需/36a-armor` 的 CW／WP／SC 三列），本组不发明任何单件值
-- 后置条件：只出合计与逐槽明细；**不判档、不比阈值、不产出任何后果**（009 的索敌结算归 B9、010 的失温结算归 **B9 `MOD-ECO`**＝⛔`OPEN-0229` 的 owner，用户 2026-11-11 指派）
+- 后置条件：只出合计与逐槽明细；**不判档、不比阈值、不产出任何后果**（009 的索敌结算归 B9、010 的失温结算归 **B9 `MOD-ECO`**＝✅已解除〔`ADR-0028`〕`OPEN-0229` 的 owner，用户 2026-11-11 指派）
 - 幂等 / 副作用：幂等，纯查询，无副作用；**读数一律不落盘**
 - 失败语义：`SC-*` 行缺失 → 断言报号；`CW-*`／`WP-*` 行缺失 → `SEQ-BOOT` 断言并报出 `OPEN-0229`，**禁止**按"需求档为 0"继续跑（那等于宣布永不失温）
-- 调用方清单：009 → `MOD-ECO`（B9 `API-ECO-TRAIL`）、`MOD-UI`；010 → `MOD-ECO`（B9 `API-ECO-THERMAL`，**只交一半**：消费合计 + 环境需求档比较形状）、`MOD-UI`（显示合计）；**失温四档后果判定侧仍 ⛔`OPEN-0229`**（owner = B9 `MOD-ECO`，用户 2026-11-11 指派，需求层未裁后果）
+- 调用方清单：009 → `MOD-ECO`（B9 `API-ECO-TRAIL`）、`MOD-UI`；010 → `MOD-ECO`（B9 `API-ECO-THERMAL`，**只交一半**：消费合计 + 环境需求档比较形状）、`MOD-UI`（显示合计）；**失温四档后果判定侧仍 ✅已解除〔`ADR-0028`〕`OPEN-0229`**（owner = B9 `MOD-ECO`，用户 2026-11-11 指派，需求层未裁后果）
 - ⛔ 缺口：**`OPEN-0229`** —— CW／WP 跨五稿引用而 `40-INTERFACE` 无条目；**结算 owner 已指派 = B9 `MOD-ECO`**（用户 2026-11-11），但"环境需求档"的合成口径（群系 + 昼夜 + 天气）与**失温四档后果**需求层未裁 ⇒ 本批 `API-ECO-THERMAL` **只交一半**（消费 `API-ITEM-010` 合计 + 比较形状），后果侧 ⛔ 不实现；且 ↑ `需/24-equip-item 第 2.6 节` 把 CW 列为**首版全量实装 + 验收口径第一条** ⇒ 本号是唯一使首版验收无法闭合的口子。建议与 `OPEN-0228` 同批裁决（"扣 HP 走不走统一入口"是同一句话）
 
-### API-ITEM-011 / 012  `ApplyWear(InstanceId, Cause, DamageType)` ｜ `GetDuraReadout(InstanceId)`  [契约已定] · **011 是全工程唯一耐久 writer**（`TOOL_USE` 一条原因路径 `[设计中]`，⛔`OPEN-0230`）
+### API-ITEM-011 / 012  `ApplyWear(InstanceId, Cause, DamageType)` ｜ `GetDuraReadout(InstanceId)`  [契约已定] · **011 是全工程唯一耐久 writer**（`TOOL_USE` 一条原因路径 `[设计中]`，✅已解除〔`ADR-0028`〕`OPEN-0230`）
 - 上游：↑ `INT-DURA-MODEL` · ↑ `需/24-equip-item 第 3.1 节`（分层耐久基准）· 第 3.2 节（损耗事件表）· 第 3.2.1 节（材质 × 伤害类型抗性）· 第 3.3 节（五档与"损毁不等于消失"）· ↑ `INV-02` 同型手法
 - 签名：`TYP-DURA-READOUT ApplyWear(int64 InstanceId, TYP-WEAR-CAUSE Cause, TYP-DAMAGE-TYPE DamageType)`（`DamageType` 仅 `TYPED_HIT` 用，其余原因传哨兵）；`TYP-DURA-READOUT GetDuraReadout(int64 InstanceId)`
 - 前置条件：**调用方只报原因、不报数值**——损耗量与材质抗性倍率一律由 011 按 `(材质档, DamageType)` 查 `WEAR-*` 行得出，伤害类型**复用 B4 的 `TYP-DAMAGE-TYPE`，不建第二套枚举**；012 允许查损毁件（它没被删）
 - 后置条件：011 写 `CurrentDura`（钳在 `[0, 上限]`）、濒毁档损耗加倍由内部读 `WEAR-MULT-*` 行（**不由调用方传**）、跨档时发 `EVT-ITEM-001`（只发沿）、归零即 `BROKEN` 且**实例不删**（停止注入贡献项、仍占重量）；012 现算 `MaxDura`（= 类别基准 × 材质系数 × 品质系数 × 维修衰减，**上限不落盘**，实例只落 `RepairCount`）并查 `DURA-BAND-*` 行出 `Band`，`ToolUseCount` 原样交出作显示读数
 - 幂等 / 副作用：011 非幂等（一次调用一次损耗；写实例 + 发沿事件 + 必要时投到期绑定）；012 幂等、纯查询、无副作用
 - 失败语义：`Cause` 非成员、实例号不存在、`WEAR-*`／`DURA-BAND-*` 行缺失或档区间不连续 → Development 断言并报号；`Cause = TOOL_USE` 而 `TOOL-WEAR-*` 行缺失 → `SEQ-BOOT` 断言并报出 **`OPEN-0230`**，**不猜 N**；**禁止**回退"损耗为 0"或"永远 `GOOD`"；无耐久类别（消耗品／弹药／戒指护符／颈披风腰带，↑ 第 3.1 节）→ 012 返回"无耐久轴"标记，**不断言**
-- 调用方清单：011 ← `MOD-CHT`（战斗侧六条原因：命中／暴击／被击／被暴击／类型命中／格挡成功）、`MOD-WRL`（`FALL` 坠落）、`JOB-EXPIRY-TICK` 回调（`WATER_EXPOSURE`／`COLD_EXPOSURE`／`UNMAINTAINED` 三条时间型，成立判定归 `MOD-ECO`／`MOD-WRL`）、`MOD-ITEM` 内部（`TOOL_USE`，⛔ 该路径 `[设计中]`）；012 ← `SM-EQUIP-DURA`（守卫）、`MOD-UI`（耐久条与档色、双轴分别显示）、`API-ITEM-014`（维修报价）、**`MOD-INP` 门控侧**（"损毁件不可攻击"的**准入**判定，B10；原写 `MOD-CHT` 由 B10 改派——`API-CHT-006` 整条 ⛔`OPEN-0224` 不准入实装，判定放那里会连带被卡，而准入侧 `API-INP-001` 照常可交，落点见 `30-CONTRACT/40` 与 `50-SEQ/54` 的 A1）
-- ⛔ 缺口：`OPEN-0230`（次数轴的规则与 N 值；关闭前 012 的 `ToolUseCount` 只作显示、不参与任何判定）；`WATER_EXPOSURE`／`COLD_EXPOSURE` 的**环境成立判定**依赖 ⛔`OPEN-0229`（本模块不判环境）
+- 调用方清单：011 ← `MOD-CHT`（战斗侧六条原因：命中／暴击／被击／被暴击／类型命中／格挡成功）、`MOD-WRL`（`FALL` 坠落）、`JOB-EXPIRY-TICK` 回调（`WATER_EXPOSURE`／`COLD_EXPOSURE`／`UNMAINTAINED` 三条时间型，成立判定归 `MOD-ECO`／`MOD-WRL`）、`MOD-ITEM` 内部（`TOOL_USE`，⛔ 该路径 `[设计中]`）；012 ← `SM-EQUIP-DURA`（守卫）、`MOD-UI`（耐久条与档色、双轴分别显示）、`API-ITEM-014`（维修报价）、**`MOD-INP` 门控侧**（"损毁件不可攻击"的**准入**判定，B10；原写 `MOD-CHT` 由 B10 改派——`API-CHT-006` 整条 ✅已解除〔`ADR-0028`〕`OPEN-0224` 不准入实装，判定放那里会连带被卡，而准入侧 `API-INP-001` 照常可交，落点见 `30-CONTRACT/40` 与 `50-SEQ/54` 的 A1）
+- ⛔ 缺口：`OPEN-0230`（次数轴的规则与 N 值；关闭前 012 的 `ToolUseCount` 只作显示、不参与任何判定）；`WATER_EXPOSURE`／`COLD_EXPOSURE` 的**环境成立判定**依赖 ✅已解除〔`ADR-0028`〕`OPEN-0229`（本模块不判环境）
 
 ### API-ITEM-013  `GetEquipmentContributions(InstanceId)`  [契约已定]
 - 上游：↑ `FORM-STACK-01` · ↑ `INT-AC` · ↑ `INT-ATTR-MOD` · ↑ `需/24-equip-item 第 1.3 节`（品质词条数）· 第 5.1 节（前置不足后果）
@@ -106,7 +106,7 @@
 - 幂等 / 副作用：幂等，纯函数；**注入动作不在本函数内**（由 `Equip`／`Unequip` 调它之后再投，避免"查询改状态"）
 - 失败语义：来源行缺失 → 断言报号；**禁止**在本函数内做"池内取最高"或任何合算
 - 调用方清单：`API-ITEM-007`/`008`（穿脱时注入／撤销）、`MOD-CHR`（读档后重建注入集合）、`MOD-UI`（单件明细）
-- ⛔ 缺口：逐件抗性档位值 ⛔`OPEN-0226`（归 B8）；增益位三槽的内容 ⛔ 归 B11 `RUN-BUFF-SLOTS`，本组不预留节点
+- ⛔ 缺口：逐件抗性档位值 ✅已解除〔`ADR-0028`〕`OPEN-0226`（归 B8）；增益位三槽的内容 ⛔ 归 B11 `RUN-BUFF-SLOTS`，本组不预留节点
 
 ### API-ITEM-014  `QuoteRepair(InstanceId)`  [契约已定]
 - 上游：↑ `需/24-equip-item 第 3.4.1 节` `[已定]`（材料／时间／体力三系数、每若干次维修上限递减、M4 需同种奇物、第 6 次起材料加价）
@@ -146,7 +146,7 @@
 - 幂等 / 副作用：绑定幂等（覆盖）、撤销幂等（不存在返回 0）；副作用 = 写两张表
 - 失败语义：`RowId` 无腐坏行 → **不投**并记信息（生皮会坏、鞣革不坏 = 表行差异，不是代码分支）；队列投递失败 → 断言（不得静默丢到期）
 - 调用方清单：`API-ITEM-001`/`002`（入包／出包时同步投撤）、`MOD-BLD`（B8 仓储减缓倍率变更时重绑）、`MOD-ECO`（B9 尸体阶段）、`MOD-FOOD`（食材三层）
-- ⛔ 缺口：减缓倍率的值归 B8；**环境成立判定**（是否涉水／是否极寒）归 `MOD-ECO`／`MOD-WRL`，且 ⛔`OPEN-0229` 使"极寒且 CW 不足"这一条件首版无法判定
+- ⛔ 缺口：减缓倍率的值归 B8；**环境成立判定**（是否涉水／是否极寒）归 `MOD-ECO`／`MOD-WRL`，且 ✅已解除〔`ADR-0028`〕`OPEN-0229` 使"极寒且 CW 不足"这一条件首版无法判定
 
 ### API-ITEM-019  `SavePreset` ｜ `GetPresetGap`  [契约已定]
 - 上游：↑ `需/24-equip-item 第 5.3 节`（三套快速装束）

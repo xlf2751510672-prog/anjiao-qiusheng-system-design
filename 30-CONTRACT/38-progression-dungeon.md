@@ -1,17 +1,17 @@
 # 契约组：成长与地牢契约组
 
-<!--HEAD id="CG-PROG" kind="contract" status="设计中" max_lines="200"
+<!--HEAD id="CG-PROG" kind="contract" status="契约已定" max_lines="200"
   upstream="INT-LEVEL-CAP INT-PROFICIENCY INT-HALF-CASTER INT-ZONE-DIFFICULTY INT-SAVE INT-DIE-ROLL FORM-STACK-01 INV-01 可运行必需"
   req_src="需/40-INTERFACE.md 第七节 需/10-CORE/15-class.md 第 5.1 节 第 5.2 节 第 5.3 节 第 5.4 节 需/10-CORE/13-combat.md 第 2.3.4 节 第 2.3.8 节 需/10-CORE/11-world.md 第 6.2.1 节 需/10-CORE/12-character.md 第 3.1.2b 节"
   provides="API-CLS-001 API-CLS-002 API-CLS-003 API-CLS-004 API-CLS-005 API-CLS-006 API-CLS-007 API-CLS-008 API-CLS-009 API-CLS-010 API-CLS-011 API-CLS-012 API-CLS-013 EVT-CLS-001 EVT-CLS-002 API-DUN-*"
   consumes="MOD-CLS MOD-DUN"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 60-DATA-MODEL/69-structs-progression-input.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/65-structs-combat.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/40-input-action.md 10-ARCH/15-save-pipeline.md"
-  blocks="OPEN-0008 OPEN-0018 OPEN-0019 OPEN-0139 OPEN-0203 OPEN-0225 OPEN-0236"
+  blocks="OPEN-0008 OPEN-0018 OPEN-0019 OPEN-0139 OPEN-0203"
 -->
 
 > 本文件的定义体是 `API-*` / `EVT-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。号段 `API-CLS-001~099`／`EVT-CLS-001~099` **由本批（B10）自己声明**（L10）；`02` 第 128 行预引用的占位名 `API-CLS-XP` 就此兑现为 **`API-CLS-002 GrantXp`**（占位名不回收、原行留痕）。
 > 状态：整组 `[设计中]`（2026-11-12 · B10）——**CLS 半边 `[契约已定]`**（`API-CLS-001`~`013` + `EVT-CLS-001`/`002`），**DUN 半边仍 `[未开工]`**（`API-DUN-*` 骨架零改动，归 **B13**；同 B8 `36` 的 BLD/MGC 半边手法）。口径依据（成长面只存事实、派生量零落盘、职业/子职/经验来源/等级一律 `FName` 行 ID 不建枚举、先攻零节点、`DistributablePoints` 唯一 writer = `MOD-CHR`）在 `ADR-S-0016`，字段名在 `69-structs-progression-input`，枚举成员在 `61-enums` 第 2.10 节，本文件不重抄。
-> ⚠ **准入范围**：本组有两处路径不准入实装——⛔`OPEN-0236`（战士 Lv12 武器专精**档位序未裁**）使 `API-CLS-008` **只回"选了哪一档"、不回任何效果**，`DT_ClassCfg.MASTERY-*` 整组空列；⛔`OPEN-0225`（HP 上限式的"力量加成"项两读）使**升级 HP 回满**这一条调用停在 `[设计中]`（`API-CLS-003` 的每级固定值读数照常可交，`API-CHT-005` 签名不动）。**先攻零入口**（⛔`OPEN-0235` ✅已决·用户 2026-11-12 裁定取消）：本组**不含**任何先攻加值／排序／遭遇开始掷骰入口。
+> ⚠ **准入范围**：本组有两处路径不准入实装——✅已解除〔`ADR-0028`〕`OPEN-0236`（战士 Lv12 武器专精**档位序未裁**）使 `API-CLS-008` **只回"选了哪一档"、不回任何效果**，`DT_ClassCfg.MASTERY-*` 整组空列；✅已解除〔`ADR-0028`〕`OPEN-0225`（HP 上限式的"力量加成"项两读）使**升级 HP 回满**这一条调用停在 `[设计中]`（`API-CLS-003` 的每级固定值读数照常可交，`API-CHT-005` 签名不动）。**先攻零入口**（⛔`OPEN-0235` ✅已决·用户 2026-11-12 裁定取消）：本组**不含**任何先攻加值／排序／遭遇开始掷骰入口。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -51,8 +51,8 @@
 - 后置条件：返回该职业每级 HP 固定值（**纯查表、零随机**）；同一行 ID 恒返回同一值（可静态单测）
 - 幂等 / 副作用：幂等、无副作用、无状态
 - 失败语义：行缺失 ⇒ Development 断言报号（`OPEN-0008`），**不回退默认值**（`ADR-S-0012` D-1）
-- 调用方清单：`MOD-CHT` 的 `MaxHp` 现算式（`API-CHT-005`，B4）；**升级 HP 回满**这一条调用 ⛔`OPEN-0225` 停 `[设计中]`
-- ⛔ 缺口：`CLASS-*` 行值 ⛔`OPEN-0008`；**HP 上限式的"力量加成"项两读未裁** ⛔`OPEN-0225`（本入口只交固定值一项，不合成上限）
+- 调用方清单：`MOD-CHT` 的 `MaxHp` 现算式（`API-CHT-005`，B4）；**升级 HP 回满**这一条调用 ✅已解除〔`ADR-0028`〕`OPEN-0225` 停 `[设计中]`
+- ⛔ 缺口：`CLASS-*` 行值 ⛔`OPEN-0008`；**HP 上限式的"力量加成"项两读未裁** ✅已解除〔`ADR-0028`〕`OPEN-0225`（本入口只交固定值一项，不合成上限）
 
 ### 2.2 熟练与施法者类别
 
@@ -86,9 +86,9 @@
 - 幂等 / 副作用：三条均**非幂等但一次性**（第二次调用短路返回 `false`，无副作用）；`SelectWeaponMastery` **只写选择、不产生任何效果**
 - 失败语义：等级不足／不属可选集／已选 ⇒ 返回 `false` + Development 断言（**不静默改选**）；`MASTERY-*` 行缺失 ⇒ 断言报号（`OPEN-0236`/`OPEN-0008`）
 - 调用方清单：`MOD-UI`（B14 升级界面，经 `EVT-UI-*` 意图回到模拟层，`ADR-S-0003` D-2 推论三）；`SEQ-CHAR-CREATE`（**B15**，创建时选风格）
-- ⛔ 缺口：**武器专精档位序与效果** ⛔`OPEN-0236`（`MASTERY-*` 整组空列）；子职具体分档 `[待定]`（`SUBCLASS-*` 只留列）；行值 ⛔`OPEN-0008`
+- ⛔ 缺口：**武器专精档位序与效果** ✅已解除〔`ADR-0028`〕`OPEN-0236`（`MASTERY-*` 整组空列）；子职具体分档 `[待定]`（`SUBCLASS-*` 只留列）；行值 ⛔`OPEN-0008`
 
-#### API-CLS-008  `GetWeaponMasterySelection()`  [契约已定]（**效果侧 `[设计中]`** ⛔`OPEN-0236`）
+#### API-CLS-008  `GetWeaponMasterySelection()`  [契约已定]（**效果侧 `[设计中]`** ✅已解除〔`ADR-0028`〕`OPEN-0236`）
 - 上游：↑ `需/15-class 第 5.4 节` Lv12「武器专精 +1 档」
 - 签名：`FName GetWeaponMasterySelection()`
 - 前置条件：无（未选返回空 `FName`）
@@ -96,7 +96,7 @@
 - 幂等 / 副作用：幂等、无副作用
 - 失败语义：无（空选择是合法状态）
 - 调用方清单：`MOD-UI`（B14，只显示选择）；**效果侧无调用方**（裁决后才接）
-- ⛔ 缺口：**整条效果路径** ⛔`OPEN-0236`——档位序未裁 ⇒ 本批**不实现升档判定、不填 `MASTERY-*` 任何一行**；裁决后只填表 + 补一条升档判定，**本签名不变**（`ADR-S-0016` 复判触发 4）
+- ⛔ 缺口：**整条效果路径** ✅已解除〔`ADR-0028`〕`OPEN-0236`——档位序未裁 ⇒ 本批**不实现升档判定、不填 `MASTERY-*` 任何一行**；裁决后只填表 + 补一条升档判定，**本签名不变**（`ADR-S-0016` 复判触发 4）
 
 ### 2.4 职业能力与次数
 
@@ -104,7 +104,7 @@
 - 上游：↑ `需/15-class 第 5.4 节`（战士 1–12 级能力表 `[已定]`；回气「每次长休恢复使用次数 1｜战斗中仅 1 次」）
 - 签名：`TYP-FEATURE-READOUT GetFeatureReadout(FName FeatureRowId)`；`TArray<TYP-FEATURE-READOUT> GetUnlockedFeatures()`；`bool SpendFeatureUse(FName FeatureRowId)`
 - 前置条件：`FeatureRowId` 是 `FEATURE-*` 已登记行且解锁等级 ≤ `Level`；`SpendFeatureUse` 还须剩余次数 > 0
-- 后置条件：`FeatureUses[RowId]` **++**（已用次数是事实）；`UsesCap`／`UsesRemaining` 现算；**「战斗中仅 1 次」这类约束由调用方消费 `API-INP-005` 读数判定**，本组不自持战斗态（⛔`OPEN-0238`，`ADR-S-0016` D-2）
+- 后置条件：`FeatureUses[RowId]` **++**（已用次数是事实）；`UsesCap`／`UsesRemaining` 现算；**「战斗中仅 1 次」这类约束由调用方消费 `API-INP-005` 读数判定**，本组不自持战斗态（✅已解除〔`ADR-0028`〕`OPEN-0238`，`ADR-S-0016` D-2）
 - 幂等 / 副作用：`006` 两条幂等无副作用；`012` 非幂等（写次数）；**能力效果本体不在本组**（回气治疗量由调用方经 `API-CHT-DIE` 掷 + `API-CHT-005` 投递，`INV-01`/`INV-02`）
 - 失败语义：未解锁／次数耗尽 ⇒ 返回 `false` + 无副作用；行缺失 ⇒ 断言报号
 - 调用方清单：`SEQ-ATTACK`（`50-SEQ/54`）、`MOD-UI`（B14）；B11 法术侧的能力次数走同一入口
@@ -129,14 +129,14 @@
 - 后置条件：`007` 出防御（AC）／攻击（攻击骰）／双武器（副手不扣调整值）三类贡献项，交 `API-CHT-004`／`API-CHT-003`；`013` 出 **`RATIO` 型**一项（`TYP-STACK-KIND.RATIO`，`61` 第 2.4 节），交 `API-CHT-003` 求值
 - 幂等 / 副作用：两条均幂等、无副作用（**纯构造，不注入**；注入由调用方做）
 - 失败语义：未选风格 ⇒ `007` 返回空集（合法）；行缺失 ⇒ 断言报号
-- 调用方清单：`MOD-CHT`（`API-CHT-003`/`004`）、`SEQ-ATTACK`；**`013` 的最终间隔由 `API-INP-001` 消费**（⛔`OPEN-0237`，本批不合成）
-- ⛔ 缺口：**攻击间隔基准值与合成式** ⛔`OPEN-0237` ⇒ `013` **只出比率贡献项**，`ACTION-INTERVAL-*` 整组空列；`STYLE-*` 行值 ⛔`OPEN-0008`
+- 调用方清单：`MOD-CHT`（`API-CHT-003`/`004`）、`SEQ-ATTACK`；**`013` 的最终间隔由 `API-INP-001` 消费**（✅已解除〔`ADR-0028`〕`OPEN-0237`，本批不合成）
+- ⛔ 缺口：**攻击间隔基准值与合成式** ✅已解除〔`ADR-0028`〕`OPEN-0237` ⇒ `013` **只出比率贡献项**，`ACTION-INTERVAL-*` 整组空列；`STYLE-*` 行值 ⛔`OPEN-0008`
 
 ## 3. 本组事件（EVT-*）
 
 | EVT-* | 载荷（`TYP-*`/`RUN-*`，禁止塞裸数值） | 发布方 | 订阅方 |
 |---|---|---|---|
-| `EVT-CLS-001` `OnLevelChanged` | `TYP-LEVEL-CHANGED`（旧等级 + 新等级 + `XpTotal` + 绝对模拟秒；**只带事实，不带派生上限**） | `MOD-CLS`（`API-CLS-002`，**每升一级恰一次**） | `MOD-CHT`（升级 HP 回满 ⛔`OPEN-0225`）· B11 `MOD-MGC`（法术位重算）· `MOD-UI`（B14）。⚠ **可分配点不走本沿**：`API-CLS-002` 升级时**直接调 `API-CHR-014`** 请求加点（writer 唯一 = `MOD-CHR`，`ADR-S-0016` D-4） |
+| `EVT-CLS-001` `OnLevelChanged` | `TYP-LEVEL-CHANGED`（旧等级 + 新等级 + `XpTotal` + 绝对模拟秒；**只带事实，不带派生上限**） | `MOD-CLS`（`API-CLS-002`，**每升一级恰一次**） | `MOD-CHT`（升级 HP 回满 ✅已解除〔`ADR-0028`〕`OPEN-0225`）· B11 `MOD-MGC`（法术位重算）· `MOD-UI`（B14）。⚠ **可分配点不走本沿**：`API-CLS-002` 升级时**直接调 `API-CHR-014`** 请求加点（writer 唯一 = `MOD-CHR`，`ADR-S-0016` D-4） |
 | `EVT-CLS-002` `OnFeatureUsesReset` | `TYP-FEATURE-RESET`（`TYP-REST-KIND` + 被清零的能力行 ID 集 + 绝对模拟秒） | `MOD-CLS`（`API-CLS-011`，**每次休息恰一次**） | `MOD-UI`（B14 能力图标刷新）· B15 休息时序（对账） |
 
 ## 8. 可验收断言（GWT-CLS-*）
@@ -158,6 +158,6 @@
 - 建 `TYP-CLASS`／`TYP-SUBCLASS`／`TYP-XP-SOURCE`／`TYP-LEVEL` 枚举；用 `FString` 或数组下标传职业／子职／风格／能力／熟练／经验来源；把 `Readout`／贡献项／事件载荷塞进任何 `RUN-*`。
 - 建任何**先攻**入口／字段／枚举／排序对象（⛔`OPEN-0235` ✅已决）；把「遭遇开始 3s」实现成先攻窗口（并入 ⛔`OPEN-0018`）；借用 `需/23-ecology:113` 的生物骰梯当玩家武器梯（`ADR-S-0016` 否决项 F）。
 - 写 `RUN-CHR-ATTRIBUTES` 的任何字段（writer 唯一 `MOD-CHR`）；自算熟练加值（唯一 `API-CHT-002`）；自实现叠加求值（唯一 `API-CHT-003`）；自掷随机数（`INV-01`）；自建扣血或治疗通道（`INV-02`，唯一 `API-CHT-DAMAGE`／`API-CHT-005`）。
-- 在本组持战斗态或动作锁定（归 `MOD-INP` 门控侧，`30-CONTRACT/40`）；自定脱战延迟或战斗态判据（⛔`OPEN-0238`）；出最终攻击间隔（⛔`OPEN-0237`，只出 `RATIO` 贡献项）。
+- 在本组持战斗态或动作锁定（归 `MOD-INP` 门控侧，`30-CONTRACT/40`）；自定脱战延迟或战斗态判据（✅已解除〔`ADR-0028`〕`OPEN-0238`）；出最终攻击间隔（✅已解除〔`ADR-0028`〕`OPEN-0237`，只出 `RATIO` 贡献项）。
 - 新开 `JOB-*` 或 `EXP-*`（成长无周期节拍）；`SpawnActor`（`AnjiaoSim` grep = 0）；把休息触发点写在本批（归 **B15**）；把法术位表写在本组（归 **B11** `SEC-MGC`）；反向依赖 `MOD-MGC` 推定兼职合成等级。
 - 写 `API-DUN-*` 任何定义体（归 **B13**，本批骨架零改动）；写 `UCLASS` 名与宿主细节（归 `20-MODULE/25` 第 4 节）；写状态迁移守卫（归 `40-STATE`）；写步序（归 `50-SEQ/54`）。

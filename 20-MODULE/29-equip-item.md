@@ -6,7 +6,7 @@
   provides="API-ITEM-001 API-ITEM-002 API-ITEM-003 API-ITEM-004 API-ITEM-005 API-ITEM-006 API-ITEM-007 API-ITEM-008 API-ITEM-009 API-ITEM-010 API-ITEM-011 API-ITEM-012 API-ITEM-013 API-ITEM-014 API-ITEM-015 API-ITEM-016 API-ITEM-017 API-ITEM-018 API-ITEM-019 EVT-ITEM-001 EVT-ITEM-002 EVT-ITEM-003 EVT-ITEM-004 EVT-ITEM-005 TYP-SLOT TYP-ITEM-KIND TYP-QUALITY TYP-DURA-BAND TYP-ENCUMBRANCE-BAND TYP-WEAR-CAUSE TYP-STACK-KEY RUN-ITEM-INSTANCE RUN-INVENTORY RUN-EQUIPPED RUN-SPOILAGE RUN-ITEM-PRESET"
   consumes="API-CHR-004 API-CHR-005 API-CHR-009 API-CHR-013 API-CHT-003 API-CHT-004 API-CHT-005 API-WRL-001 API-WRL-007"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/34-container-item.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 60-DATA-MODEL/66-structs-container.md 60-DATA-MODEL/61-enums.md 40-STATE/42-encumbrance.md 40-STATE/47-equip-dura.md"
-  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0226 OPEN-0229 OPEN-0230"
+  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133"
 -->
 
 > 一句话身份：**全工程唯一的"哪一件、在哪个容器、占多重、还剩多少耐久"四问的权威**——别的模块可以决定"该给什么加值、该扣多少耐久、该在哪一档惩罚"，只有本模块决定"实例的身份、堆叠的合并、耐久的当前值、重量的合计"。
@@ -32,9 +32,9 @@
 | AC 合计、抗性倍率判定、HP 写入 | `MOD-CHT`（B4，`API-CHT-001`／`004`／`005`） | 本模块直写 `CurrentHp` 或算出第二个 AC |
 | 设施侧两层损耗（L2 耗材税 + L3 状态衰减） | `MOD-BLD`（B8，`SM-FACILITY-STATE` 留在 `40-STATE/44`） | 两侧共用 HP 组件、共用公式或共用状态机（↑ `ADR-0006`、`OPEN-0096` ✅） |
 | 食材三层腐坏与尸体四阶段的**结算后果** | `MOD-FOOD`（**B8**）／`MOD-ECO`（B9） | 本模块在到期回调里自己改可食性或阶段 |
-| 仓储减缓倍率的**数值与作用轴**（冰窖／防腐地窖／烘干） | ⛔`OPEN-0231`／`OPEN-0232`（B8 复核：两轴互斥 + 烘干架同轴两值；B8 已交 `API-BLD-015` 但**只出来源行 ID**） | 本模块给 `SlowdownSourceRowId` 配一个倍率值 |
-| 装备逐件**抗性档位值** | ⛔`OPEN-0226`（B8 复核：本层不编来源表，`MITIG-*` 首版空集；装备注入路径待该号关闭后由内容批次落值） | 本模块编一张抗性档位表 |
-| 失温档判定与后果、CW／WP 的**环境需求档** | ⛔`OPEN-0229` 未指派（预计 B9） | 本模块把 CW 合计与某档比较后发后果 |
+| 仓储减缓倍率的**数值与作用轴**（冰窖／防腐地窖／烘干） | ✅已解除〔`ADR-0028`〕`OPEN-0231`／`OPEN-0232`（B8 复核：两轴互斥 + 烘干架同轴两值；B8 已交 `API-BLD-015` 但**只出来源行 ID**） | 本模块给 `SlowdownSourceRowId` 配一个倍率值 |
+| 装备逐件**抗性档位值** | ✅已解除〔`ADR-0028`〕`OPEN-0226`（B8 复核：本层不编来源表，`MITIG-*` 首版空集；装备注入路径待该号关闭后由内容批次落值） | 本模块编一张抗性档位表 |
+| 失温档判定与后果、CW／WP 的**环境需求档** | ✅已解除〔`ADR-0028`〕`OPEN-0229` 未指派（预计 B9） | 本模块把 CW 合计与某档比较后发后果 |
 | 移速比率的**应用点**、换装的动作锁定与输入门控 | **B10 已交门控半边**：`API-INP-001`／`003`（`30-CONTRACT/40`）。**移速比率的执行与合算应用点归 B14 角色移动组件**、**"先报价后起锁"的换装链归 B14**（`20-MODULE/33` 第 8.1 节第 8/9 行）；`IMMOBILE` 那条千分比 0 的贡献项**产出方仍是本模块／`SM-ENCUMBRANCE`**（`40-STATE/42`） | 本模块直接写移动组件或自己锁输入 |
 | 维修的**执行**（锻打台／缝纫架、工时、驱动、体力节拍） | `MOD-BLD`（B8） | 本模块自己扣工时或为此起节拍 |
 | 弹药**回收产出**的结算 | B8 弹药产业 | 本模块在 `API-ITEM-017` 里发回收物 |
@@ -55,8 +55,8 @@
 | `API-ITEM-007` | 穿戴：写 `RUN-EQUIPPED` 并出换装耗时读数 | ↑ `INT-SLOT` | 同上 |
 | `API-ITEM-008` | 卸下：撤贡献项与注入，返回耗时读数 | ↑ `INT-SLOT` | 同上 |
 | `API-ITEM-009` | SC 痕迹合计读数（供生态侧结算消费） | ↑ `INT-SC-TRAILEFFECT` | 同上 |
-| `API-ITEM-010` | CW／WP 合计读数（**只读，首版无合法消费方**） | ⛔ `OPEN-0229` | 同上 |
-| `API-ITEM-011` | **耐久唯一 writer**：按原因扣耐久，返回档读数 | ↑ `INT-DURA-MODEL` | 同上（`TOOL_USE` 路径 ⛔`OPEN-0230`） |
+| `API-ITEM-010` | CW／WP 合计读数（**只读，首版无合法消费方**） | ✅已解除〔`ADR-0028`〕`OPEN-0229` | 同上 |
+| `API-ITEM-011` | **耐久唯一 writer**：按原因扣耐久，返回档读数 | ↑ `INT-DURA-MODEL` | 同上（`TOOL_USE` 路径 ✅已解除〔`ADR-0028`〕`OPEN-0230`） |
 | `API-ITEM-012` | 耐久读数：上限现算 + 五档查表（双轴分别给） | ↑ `INT-DURA-MODEL` | 同上 |
 | `API-ITEM-013` | 单件贡献项产出（AC／属性／抗性／移速／CW／WP／SC） | ↑ `FORM-STACK-01` | 同上 |
 | `API-ITEM-014` | 维修报价纯函数（不改 `RepairCount`） | ↑ `INT-DURA-MODEL` | 同上 |
@@ -78,7 +78,7 @@
 - **`API-CHR-004`（B3）**：装备属性加值的投递口，来源标识 = 实例号；卸下即撤销。
 - **`API-CHR-009`（B3）**：超重周期扣体力的合法调用方。**节拍归 `JOB-PRESSURE-TICK`**，本模块只置"超重扣体力标记位"供其读取，不自起周期。
 - **`API-CHT-003`（B4）**：所有合算（移速比率、AC、属性、压制明细）经它完成；本模块只**产出贡献项**，`IMMOBILE` 也表达为"一条千分比为 0 的比率贡献项"，不是第二套输入闸门。
-- **`API-CHT-004`（B4）**：抗性以 `EQUIP` 渠道注入／撤销；**逐件档位值 ⛔`OPEN-0226` 归 B8**，本批只打通渠道。
+- **`API-CHT-004`（B4）**：抗性以 `EQUIP` 渠道注入／撤销；**逐件档位值 ✅已解除〔`ADR-0028`〕`OPEN-0226` 归 B8**，本批只打通渠道。
 - **`API-CHT-005`（B4）**：绷带类治疗的调用方之一——`API-ITEM-016` 只判"能不能用、用掉几件"，HP 的变化只经此。
 - **`API-WRL-001`（`SimSeconds`）**：到期时刻与沿事件载荷的绝对时刻唯一来源（`ADR-S-0008` D-1）。**禁止**读实时秒或帧计数。
 - **`API-WRL-007`（`DeadlineOf`）**：把"日偏移 + 时"换算成绝对截止模拟秒，供 `API-ITEM-018` 投递 `RUN-EXPIRY-QUEUE`（队列宿主 `MOD-WRL`，`Category = SPOILAGE`）。
@@ -106,10 +106,10 @@
 
 | `RUN-*` | 谁写 | 谁读 | 是否持久化（→ 第四层） | 状态 |
 |---|---|---|---|---|
-| `RUN-ITEM-INSTANCE`（逐件实例：行 ID、件数、品质、当前耐久、`RepairCount`、工具次数、两个到期时刻 + **发号器**） | `MOD-ITEM`（唯一：001／002／011／015／016／017） | 013／012／014、`MOD-FOOD`、`MOD-SAV`、`MOD-UI` | **Y**（B7 汇总，发号器不落则读档撞号） | `[契约已定]`（`ToolUseCount` 的规则 ⛔`OPEN-0230`） |
+| `RUN-ITEM-INSTANCE`（逐件实例：行 ID、件数、品质、当前耐久、`RepairCount`、工具次数、两个到期时刻 + **发号器**） | `MOD-ITEM`（唯一：001／002／011／015／016／017） | 013／012／014、`MOD-FOOD`、`MOD-SAV`、`MOD-UI` | **Y**（B7 汇总，发号器不落则读档撞号） | `[契约已定]`（`ToolUseCount` 的规则 ✅已解除〔`ADR-0028`〕`OPEN-0230`） |
 | `RUN-INVENTORY`（容器 → 实例号列表，判定一律按升序） | `MOD-ITEM`（唯一：001／002／003） | 005、`MOD-UI`、`MOD-SAV` | **Y** | `[契约已定]`（容积列 ⛔`OPEN-0133` 首版零字段） |
 | `RUN-EQUIPPED`（十三槽 → 实例号；空槽 = 键缺席） | `MOD-ITEM`（唯一：007／008） | 005／013、`MOD-CHR`、`MOD-UI` | **Y** | `[契约已定]` |
-| `RUN-SPOILAGE`（逐实例到期绑定 + 减缓倍率来源行 ID + 结算方标签） | `MOD-ITEM`（唯一：018） | `JOB-EXPIRY-TICK` 回调、`MOD-FOOD`、`MOD-ECO` | **Y** | `[契约已定]`（B8 已写实：来源行 ID 由 `MOD-BLD` 经 `API-ITEM-018` 重绑注入；**倍率值与作用轴仍 ⛔`OPEN-0231`／`OPEN-0232` 空列**，本模块不存倍率） |
+| `RUN-SPOILAGE`（逐实例到期绑定 + 减缓倍率来源行 ID + 结算方标签） | `MOD-ITEM`（唯一：018） | `JOB-EXPIRY-TICK` 回调、`MOD-FOOD`、`MOD-ECO` | **Y** | `[契约已定]`（B8 已写实：来源行 ID 由 `MOD-BLD` 经 `API-ITEM-018` 重绑注入；**倍率值与作用轴仍 ✅已解除〔`ADR-0028`〕`OPEN-0231`／`OPEN-0232` 空列**，本模块不存倍率） |
 | `RUN-ITEM-PRESET`（三套 × 十三槽的**行 ID** + 名字） | `MOD-ITEM`（唯一：019） | `MOD-UI`（缺口高亮）、`MOD-SAV` | **Y**（玩家输入，不是派生量） | `[契约已定]` |
 | 负重合计与档、耐久上限与档、CW／WP／SC 合计、AC 与属性合算值、移速比率、维修成本、堆叠键、增益位内容 | **无人写**（每次现算：内容表 + `API-CHT-003`） | 经 `API-*` 查询 | **N**（D-7；`GWT-ITEM-03` 的 grep 项） | `[契约已定]` |
 
@@ -135,7 +135,7 @@
 - **时序**：`SEQ-BOOT`（`50-SEQ/51`，仍 `[未开工]`）是本批四组空列的断言落点（缺行即报 `OPEN-0226`／`0229`／`0230`／`0026`，`GWT-ITEM-07`）；`SEQ-CRAFT`（`50-SEQ/55`，B8 已写实并转 `[契约已定]`）消费 001 的取得入口；`SEQ-EXTRACT`（`50-SEQ/56`，仍 `[未开工]`）消费 002／003 与卸载清理；`SEQ-DAILY-TICK` 不含本批步骤（周期项已全数交给到期队列）。
 - **架构**：`ARC-OWNERSHIP` D-1（宿主级别）／D-3（禁 Actor 引用 ⇒ 实例号寻址）／D-5（唯一写入方）／D-7（持久化归属）；`ARC-TOPOLOGY` D-2／D-7；`ARC-TICK` D-4／D-5；`ARC-SAVEPIPELINE`（B7 汇总五个 `RUN-ITEM-*`）。
 - **口径决策**：`ADR-S-0011`（D-1~D-8）；与 `ADR-S-0008`／`0009`／`0010` 同构（真源最少、派生全算、三条路径共用同一段代码）。
-- **下游指针**：存档字段与迁移 → `MOD-SAV`（B7）；`DT_ItemCfg` 九组行落地 → B6；重量条／耐久条与档色／预设缺口高亮／双轴分别显示 → `MOD-UI`（B14）；维修执行（`API-BLD-018`/`019`）、弹药回收（`API-BLD-017`）、仓储减缓来源行读写（`API-BLD-015`）→ **B8 已写实**（`30-CONTRACT/36`）；逐件抗性档位值仍 ⛔`OPEN-0226`；SC 结算与 CW 环境需求档 → B9；**投射物触发点与"损毁件不可攻击"→ B10 已交**（`API-ITEM-017` 由 `SEQ-ATTACK` A3 恰调一次；损毁判定**改派到门控准入** `API-INP-001` 读 `API-ITEM-012`，原写 `MOD-CHT` 会连带被 ⛔`OPEN-0224` 卡住）；**换装链与移速应用点 → B14**（门控读数 B10 已交）。
+- **下游指针**：存档字段与迁移 → `MOD-SAV`（B7）；`DT_ItemCfg` 九组行落地 → B6；重量条／耐久条与档色／预设缺口高亮／双轴分别显示 → `MOD-UI`（B14）；维修执行（`API-BLD-018`/`019`）、弹药回收（`API-BLD-017`）、仓储减缓来源行读写（`API-BLD-015`）→ **B8 已写实**（`30-CONTRACT/36`）；逐件抗性档位值仍 ✅已解除〔`ADR-0028`〕`OPEN-0226`；SC 结算与 CW 环境需求档 → B9；**投射物触发点与"损毁件不可攻击"→ B10 已交**（`API-ITEM-017` 由 `SEQ-ATTACK` A3 恰调一次；损毁判定**改派到门控准入** `API-INP-001` 读 `API-ITEM-012`，原写 `MOD-CHT` 会连带被 ✅已解除〔`ADR-0028`〕`OPEN-0224` 卡住）；**换装链与移速应用点 → B14**（门控读数 B10 已交）。
 
 ## 8. 缺口登记（需求层未 `[已定]` 处，本层只留接缝）
 

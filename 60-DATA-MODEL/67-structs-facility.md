@@ -5,7 +5,7 @@
   req_src="需/20-SYSTEM/21-building.md 第 1.3 节 第 3 节 第 4.0.5 节 第 4.2.1 节 需/20-SYSTEM/22-food.md 第 1.4 节 第 2.4 节 第 5 节 需/10-CORE/11-world.md 第 6.2.1 节 需/30-DATA/30-SCHEMA.md"
   provides="TYP-* RUN-*" consumes="MOD-BLD MOD-FOOD MOD-ITEM MOD-WRL MOD-SAV MOD-UI"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/36-magic-facility.md 30-CONTRACT/39-food-craft.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/63-table-mapping.md 60-DATA-MODEL/66-structs-container.md 40-STATE/44-facility-equip-dura.md 95-DECISION/51-ADR/ADR-S-0014-facility-production.md"
-  blocks="OPEN-0008 OPEN-0231 OPEN-0232 OPEN-0233"
+  blocks="OPEN-0008"
 -->
 
 > 状态：`[设计中]`（2026-11-11 · B8）。本文件是 `62`／`65`／`66` 的**同族第四分册**（`62` = 时钟／到期／属性与压力，`65` = 骰子／伤害／叠加，`66` = 容器物品，`67` = 设施与食物；`68` = 生态（B9）、`69` 经济势力起逐批立）。**分册之间不重复定义同一节点**，跨面引用一律写节点 ID。
@@ -21,9 +21,9 @@
 | `RUN-FACILITY-SLOTS` / `TYP-PRODUCTION-SLOT` | `USTRUCT` + 容器 | 第 2.2 节 | **Y** | `MOD-BLD`（**非料理生产链**的周期槽） | `[契约已定]` |
 | `RUN-CRAFT-SLOTS` / `TYP-CRAFT-SLOT` | `USTRUCT` + 容器 | 第 2.3 节 | **Y** | `MOD-FOOD`（**料理出锅槽**；与 2.2 按 writer 分家，`ADR-S-0014` D-5） | `[契约已定]` |
 | `RUN-FACILITY-WEAR` / `TYP-FACILITY-DECAY` | `USTRUCT` + 容器 | 第 2.4 节 | **Y** | `MOD-BLD`（**损耗层 L3**；损耗层 L2 **零字段**，见 2.4 末） | `[契约已定]`（逐维度的量与档边界 ⛔`OPEN-0008`） |
-| `RUN-FACILITY-STORAGE` / `TYP-STORAGE-HOST` | `USTRUCT` + 容器 | 第 2.5 节 | **Y** | `MOD-BLD`（**只存宿主与减缓来源，不存内容**） | `[契约已定]`（减缓倍率值 ⛔`OPEN-0231`/`OPEN-0232`） |
+| `RUN-FACILITY-STORAGE` / `TYP-STORAGE-HOST` | `USTRUCT` + 容器 | 第 2.5 节 | **Y** | `MOD-BLD`（**只存宿主与减缓来源，不存内容**） | `[契约已定]`（减缓倍率值 ✅已解除〔`ADR-0028`〕`OPEN-0231`/`OPEN-0232`） |
 | `RUN-FOOD-MONOTONY` / `TYP-MONOTONY-ENTRY` | `USTRUCT` + 容器 | 第 2.6 节 | **Y** | `MOD-FOOD`（`API-FOOD-010`） | `[契约已定]` |
-| 查询值与事件载荷（读数列于第 2.7 节，**八条事件载荷**） | `USTRUCT`（临时） | 第 2.7 节 | **N** | `MOD-BLD`／`MOD-FOOD` 派生 | `[契约已定]`（防疫效果读数的消费侧 ⛔`OPEN-0233`） |
+| 查询值与事件载荷（读数列于第 2.7 节，**八条事件载荷**） | `USTRUCT`（临时） | 第 2.7 节 | **N** | `MOD-BLD`／`MOD-FOOD` 派生 | `[契约已定]`（防疫效果读数的消费侧 ✅已解除〔`ADR-0028`〕`OPEN-0233`） |
 | `DT_FacilityCfg` / `DT_FoodCfg` | DataTable RowStruct | 第 3 节 | N（随包静态） | 内容表管线 B6 + `MOD-BLD`／`MOD-FOOD` 读 | `[契约已定]`（形状）；`SLOWDOWN-*`／`MEDICAL-*`／`RECOVERY-*` 三组 ⛔ 不准填值 |
 
 ## 2. 定义体（七列格式：字段 / UE 类型 / 单位取值域 / 谁写 / 谁读 / 持久化 / 上游）
@@ -106,7 +106,7 @@
 |---|---|---|---|---|---|---|
 | `FacilityInstanceId` | `int64` | 宿主设施实例号 | `MOD-BLD` | 同上 | **Y** | `ADR-S-0014` D-4 |
 | `ContainerRowIds` | `TArray<FName>` | 该设施提供的容器行 ID（一件地窖可给多个容器行）。**扣料族序**（背包 → 最近密封仓 → 分类柜 → 木箱 → 地窖）由 `STORAGE-ORDER-*` 行给族序、"最近"由 `OccupiedCells` 与角色格键**现算**，**不落盘位次** | `MOD-BLD` | `API-FOOD-002`、`MOD-UI` | **Y** | ↑ `需/21-building 第 4.2.1 节` |
-| `SlowdownSourceRowId` | `FName` | 腐坏减缓的**来源行 ID**（`SLOWDOWN-*` 行）。**空 = 无减缓** ⇒ 无仓储路径照常可跑；**非空而倍率缺行 → `SEQ-BOOT` 断言并报 ⛔`OPEN-0231`／`OPEN-0232`**，禁止按"倍率 = 1"续跑。**本层不存倍率值** | `MOD-BLD`（落成／升级／拆除时同步） | `API-ITEM-018`（投绑定）、`API-FOOD-013`（合成 span） | **Y** | ↑ `INT-SPOILAGE-MODEL` ③ · ⛔`OPEN-0231` `OPEN-0232` |
+| `SlowdownSourceRowId` | `FName` | 腐坏减缓的**来源行 ID**（`SLOWDOWN-*` 行）。**空 = 无减缓** ⇒ 无仓储路径照常可跑；**非空而倍率缺行 → `SEQ-BOOT` 断言并报 ✅已解除〔`ADR-0028`〕`OPEN-0231`／`OPEN-0232`**，禁止按"倍率 = 1"续跑。**本层不存倍率值** | `MOD-BLD`（落成／升级／拆除时同步） | `API-ITEM-018`（投绑定）、`API-FOOD-013`（合成 span） | **Y** | ↑ `INT-SPOILAGE-MODEL` ③ · ✅已解除〔`ADR-0028`〕`OPEN-0231` `OPEN-0232` |
 
 ### 2.6 RUN-FOOD-MONOTONY  `FAnjiaoFoodMonotony`  [契约已定]
 
@@ -140,7 +140,7 @@
 | `TYP-PLACE-CHECK` / `TYP-BUILD-QUOTE` | 占地与建造报价 | 冲突格键清单、`bool 可放`；材料清单、工时、体力与饥饿消耗、`bool 可分段` | `API-BLD-*`（`36`） | `MOD-UI`、`SEQ-*` |
 | `TYP-FACILITY-READOUT` / `TYP-PRODUCTION-READOUT` | 设施与产能读数 | 状态档（派生）、`Tier`、损耗层 L3 逐维度读数、槽占用、L2 槽余量（派生） | `API-BLD-*` | `MOD-UI`、S3、S6 |
 | `TYP-SLOWDOWN-READOUT` / `TYP-STORAGE-READOUT` | 仓储读数 | 减缓来源行 ID、宿主容器行清单、扣料族序（**倍率值 ⛔ 不落本载荷**） | `API-BLD-*` | `API-ITEM-018`、`API-FOOD-013` |
-| `TYP-RECOVERY-OUTCOME` / `TYP-MEDICAL-READOUT` | 弹药回收与医疗防疫产能 | 回收产出清单（行值 ⛔`OPEN-0008`）；逐件设施的**只读产能读数**（⛔`OPEN-0233`：效果侧零字段） | `API-BLD-*` | `MOD-ITEM`、`MOD-UI` |
+| `TYP-RECOVERY-OUTCOME` / `TYP-MEDICAL-READOUT` | 弹药回收与医疗防疫产能 | 回收产出清单（行值 ⛔`OPEN-0008`）；逐件设施的**只读产能读数**（✅已解除〔`ADR-0028`〕`OPEN-0233`：效果侧零字段） | `API-BLD-*` | `MOD-ITEM`、`MOD-UI` |
 | `TYP-BLD-DAILY-OUTCOME` / `TYP-ASSESS-OUTCOME` | S3 与 S6 回报 | 补算项数、L3 推进维度数、未完成项数；F 档判定输入面（**结论归 `MOD-ECON`，B12**） | `API-BLD-DAILY`/`API-BLD-DAILY-ASSESS` | `SEQ-DAILY-TICK` S8 |
 | `TYP-CRAFT-COLLECTED` / `TYP-FOOD-SPOILED` / `TYP-MEAL-INGESTED` / `TYP-MONOTONY-CHANGED` | 四条食物侧事件载荷 | 见 `39` 第 3 节（**只带身份 + 数值 + 绝对时刻，不带结算结果**） | `MOD-FOOD` | 订阅方见 `39` 第 3 节 |
 | `TYP-FACILITY-STATE-CHANGED` / `TYP-BUILD-FINISHED` / `TYP-PRODUCTION-COMPLETED` / `TYP-FACILITY-WEAR-CHANGED` | 四条设施侧事件载荷 | 见 `36` 第 3 节（**只发跨档沿与落成／产出事实**，不带"该怎么反应"） | `MOD-BLD` | 订阅方见 `36` 第 3 节 |
@@ -158,19 +158,19 @@
 | | `WEAR-L3-*` | `MOD-BLD` / S3 | **触发标签列**（取值域 = `TYP-WEAR-TRIGGER` 四成员，`61-enums` 第 2.8 节）、每步量、档边界、周期长度（仅 `PER_PERIOD_DAY` 用）（`ADR-S-0014` D-3） | `[契约已定]` 形状 |
 | | `STORAGE-ORDER-*` | `API-FOOD-002` | 扣料的容器族序（"最近"由格键现算，不入表） | `[契约已定]` 形状 |
 | | `ASSESS-*` | `API-BLD-DAILY-ASSESS` | F 档双因子边界、住所品质输入 | `[契约已定]` 形状 |
-| | ⛔ `SLOWDOWN-*` | `API-BLD-*` → `API-FOOD-013` | 减缓倍率与**作用轴** | ⛔`OPEN-0231`/`OPEN-0232`，**空列** |
-| | ⛔ `MEDICAL-*` | `API-BLD-*`（只读产能） | 蒸汽房／隔离棚／焚化炉／剥皮架的**防疫效果** | ⛔`OPEN-0233`，**空列** |
+| | ⛔ `SLOWDOWN-*` | `API-BLD-*` → `API-FOOD-013` | 减缓倍率与**作用轴** | ✅已解除〔`ADR-0028`〕`OPEN-0231`/`OPEN-0232`，**空列** |
+| | ⛔ `MEDICAL-*` | `API-BLD-*`（只读产能） | 蒸汽房／隔离棚／焚化炉／剥皮架的**防疫效果** | ✅已解除〔`ADR-0028`〕`OPEN-0233`，**空列** |
 | | ⛔ `RECOVERY-*` | `API-BLD-017` | 弹药回收率（**叠加上限不在此表**，归 `DT_ItemCfg` 的 `PROJ-CAP-*`，⛔`OPEN-0026`） | ⛔`OPEN-0008`，**空列**（↑ `需/21-building 第 5.1 节 链 E` 已 `[已定]`，只等行值） |
 | `DT_FoodCfg` | `SPOIL-BAND-*` / `SPOIL-EXCEPT-*` | `API-FOOD-013`/`014` | 三层档边界；冷冻例外 FLAG、罐装例外的保质期倍率与额外倍率、不可腐坏清单 FLAG | `[契约已定]` 形状 |
 | | `MONOTONY-*` | `API-FOOD-007` | 窗口值（游戏内刻度）、五档系数、下限、**不计入项 FLAG** | `[契约已定]` 形状 |
 | | `BURNT-*` / `MEAL-CAP-*` / `SATIETY-*` | `API-FOOD-005`/`006`/`012` | 焦糊宽限与修正、单道封顶、三档进食阈值 | `[契约已定]` 形状 |
 | | `PREPROC-*` / `FLAVOR-*` | `API-FOOD-008`/`006` | 七项预处理的设施／时长／对象／未做后果；六风味标签 | `[契约已定]` 形状 |
-| | `RISK-*` / `INGEST-*` / `INGEST-INTERRUPT-*` | `API-FOOD-009`/`010`/`011` | 六档生食风险概率、饮水风险、净水产物 FLAG；三档动作时长；打断的损失与理智修正 | `[契约已定]` 形状（⛔`OPEN-0233` 只卡**患病后果**，掷骰与毒素分支不受影响） |
-| | `HUNGER-EFFECT-*` / `METAB-*` | `API-FOOD-015`/`016` | 饥饿档的三类效果；日代谢四参数（基础量／昼夜分账比／长休倍率／单日封顶） | `[契约已定]` 形状（取整口径 ⛔`OPEN-0223`，只在 `MOD-CHR` 一处落） |
+| | `RISK-*` / `INGEST-*` / `INGEST-INTERRUPT-*` | `API-FOOD-009`/`010`/`011` | 六档生食风险概率、饮水风险、净水产物 FLAG；三档动作时长；打断的损失与理智修正 | `[契约已定]` 形状（✅已解除〔`ADR-0028`〕`OPEN-0233` 只卡**患病后果**，掷骰与毒素分支不受影响） |
+| | `HUNGER-EFFECT-*` / `METAB-*` | `API-FOOD-015`/`016` | 饥饿档的三类效果；日代谢四参数（基础量／昼夜分账比／长休倍率／单日封顶） | `[契约已定]` 形状（取整口径 ✅已解除〔`ADR-0028`〕`OPEN-0223`，只在 `MOD-CHR` 一处落） |
 
 ## 4. 不许出现的写法
 
-- 复述需求层数值（应写 `↑`）；给未定项拍值（L3）——本文件红线三条：**不得给 ⛔`OPEN-0231`／`OPEN-0232` 填减缓倍率或择作用轴**、**不得给 ⛔`OPEN-0233` 加任何疾病／防疫效果字段**、**不得给 ⛔`OPEN-0008` 提前落任何行值（含 `RECOVERY-*` 的回收率）**。
+- 复述需求层数值（应写 `↑`）；给未定项拍值（L3）——本文件红线三条：**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0231`／`OPEN-0232` 填减缓倍率或择作用轴**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0233` 加任何疾病／防疫效果字段**、**不得给 ⛔`OPEN-0008` 提前落任何行值（含 `RECOVERY-*` 的回收率）**。
 - 把派生量塞进任一 `RUN-*`：`StateBand`／`Progress`／`RemainingSeconds`／`FreshnessBand`／`RemainingRatio`／`MonotonyFactor`／`MonotonyTier`／`MealValue`／`SatietyBand`／`IsBurnt`／`IsToxic`／`FuelRemaining`／`FacilityCount`／`AssessResult`（grep 到即违例）。
 - 用 `TObjectPtr<AActor>`／`AActor*`／数组下标／格键当设施身份；用 `FString` 传档位、维度、驱动类或原因。
 - 给**损耗层 L2** 建任何 next-due 或余量字段（`ADR-S-0014` D-3）；把**损耗层 L3** 与装备耐久共用 HP、公式、档位枚举或状态机（↑ `ADR-0006`、`ADR-S-0011` D-3）。

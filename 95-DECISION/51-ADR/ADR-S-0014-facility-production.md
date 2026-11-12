@@ -6,7 +6,7 @@
   provides="ADR-S-0014 RUN-FACILITY-INSTANCE RUN-FACILITY-SLOTS RUN-FACILITY-WEAR RUN-FACILITY-STORAGE RUN-CRAFT-SLOTS RUN-FOOD-MONOTONY"
   consumes="MOD-BLD MOD-FOOD MOD-ITEM MOD-WRL MOD-SAV MOD-UI"
   load_with="00-ENTRY 10-ARCH/13-tick-scheduling.md 10-ARCH/15-save-pipeline.md 30-CONTRACT/36-magic-facility.md 30-CONTRACT/39-food-craft.md 60-DATA-MODEL/67-structs-facility.md 95-DECISION/51-ADR/ADR-S-0008-game-clock.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 95-DECISION/51-ADR/ADR-S-0013-save-versioning.md"
-  blocks="OPEN-0008 OPEN-0231 OPEN-0232 OPEN-0233"
+  blocks="OPEN-0008"
 -->
 
 **状态**：已接受（用户 2026-11-11「直接开始B8」＝授权按本层推荐推进；本 ADR 只定"设施与生产链的工程口径"，**不新增也不改动任何需求层数值**） ｜ **日期**：2026-11-11 ｜ **决策人**：用户（授权） ｜ **执行**：助手
@@ -99,9 +99,9 @@ B8 要把两张一直 `[未开工]` 的卡（`MOD-BLD`／`MOD-FOOD`）写实，�
 ## 复判触发
 
 1. 需求层统一"小时／游戏时／min"三处单位词 ⇒ D-1 降为照抄（不改签名）。
-2. ⛔`OPEN-0231`／`OPEN-0232` 关闭 ⇒ **只填** `DT_FacilityCfg` 的减缓列组，D-2 的 span 合成式与 `API-FOOD-013`／`API-BLD-*` 的签名**一字不动**。
+2. ✅已解除〔`ADR-0028`〕`OPEN-0231`／`OPEN-0232` 关闭 ⇒ **只填** `DT_FacilityCfg` 的减缓列组，D-2 的 span 合成式与 `API-FOOD-013`／`API-BLD-*` 的签名**一字不动**。
 3. UI 要主动的"快坏了／快落成"提示 ⇒ 加沿事件，**不改签名、不加字段**（D-2 推论一的反面）。
-4. ⛔`OPEN-0233` 关闭 ⇒ 疾病后果的落点在 `MOD-BLD`（蒸汽房／隔离棚／焚化炉）与 B11（法术）两侧；`API-FOOD-010` 的那条分支由 `[设计中]` 转 `[契约已定]`，**签名不变**，D-2/D-3 不受影响。
+4. ✅已解除〔`ADR-0028`〕`OPEN-0233` 关闭 ⇒ 疾病后果的落点在 `MOD-BLD`（蒸汽房／隔离棚／焚化炉）与 B11（法术）两侧；`API-FOOD-010` 的那条分支由 `[设计中]` 转 `[契约已定]`，**签名不变**，D-2/D-3 不受影响。
 5. 玩测发现一帧内到期项过多 ⇒ 按 `ADR-S-0004` D-5 的顺序处置（分摊 → 降频 → 改结构），**禁止异步化**（D-3）。
 6. 若裁定"设施也要有结构耐久" ⇒ 与需求层 `ADR-0006` 冲突，**必须先回需求层**（L4），本 ADR 不预置接缝（D-4）。
 7. ⛔`OPEN-0008`（行数据导入的执行面）开工 ⇒ `DT_FoodCfg`／`DT_FacilityCfg` 的**行值**落表；本批只交列与行 ID 形状，缺行即 `SEQ-BOOT` 断言报号（`ADR-S-0012` D-1/D-2）。

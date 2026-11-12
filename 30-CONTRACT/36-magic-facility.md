@@ -6,12 +6,12 @@
   provides="API-MGC-* API-BLD-001 API-BLD-002 API-BLD-003 API-BLD-004 API-BLD-005 API-BLD-006 API-BLD-007 API-BLD-008 API-BLD-009 API-BLD-010 API-BLD-011 API-BLD-012 API-BLD-013 API-BLD-014 API-BLD-015 API-BLD-016 API-BLD-017 API-BLD-018 API-BLD-019 API-BLD-020 API-BLD-DAILY API-BLD-DAILY-ASSESS EVT-BLD-001 EVT-BLD-002 EVT-BLD-003 EVT-BLD-004"
   consumes="MOD-MGC MOD-BLD MOD-FOOD MOD-ITEM MOD-CHR MOD-WRL MOD-SAV MOD-UI MOD-ECON"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0014-facility-production.md 60-DATA-MODEL/67-structs-facility.md 60-DATA-MODEL/61-enums.md 30-CONTRACT/32-attributes.md 30-CONTRACT/34-container-item.md 30-CONTRACT/39-food-craft.md 40-STATE/44-facility-equip-dura.md 50-SEQ/53-daily-tick.md 50-SEQ/55-craft-flow.md"
-  blocks="OPEN-0008 OPEN-0231 OPEN-0232 OPEN-0233"
+  blocks="OPEN-0008"
 -->
 
 > 本文件的定义体是 `API-MGC-*`／`API-BLD-*`／`EVT-BLD-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。
 > **状态：分裂交付** —— BLD 半边 `[契约已定]`（2026-11-11 · B8），MGC 半边仍 `[未开工]`（归 B11）⇒ **整卡 HEAD 记 `[设计中]`**（L7：只有整卡 `[契约已定]` 才可整文件交实装；实装侧按**逐条**状态取用）。口径依据（时间单位读法、腐坏与进度全派生、到期队列兑现生产节拍、设施身份与生成权、`SEC-FACILITY` 面形状）在 `ADR-S-0014`，字段名在 `67-structs-facility`，本文件不重抄。
-> ⚠ **准入范围**：本组**没有整条不准入实装的契约条**，只有**两条只准交一半**——① ⛔`OPEN-0231`／`OPEN-0232` 使 `API-BLD-015` 只准交**来源行 ID 的读写**，倍率值与作用轴**零字段**（`SlowdownSourceRowId` 为空即无减缓 ⇒ 无仓储路径照常可跑）；② ⛔`OPEN-0233` 使 `API-BLD-020` 只准交**只读产能读数**，蒸汽房／隔离棚／焚化炉／剥皮架的"解除中毒／疾病""疾病不扩散""消除疾病源"三类**效果一律不实现**、`DT_FacilityCfg` 的 `MEDICAL-*` 组留空列。缺口关闭后**只填表**，签名与调用方一字不动。 🗂 **留痕（同批撤除一处误判）**：本节原有第①条「⛔`OPEN-0026` 使 `API-BLD-017` 整条停在 `[设计中]`」，经复核**撤除**——回收率需求层 `[已定]` 且有值（↑ `需/21-building 第 5.1 节 链 E`「战斗后现场回收 **40% 未损箭矢**」），`OPEN-0026` 的现状态只余**叠加上限数值仍留实装期**（↑ `需/50-DECISION/52-OPEN.md` 该号行）⇒ 该号卡的是 `MOD-ITEM` 的 `PROJ-CAP-*` 侧、**不在本组**。`API-BLD-017` 与 `API-BLD-011`~`013` **同型**：契约已定、只等内容批次落 `RECOVERY-*` 行值（⛔`OPEN-0008`）。结论与 `97-OPEN-S` 第二十二批"不登记"四项之② 一致（原写法属本层叙述错误，对齐 `ADR-S-0010` D-8 手法改正、原文留痕不删）。
+> ⚠ **准入范围**：本组**没有整条不准入实装的契约条**，只有**两条只准交一半**——① ✅已解除〔`ADR-0028`〕`OPEN-0231`／`OPEN-0232` 使 `API-BLD-015` 只准交**来源行 ID 的读写**，倍率值与作用轴**零字段**（`SlowdownSourceRowId` 为空即无减缓 ⇒ 无仓储路径照常可跑）；② ✅已解除〔`ADR-0028`〕`OPEN-0233` 使 `API-BLD-020` 只准交**只读产能读数**，蒸汽房／隔离棚／焚化炉／剥皮架的"解除中毒／疾病""疾病不扩散""消除疾病源"三类**效果一律不实现**、`DT_FacilityCfg` 的 `MEDICAL-*` 组留空列。缺口关闭后**只填表**，签名与调用方一字不动。 🗂 **留痕（同批撤除一处误判）**：本节原有第①条「⛔`OPEN-0026` 使 `API-BLD-017` 整条停在 `[设计中]`」，经复核**撤除**——回收率需求层 `[已定]` 且有值（↑ `需/21-building 第 5.1 节 链 E`「战斗后现场回收 **40% 未损箭矢**」），`OPEN-0026` 的现状态只余**叠加上限数值仍留实装期**（↑ `需/50-DECISION/52-OPEN.md` 该号行）⇒ 该号卡的是 `MOD-ITEM` 的 `PROJ-CAP-*` 侧、**不在本组**。`API-BLD-017` 与 `API-BLD-011`~`013` **同型**：契约已定、只等内容批次落 `RECOVERY-*` 行值（⛔`OPEN-0008`）。结论与 `97-OPEN-S` 第二十二批"不登记"四项之② 一致（原写法属本层叙述错误，对齐 `ADR-S-0010` D-8 手法改正、原文留痕不删）。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -114,13 +114,13 @@
 
 ### 2.3 仓储与产业面
 
-#### API-BLD-015 / 016  `GetStorageSlowdown` ｜ `GetDeductionOrder`  [契约已定]（015 的**倍率值零字段**，⛔`OPEN-0231`/`0232`）
+#### API-BLD-015 / 016  `GetStorageSlowdown` ｜ `GetDeductionOrder`  [契约已定]（015 的**倍率值零字段**，✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232`）
 - 上游：↑ `INT-SPOILAGE-MODEL` ③（仓储乘算）· ↑ `需/21-building 第 4.2.1 节`（扣料顺序：背包 → 最近密封仓 → 分类柜 → 木箱 → 地窖，且同容器内优先临期）
 - 签名：`TYP-SLOWDOWN-READOUT GetStorageSlowdown(int64 FacilityInstanceId)`；`TArray<TYP-INGREDIENT-USED> GetDeductionOrder(TArray<TYP-ITEM-AMOUNT> Need, FAnjiaoCellKey FromCell)`
 - 前置条件：`015` **只出来源行 ID 与宿主容器行清单**，**不出倍率值、不出作用轴**；`016` 的族序由 `STORAGE-ORDER-*` 行给、"最近"由格键与 `OccupiedCells` **现算**、"同容器内优先临期"经 `API-FOOD-014` 的鲜度读数排序
 - 后置条件：`015` 幂等只读；`016` 返回**逐料的取用计划**（容器行 ID + 物品实例号 + 数量），供 `API-FOOD-002`／`API-BLD-011` 一次算出后由执行侧**只执行不重排**
 - 幂等 / 副作用：两者幂等，纯查询，无副作用（**016 不扣料**）
-- 失败语义：`STORAGE-ORDER-*` 行缺失 → `SEQ-BOOT` 断言并报号；`SlowdownSourceRowId` **非空而倍率缺行 → 断言并报出 ⛔`OPEN-0231`／`OPEN-0232`**，**禁止**按"倍率 = 1"继续跑（那等于宣布仓储无效）；`SlowdownSourceRowId` **为空即无减缓** ⇒ 该路径不受两号影响
+- 失败语义：`STORAGE-ORDER-*` 行缺失 → `SEQ-BOOT` 断言并报号；`SlowdownSourceRowId` **非空而倍率缺行 → 断言并报出 ✅已解除〔`ADR-0028`〕`OPEN-0231`／`OPEN-0232`**，**禁止**按"倍率 = 1"继续跑（那等于宣布仓储无效）；`SlowdownSourceRowId` **为空即无减缓** ⇒ 该路径不受两号影响
 - 调用方清单：`015` ← `API-ITEM-018`（投／重绑腐坏绑定）、`API-FOOD-013`（合成 span）；`016` ← `API-FOOD-002`、`API-BLD-011`
 - ⛔ 缺口：`OPEN-0231`（作用轴：倍率乘在保质期上还是乘在剩余比例上）／`OPEN-0232`（逐件倍率值）；关闭后**只填 `SLOWDOWN-*` 行**，span 合成式与签名一字不动
 
@@ -142,9 +142,9 @@
 - 幂等 / 副作用：非幂等；副作用 = 改库存 + 扣体力 + 回写一个计数字段 + 推进 L3 + 发 `EVT-BLD-003`
 - 失败语义：报价与执行之间状态变化（件已被损毁丢弃、材料已被移走） → **整单回滚**并断言报号；**禁止**扣了材料不修
 - 调用方清单：`MOD-UI`（维修面板的"执行"按钮）、`MOD-CLS`（职业能力触发的保养）
-- ⛔ 缺口：⛔`OPEN-0230`（`TOOL_USE` 次数轴）使"维修是否重置次数计数"无法判定 ⇒ 本组**不重置 `ToolUseCount`**（不猜）；`MITIG-*` 档位值 ⛔`OPEN-0226` 与本两条无关（那是装备抗性，不经维修）
+- ⛔ 缺口：✅已解除〔`ADR-0028`〕`OPEN-0230`（`TOOL_USE` 次数轴）使"维修是否重置次数计数"无法判定 ⇒ 本组**不重置 `ToolUseCount`**（不猜）；`MITIG-*` 档位值 ✅已解除〔`ADR-0028`〕`OPEN-0226` 与本两条无关（那是装备抗性，不经维修）
 
-#### API-BLD-020  `GetMedicalReadout`  [契约已定]（**只读产能；效果侧 ⛔`OPEN-0233` 不实现**）
+#### API-BLD-020  `GetMedicalReadout`  [契约已定]（**只读产能；效果侧 ✅已解除〔`ADR-0028`〕`OPEN-0233` 不实现**）
 - 上游：↑ `需/21-building 第 4.10 节`（绷带制作架／手术台／★草药蒸汽房／隔离棚／焚化炉）· ↑ `需/22-food 第 2.4 节`（污物转化）
 - 签名：`TYP-MEDICAL-READOUT GetMedicalReadout(int64 FacilityInstanceId)`
 - 前置条件：**只出产能与工时读数**（该件能做哪些配方行、每周期时长、并行槽数、驱动类）；**不出任何"解除中毒／疾病""疾病不扩散""消除疾病源"的效果字段**
@@ -192,7 +192,7 @@
 
 ## 9. 不许出现的写法
 
-- 复述需求层数值（应写 `↑ INT-*`）；给未定项拍值（L3）——本组红线四条：**不得给 ⛔`OPEN-0231` 择作用轴**、**不得给 ⛔`OPEN-0232` 填倍率值**、**不得给 ⛔`OPEN-0233` 编疾病／防疫效果或"解除中毒"的实现**、**不得给 ⛔`OPEN-0008` 提前落任何行值（含 `RECOVERY-*` 的回收率）**。
+- 复述需求层数值（应写 `↑ INT-*`）；给未定项拍值（L3）——本组红线四条：**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0231` 择作用轴**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0232` 填倍率值**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0233` 编疾病／防疫效果或"解除中毒"的实现**、**不得给 ⛔`OPEN-0008` 提前落任何行值（含 `RECOVERY-*` 的回收率）**。
 - 裸写 `L1`／`L2`／`L3`（记号冲突，↑ `需/21-building 第 4.0.5 节`）；把**升级线号**当损耗层号引用；给设施加任何 HP 条、结构耐久、失修档或损毁档（↑ `ADR-0006`：**无损耗层 L1**）；把损耗层 L3 与装备耐久共用 HP、公式、档位枚举或状态机；在 `API-BLD-014` 之外推进 L3；在 `API-BLD-018` 之外回写 `RepairCount`，或直接写 `CurrentDura`。
 - 给损耗层 L2 建 next-due 字段或余量字段（`ADR-S-0014` D-3）；把"停产"实现为落盘状态位而不是派生态；新开 `JOB-*`，或为建造／生产／L3 各开一个节拍；把到期时刻存成"剩余量"或"累计工时"而非绝对模拟秒；在 `AnjiaoSim` 内使用实时秒（`ADR-S-0008` D-5）。
 - 用格键、数组下标或 `TObjectPtr<AActor>` 当设施身份；用 `FString` 传档位、维度、驱动类或原因；在 S3/S6 内调存档写入口（I-7）；在 S3 里做日代谢（S4）、腐坏对账（S2，归 `39`）、袭击判定（每游戏夜的相位档，归 B12）；写 `SM-SETTLEMENT-RELATION`（归 B12）。

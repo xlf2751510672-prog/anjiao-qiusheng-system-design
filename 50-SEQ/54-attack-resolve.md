@@ -1,14 +1,14 @@
 # 时序：攻击结算链时序（起锁→站定→弹药→命中→伤害→击杀→经验） ｜ `SEQ-ATTACK`
 
-<!--HEAD id="SEQ-ATTACK" kind="seq" status="设计中" max_lines="150"
+<!--HEAD id="SEQ-ATTACK" kind="seq" status="契约已定" max_lines="150"
   upstream="INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-AC INT-PROFICIENCY INT-PROJECTILE INT-ACTION-SPEED INT-STAND-STILL INT-LEVEL-CAP INT-VIGOR INT-SAVE FORM-STACK-01 INV-01 INV-02 INV-07 ADR-S-0016"
   req_src="需/10-CORE/13-combat.md 第 2.3.1 节 第 2.3.2 节 第 2.3.3 节 第 2.3.5 节 第 2.3.6 节 第 2.3.7 节 第 3.2.5 节 需/10-CORE/15-class.md 第 5.3 节 第 5.4 节 需/10-CORE/11-world.md 第 6.1 节 需/20-SYSTEM/23-ecology.md 第 1.7 节 需/20-SYSTEM/24-equip-item.md 第 3.2 节"
   provides="SEQ-ATTACK" consumes="MOD-INP MOD-CHT MOD-ITEM MOD-ECO MOD-CLS MOD-CHR MOD-WRL API-INP-001 API-CHT-006 API-ECO-003 API-CLS-002 API-ITEM-017"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 30-CONTRACT/37-ecology-gathering.md 30-CONTRACT/38-progression-dungeon.md 30-CONTRACT/40-input-action.md 30-CONTRACT/32-attributes.md 40-STATE/43-action-lock.md 60-DATA-MODEL/65-structs-combat.md 60-DATA-MODEL/69-structs-progression-input.md 60-DATA-MODEL/61-enums.md 10-ARCH/13-tick-scheduling.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 95-DECISION/51-ADR/ADR-S-0003-ui-input-boundary.md"
-  blocks="OPEN-0008 OPEN-0016 OPEN-0019 OPEN-0024 OPEN-0026 OPEN-0205 OPEN-0221 OPEN-0224 OPEN-0237 OPEN-0238"
+  blocks="OPEN-0008 OPEN-0016 OPEN-0019 OPEN-0024 OPEN-0026 OPEN-0205"
 -->
 
-> 状态：`[设计中]`（2026-11-12 · B10）。**本链的顺序契约已定**，但**命中步 A4 整条不准入实装**（`API-CHT-006` ⛔`OPEN-0224`，B4 原状）⇒ 按 L7 整链停 `[设计中]`。**可交实装的是 A1／A2／A3／A6／A7 与职业能力分支的次数侧**；A4／A5 的调用位置与理由先锁定，缺口关闭后**只填 `DT_CombatCfg.CritRule`**、本文件一字不动。
+> 状态：`[设计中]`（2026-11-12 · B10）。**本链的顺序契约已定**，但**命中步 A4 整条不准入实装**（`API-CHT-006` ✅已解除〔`ADR-0028`〕`OPEN-0224`，B4 原状）⇒ 按 L7 整链停 `[设计中]`。**可交实装的是 A1／A2／A3／A6／A7 与职业能力分支的次数侧**；A4／A5 的调用位置与理由先锁定，缺口关闭后**只填 `DT_CombatCfg.CritRule`**、本文件一字不动。
 > 本文件**不含任何规则与数值**：每步"做什么"由 `30-CONTRACT/40`（`API-INP-*`）、`33`（`API-CHT-*`）、`34`（`API-ITEM-017`）、`37`（`API-ECO-003`）、`38`（`API-CLS-*`）的权威契约决定，本处只锁定**谁在什么时候被调用**、以及**步骤之间不可调换的理由**（同 `55-craft-flow` 的分工）。
 > ⚠ **本链由玩家动作驱动，不是节拍链**：唯一的节拍参与是 **A8 的解锁**（T1 `JOB-ACTION-TICK`），它**不构成本链的一步**——否则"解锁"就依赖玩家再按一次键，快进等价当场失效（同 `55` 文首 ⚠ 第二条手法）。
 > ⚠ **本链零 `SpawnActor`、零 HP 直写、零掷骰**：尸体由 `MOD-ECO` 生成、HP 由 `API-CHT-005` 写、骰由 `API-CHT-DIE` 掷（`INV-01`／`INV-02`／`ARC-OWNERSHIP` D-2）。链内出现这三类调用 = 违例（判据 `GWT-ATTACK-02`／`03`）。
@@ -31,30 +31,30 @@
 
 | # | 调用 | 归属模块 | 产出 / 可断言 | 上游 |
 |---|---|---|---|---|
-| **A1** | `API-INP-001 BeginAction(Intent)` | `MOD-INP` 门控侧 | 准入四查：锁未释放／体力不足（读 `API-CHR-006`）／**手持武器已损毁**（读 `API-ITEM-012`，↑ `需/24-equip-item:557`「武器不能攻击」）／目标不在射程 ⇒ 拒绝 + `BlockReasonRowId`、**零写入零沿**。通过则写 `ActiveActionRowId` + `ExecEndSimSeconds`（**一次写死、不接受比率项**）+ 发 `EVT-INP-001` 恰一次。**冷却截止一项 ⛔`OPEN-0237` 本批不写** | ↑ `INT-ACTION-SPEED` · `SM-ACTION-LOCK` |
+| **A1** | `API-INP-001 BeginAction(Intent)` | `MOD-INP` 门控侧 | 准入四查：锁未释放／体力不足（读 `API-CHR-006`）／**手持武器已损毁**（读 `API-ITEM-012`，↑ `需/24-equip-item:557`「武器不能攻击」）／目标不在射程 ⇒ 拒绝 + `BlockReasonRowId`、**零写入零沿**。通过则写 `ActiveActionRowId` + `ExecEndSimSeconds`（**一次写死、不接受比率项**）+ 发 `EVT-INP-001` 恰一次。**冷却截止一项 ✅已解除〔`ADR-0028`〕`OPEN-0237` 本批不写** | ↑ `INT-ACTION-SPEED` · `SM-ACTION-LOCK` |
 | **A2** | `API-INP-004 CollectAdvantageSources(Intent)` | `MOD-INP` 门控侧 | 站定不足且属**弓类**远程 ⇒ 出 `TYP-ADVANTAGE-SOURCE.STAND_SHORT` **一条**；**弩免站定**按 `STAND-*` 行豁免位（↑ `OPEN-0191` ✅）。**门控不掷骰**、不判优劣势抵消（抵消在 `API-CHT-DIE`）；成立边界 ⛔`OPEN-0024` | ↑ `INT-STAND-STILL` · ↑ `需/13-combat 第 2.3.2／2.3.6 节` |
 | **A3** | `API-ITEM-017 SpendProjectile(InstanceId)`（**仅远程弓箭／弩类**） | `MOD-ITEM` | **恰调一次**：件数减一 + 发 `EVT-ITEM-005`（`MOD-ECO` 订阅做声响与惊动）。**本链不做索敌、不另造第二条消耗沿或声响沿**；叠加上限 ⛔`OPEN-0026`、回收产出归 B8 | ↑ `INT-PROJECTILE` · ↑ `需/13-combat 第 3.2.5 节` |
-| **A4** | `API-CHT-006 ResolveAttack(TYP-ATTACK-INTENT)` **[设计中] · 整条不准入实装** | `MOD-CHT` | 命中 = d20 + 调整值（经 `API-CHT-002`／`001`／`003`）≥ 目标 AC；命中后掷伤害骰并**转交** A5。**暴击六问全部从 `DT_CombatCfg.CritRule` 读入、一个默认值不填**；缺值即 `SEQ-BOOT` 断言并报 ⛔`OPEN-0224`（`GWT-CHT-07`）。A2 的理由作为 `AdvantageSources` 输入位传入 | ↑ `INT-DIE-ROLL` · `INT-AC` · `INT-PROFICIENCY` · ⛔`OPEN-0224` |
-| **A5** | `API-CHT-DAMAGE ApplyDamage(Request)`（**由 A4 内部转交，本链不第二次调用**） | `MOD-CHT` | 六步顺序（伤害骰 → 类型判定 → 固定减伤 → 扣 HP → 广播）；免疫即终止；经 `API-CHT-005` 写 `CurrentHp` + 发 `EVT-CHT-001`，跨零发 `EVT-CHT-002`。**本链零 HP 直写**；固定减伤来源 ⛔`OPEN-0226`（首版空集） | ↑ `INV-02` · ↑ `INT-DAMAGE-PIPELINE` |
-| **A6** | `API-WRL-011 GetCellKey` → `API-ECO-003 OnCreatureKilled(CreatureRowId, DeathCell)`（**仅当 A5 产生跨零沿且方向为"跨零"**） | `MOD-WRL` → `MOD-ECO` | **恰调一次**：尸体生成 + 腐坏绑定 + 种群 `CurrentCount` −− + 枯竭窗口 ++／重锚 + 投／重写 `EXP-RESPAWN` **五件事全在 `MOD-ECO` 内部**，本链不重算、不 `SpawnActor`、不写 `RUN-SPOILAGE`。区块键经 `API-WRL-010` 现算（边长 ⛔`OPEN-0221`） | ↑ `需/23-ecology 第 1.7 节` · `ADR-S-0015` D-1/D-2 |
+| **A4** | `API-CHT-006 ResolveAttack(TYP-ATTACK-INTENT)` **[设计中] · 整条不准入实装** | `MOD-CHT` | 命中 = d20 + 调整值（经 `API-CHT-002`／`001`／`003`）≥ 目标 AC；命中后掷伤害骰并**转交** A5。**暴击六问全部从 `DT_CombatCfg.CritRule` 读入、一个默认值不填**；缺值即 `SEQ-BOOT` 断言并报 ✅已解除〔`ADR-0028`〕`OPEN-0224`（`GWT-CHT-07`）。A2 的理由作为 `AdvantageSources` 输入位传入 | ↑ `INT-DIE-ROLL` · `INT-AC` · `INT-PROFICIENCY` · ✅已解除〔`ADR-0028`〕`OPEN-0224` |
+| **A5** | `API-CHT-DAMAGE ApplyDamage(Request)`（**由 A4 内部转交，本链不第二次调用**） | `MOD-CHT` | 六步顺序（伤害骰 → 类型判定 → 固定减伤 → 扣 HP → 广播）；免疫即终止；经 `API-CHT-005` 写 `CurrentHp` + 发 `EVT-CHT-001`，跨零发 `EVT-CHT-002`。**本链零 HP 直写**；固定减伤来源 ✅已解除〔`ADR-0028`〕`OPEN-0226`（首版空集） | ↑ `INV-02` · ↑ `INT-DAMAGE-PIPELINE` |
+| **A6** | `API-WRL-011 GetCellKey` → `API-ECO-003 OnCreatureKilled(CreatureRowId, DeathCell)`（**仅当 A5 产生跨零沿且方向为"跨零"**） | `MOD-WRL` → `MOD-ECO` | **恰调一次**：尸体生成 + 腐坏绑定 + 种群 `CurrentCount` −− + 枯竭窗口 ++／重锚 + 投／重写 `EXP-RESPAWN` **五件事全在 `MOD-ECO` 内部**，本链不重算、不 `SpawnActor`、不写 `RUN-SPOILAGE`。区块键经 `API-WRL-010` 现算（边长 ✅已解除〔`ADR-0028`〕`OPEN-0221`） | ↑ `需/23-ecology 第 1.7 节` · `ADR-S-0015` D-1/D-2 |
 | **A7** | `API-CLS-002 GrantXp(XP-SRC-击杀行, Times = 1)` | `MOD-CLS` | **恰调一次**、与 A6 同一次击杀沿；`Times` 是**事实计数不是数值**。跨阈值即 `Level` 进位（可连升多级）、**每级恰一条** `EVT-CLS-001` + 调 `API-CHR-014` 请求加可分配点（`MOD-CLS` 自己不写该字段）。**授予值 ⛔`OPEN-0019`／`OPEN-0008`**；击杀是**可重复来源** ⇒ 走 `GrantXp` 而非 `GrantXpOnce` | ↑ `需/15-class 第 5.3 节` · `ADR-S-0016` D-4/D-8 |
 | **A8** | ⚠ 执行窗口到点 → **T1 `JOB-ACTION-TICK`** → `API-INP-002 EndAction`（**不在本链内**） | `JOB-ACTION-TICK` → `MOD-INP` | 清 `ActiveActionRowId` + `ExecEndSimSeconds` 置哨兵 + 发 `EVT-INP-001` 恰一次；**不经 T2 `JOB-EXPIRY-TICK`、不投任何 `EXP-*`**（无副作用的纯解锁不入队列，`10-ARCH/13` 第 95 行分界） | `10-ARCH/13` 第 3.2 节 · `ADR-S-0016` D-5 |
 
 > **体力不在本链的步序里**：A1 只**读** `API-CHR-006` 判"够不够"，实际扣减经 `API-CHR-009` 由**动作的权威模块**结算（量与时机走 `ACTION-EXEC-*` 行）；门控与本链**零扣减**（`GWT-INP-07`）。**打断惩罚同理**归权威模块（`API-INP-002` 已明令门控不代扣）。
-> **`TYP-ATTACK-INTENT` 本批不加 `InstanceId` 列**：`65` 第 2.6 节已预留"将来只加一列、签名与调用方不动"，但 A4 整条 ⛔`OPEN-0224`、本批无消费方 ⇒ **加列与该号裁决同批做**；本批只在 `TYP-ACTION-INTENT` 侧持 `TargetInstanceId`（`69` 第 2.3 节）。
+> **`TYP-ATTACK-INTENT` 本批不加 `InstanceId` 列**：`65` 第 2.6 节已预留"将来只加一列、签名与调用方不动"，但 A4 整条 ✅已解除〔`ADR-0028`〕`OPEN-0224`、本批无消费方 ⇒ **加列与该号裁决同批做**；本批只在 `TYP-ACTION-INTENT` 侧持 `TargetInstanceId`（`69` 第 2.3 节）。
 
 ### 2.2 职业能力分支 F（回气，↑ `需/15-class 第 5.4 节` Lv1）
 
 | # | 调用 | 归属模块 | 产出 / 可断言 | 上游 |
 |---|---|---|---|---|
 | **F1** | `API-INP-001 BeginAction`（回气的 `ACTION-EXEC-*` 行） | `MOD-INP` 门控侧 | 与 A1 **同一个入口**，不另建"能力专用锁"；需求层的"附赠动作"在实时制下即一次独立动作（↑ `需/13-combat 第 2.3.1 节`） | ↑ `INT-ACTION-SPEED` |
-| **F2** | `API-CLS-006 GetFeatureReadout(FeatureRowId)` ＋ `API-INP-005 GetCombatStateReadout()` | `MOD-CLS` ／ `MOD-INP` | 剩余次数 = 上限 − 已用（**现算**）；「**战斗中仅 1 次**」这一条守卫消费战斗态读数 ⇒ **⛔`OPEN-0238` 本批不实现**（`COMBAT-*` 整组空列）。**每长休 1 次**那一半由 `FeatureUses` 上限照常生效 | ↑ `需/15-class 第 5.4 节` · ⛔`OPEN-0238` |
+| **F2** | `API-CLS-006 GetFeatureReadout(FeatureRowId)` ＋ `API-INP-005 GetCombatStateReadout()` | `MOD-CLS` ／ `MOD-INP` | 剩余次数 = 上限 − 已用（**现算**）；「**战斗中仅 1 次**」这一条守卫消费战斗态读数 ⇒ **✅已解除〔`ADR-0028`〕`OPEN-0238` 本批不实现**（`COMBAT-*` 整组空列）。**每长休 1 次**那一半由 `FeatureUses` 上限照常生效 | ↑ `需/15-class 第 5.4 节` · ✅已解除〔`ADR-0028`〕`OPEN-0238` |
 | **F3** | `API-CLS-012 SpendFeatureUse(FeatureRowId)` | `MOD-CLS` | 已用次数 ++（**只写次数，不产生任何效果**）；返回假即整支终止、**零治疗** | 同上 · `ADR-S-0016` D-8 |
 | **F4** | `API-CHT-DIE Roll(Expr, COMBAT)` | `MOD-CHT` | 骰池表达式**由调用方从 `FEATURE-*` 行读出**（`1d10 + 战士等级` 的形状 ↑ 需求层，**本链不写死面数与加值**）；域取 `COMBAT`（五分域是 `[技术值]`，`ARC-RNG` 1.2；**不新增域**——新增域要迁移 `RUN-RNG-STREAMS`） | ↑ `INV-01` · ↑ `需/15-class 第 5.4 节` |
-| **F5** | `API-CHT-005 ApplyHpDelta(+治疗量, CauseId)` | `MOD-CHT` | **治疗侧合法调用**（不经伤害管线：管线只管扣减，↑ `INV-02`）；结果钳在 `[0, MaxHp]`；`MaxHp` 现算 ⛔`OPEN-0225`。**本调用方由 B10 增补进 `33` 的 `API-CHT-005` 调用方清单** | ↑ `需/15-class 第 5.4 节` · `30-CONTRACT/33` |
+| **F5** | `API-CHT-005 ApplyHpDelta(+治疗量, CauseId)` | `MOD-CHT` | **治疗侧合法调用**（不经伤害管线：管线只管扣减，↑ `INV-02`）；结果钳在 `[0, MaxHp]`；`MaxHp` 现算 ✅已解除〔`ADR-0028`〕`OPEN-0225`。**本调用方由 B10 增补进 `33` 的 `API-CHT-005` 调用方清单** | ↑ `需/15-class 第 5.4 节` · `30-CONTRACT/33` |
 | **F6** | 解锁同 **A8**（**不在本链内**） | `JOB-ACTION-TICK` → `MOD-INP` | 与攻击段共用同一个 T1 兑现点，**不为能力另起节拍** | `ADR-S-0016` D-5 |
 
-> **动作如潮／不屈／战斗直觉不在本批**：动作如潮的"一次攻击动作内额外 1 次攻击"要改 A 段的**调用次数**，其加速叠加走乘法而攻击间隔合成式 ⛔`OPEN-0237` ⇒ 本批**不实现**；不屈（豁免重掷）依赖豁免链（B15 休息／检定侧）；战斗直觉只保留「被偷袭时 AC +2」（经 `FEATURE-*` → `API-CHT-004` 的 `CLASS` 渠道），其「遭遇开始 3 s」窗口起点 ⛔`OPEN-0018`。**先攻零实装**（⛔`OPEN-0235` ✅已决，用户 2026-11-12 裁定）。
+> **动作如潮／不屈／战斗直觉不在本批**：动作如潮的"一次攻击动作内额外 1 次攻击"要改 A 段的**调用次数**，其加速叠加走乘法而攻击间隔合成式 ✅已解除〔`ADR-0028`〕`OPEN-0237` ⇒ 本批**不实现**；不屈（豁免重掷）依赖豁免链（B15 休息／检定侧）；战斗直觉只保留「被偷袭时 AC +2」（经 `FEATURE-*` → `API-CHT-004` 的 `CLASS` 渠道），其「遭遇开始 3 s」窗口起点 ⛔`OPEN-0018`。**先攻零实装**（⛔`OPEN-0235` ✅已决，用户 2026-11-12 裁定）。
 
 **顺序为何不可调换**（每条都是"反了会怎样"，不是偏好）：
 
@@ -73,16 +73,16 @@
 |---|---|---|
 | A1 准入失败（持锁／体力不足／武器损毁／超射程） | 返回 `bAllowed = false` + `BlockReasonRowId`，**零写入、零沿、零扣箭、零掷骰** | — |
 | A3 弹药不足或实例非弹药类别 | 不足 ⇒ 整链在 A4 前终止并回报理由（**不起第二次锁**）；非弹药类别 ⇒ Development 断言（`API-ITEM-017` 失败语义） | 不入档 |
-| A4 的 `DT_CombatCfg.CritRule` 任一子项缺值 | `SEQ-BOOT` 断言并报 ⛔`OPEN-0224`；**不得**按任一种暴击口径继续跑（L3） | 不入档 |
+| A4 的 `DT_CombatCfg.CritRule` 任一子项缺值 | `SEQ-BOOT` 断言并报 ✅已解除〔`ADR-0028`〕`OPEN-0224`；**不得**按任一种暴击口径继续跑（L3） | 不入档 |
 | A5 目标已归零 | 管线记警告并返回零结果，**不崩溃、不在本层判死亡**；A6／A7 **不触发**（无新的跨零沿） | 不入档 |
 | A5 免疫 | 管线终止并回"免疫"结果；**A6／A7 不触发**（HP 未跨零） | 不入档 |
 | A6 的 `SPAWN-*` 缺行／区块边长缺值 | `SEQ-BOOT` 断言并报 ⛔`OPEN-0008`／`OPEN-0221`；**禁止**回退"上限 = 0"或"永不枯竭" | 不入档 |
 | A7 的 `XP-SRC-*` 未登记／`Times ≤ 0` | Development 断言 + **零授予**（不静默给默认 XP）；击杀沿**不重试** | 不入档 |
 | 攻击中途被打断（受击／玩家取消／撤离） | `API-INP-002 CancelAction(ReasonRowId)` ⇒ 清锁 + 发沿；**打断惩罚由动作的权威模块结算**，门控与本链不代扣；**已扣的箭不退**（消耗是事实，`API-ITEM-017` 无逆入口）；撤离复位归 **B13** | 打断结果入档（锁与库存都是事实） |
-| F2 剩余次数为 0 | 整支终止、**零治疗零掷骰**；「战斗中仅 1 次」那一半 ⛔`OPEN-0238` **本批不判**（首版验收报告项） | 不入档 |
+| F2 剩余次数为 0 | 整支终止、**零治疗零掷骰**；「战斗中仅 1 次」那一半 ✅已解除〔`ADR-0028`〕`OPEN-0238` **本批不判**（首版验收报告项） | 不入档 |
 | F3 返回假之后继续 F4／F5 | **违例**：断言失败（免费回气）；判据 `GWT-ATTACK-06` | 不入档 |
 | 写入步成功之后、写盘之前崩溃 | **不回滚、不重放**：一致点 = 上一次 `SEQ-SAVE-WRITE` 完成的存档（同 `55` 第 3 节手法）；读档后门控从**空闲态**起（`ADR-S-0003` D-4） | 存档点是唯一一致点 |
-| ⛔ 行组为空列（`ACTION-INTERVAL-*`／`COMBAT-*`／`CritRule`／`XP-*`） | 缺行即断言并分别报出 ⛔`OPEN-0237`／`OPEN-0238`／`OPEN-0224`／`OPEN-0008`；**不得**按任何默认值继续跑（L3） | 不入档 |
+| ⛔ 行组为空列（`ACTION-INTERVAL-*`／`COMBAT-*`／`CritRule`／`XP-*`） | 缺行即断言并分别报出 ✅已解除〔`ADR-0028`〕`OPEN-0237`／`OPEN-0238`／`OPEN-0224`／`OPEN-0008`；**不得**按任何默认值继续跑（L3） | 不入档 |
 
 **一致点定义**：本链是**玩家动作驱动**，没有链级一致点——一致点仍是上一次 `SEQ-SAVE-WRITE`（`50-SEQ/51` 第 2.3 节）完成的存档。**本链内禁止调用任何存档写入口**：一次攻击不产生存档请求，`TYP-SAVE-TRIGGER` 里**没有**"攻击命中"这个成员（`61-enums` 第 2.7 节）；`EVT-CHT-002` 的订阅方 `MOD-SAV` 只按 `INT-SAVE` 的既有时机判断，**不由本链驱动**。
 
@@ -106,4 +106,4 @@
 - **GWT-ATTACK-05**（无双路径）：Given 全工程，When grep `EVT-CHT-002` 的订阅方里对 `API-ECO-003`／`API-CLS-002` 的调用，Then 命中 = 0（击杀后果只由本链直调，事件只作通知）；`MOD-CLS` 的事件订阅点总数 = 0。
 - **GWT-ATTACK-06**（能力次数先于效果）：Given 回气剩余次数为 0，When 走 F 分支，Then `API-CHT-DIE` 与 `API-CHT-005` 命中 = 0；Given 一次成功回气，Then `SpendFeatureUse` 的调用时刻**早于**治疗骰，且 `FeatureUses` 恰 ++1。
 - **GWT-ATTACK-07**（无裸数值）：Given 本文件与本链实现，When grep 时长／阈值／倍率／XP／治疗量类字面量（不含 `[技术值]` 与行 ID），Then 命中 = 0；每个数都能指到 `↑` 或 `DT_CombatCfg`／`DT_ClassCfg`／`DT_ActionCfg` 的一行（I-A7）。
-- **GWT-ATTACK-08**（三轨等价 + 接缝不猜值）：Given 同一起点与同一 `BaseSeed`，When 分别走 ①逐帧推进 ②`API-WRL-008` 快进 ③存 → 读档，Then 三者的起锁次数、`EVT-INP-001` 条数、弹药余量、`DrawsUsed`、种群计数、`XpTotal` 逐项相等；Given `CritRule`／`ACTION-INTERVAL-*`／`COMBAT-*` 为空列，When 启动并分别触发命中、冷却准入、战斗态判定，Then 三处断言失败并分别报出 ⛔`OPEN-0224`／`OPEN-0237`／`OPEN-0238`。
+- **GWT-ATTACK-08**（三轨等价 + 接缝不猜值）：Given 同一起点与同一 `BaseSeed`，When 分别走 ①逐帧推进 ②`API-WRL-008` 快进 ③存 → 读档，Then 三者的起锁次数、`EVT-INP-001` 条数、弹药余量、`DrawsUsed`、种群计数、`XpTotal` 逐项相等；Given `CritRule`／`ACTION-INTERVAL-*`／`COMBAT-*` 为空列，When 启动并分别触发命中、冷却准入、战斗态判定，Then 三处断言失败并分别报出 ✅已解除〔`ADR-0028`〕`OPEN-0224`／`OPEN-0237`／`OPEN-0238`。

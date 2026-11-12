@@ -6,7 +6,7 @@
   provides="API-WRL-001 API-WRL-002 API-WRL-003 API-WRL-004 API-WRL-005 API-WRL-006 API-WRL-007 API-WRL-008 API-WRL-009 API-WRL-010 API-WRL-011 API-WRL-012 EVT-WRL-001 EVT-WRL-002 EVT-WRL-003 EVT-WRL-004"
   consumes="-"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 10-ARCH/13-tick-scheduling.md 50-SEQ/53-daily-tick.md"
-  blocks="OPEN-0221 OPEN-0222"
+  blocks="-"
 -->
 
 > 一句话身份：**全游戏的日历、空间键与日结算节拍的唯一权威**。别的模块可以决定"发生了什么"，只有本模块决定"现在是什么时候、这是哪一格"。
@@ -18,7 +18,7 @@
 **负责**（每条挂上游）：
 1. 持有并推进唯一时间真源 `SimSeconds`，把边界穿越转成事件 —— ↑ `INT-GAME-DAY`。
 2. 提供日历/相位/季的**纯派生查询**与绝对截止时刻换算 —— ↑ `INT-GAME-DAY`、`ARC-TICK` D-5。
-3. 提供世界坐标 ↔ 占地格/区块键的唯一换算 —— ↑ `INT-FOOTPRINT`、↑ `INT-UNIT-SCALE`；区块 ⛔`OPEN-0221`。
+3. 提供世界坐标 ↔ 占地格/区块键的唯一换算 —— ↑ `INT-FOOTPRINT`、↑ `INT-UNIT-SCALE`；区块 ✅已解除〔`ADR-0028`〕`OPEN-0221`。
 4. 提供位置 → 区域难度档的查表 —— ↑ `INT-ZONE-DIFFICULTY`。
 5. 作为日结算链 `SEQ-DAILY-TICK` 的**发起者与顺序权威**，以及统一到期队列的宿主 —— ↑ `可运行必需`、↑ `INT-SAVE`（存档时机的投递方）。
 6. 持有"已探索区块 / 各区块已采集"索引的**键面形状**（内容归 B7/B9）—— ↑ `需/11-world 第 6.2.1 节`。
@@ -42,18 +42,18 @@
 | `API-WRL-002` | 日序（派生，从 1 起） | ↑ `INT-GAME-DAY` | 同上 |
 | `API-WRL-003` | 当日钟点读数（**呈现用，非判定用**） | ↑ `INT-GAME-DAY` | 同上 |
 | `API-WRL-004` | 当前相位 `DAY`/`NIGHT` | ↑ `INT-GAME-DAY` | 同上 |
-| `API-WRL-005` | 当前季 ⛔ 推进未定 | ⛔ `OPEN-0222` | 同上（接缝） |
+| `API-WRL-005` | 当前季 ⛔ 推进未定 | ✅已解除〔`ADR-0028`〕`OPEN-0222` | 同上（接缝） |
 | `API-WRL-006` | 当前相位的起止**绝对时刻** | ↑ `INT-GAME-DAY` | 同上 |
 | `API-WRL-007` | "第 N 日的 H:M" → 绝对截止时刻 | ↑ `INT-GAME-DAY` `INV-07` | 同上 |
 | `API-WRL-008` | 快进（休息/过夜），走同一条结算链 | ↑ `INT-GAME-DAY` | 同上 |
 | `API-WRL-009` | 位置 → 区域难度档 | ↑ `INT-ZONE-DIFFICULTY` | 同上 |
-| `API-WRL-010` | 位置 → 区块键 ⛔ 边长未定 | ⛔ `OPEN-0221` | 同上（接缝） |
+| `API-WRL-010` | 位置 → 区块键 ⛔ 边长未定 | ✅已解除〔`ADR-0028`〕`OPEN-0221` | 同上（接缝） |
 | `API-WRL-011` | 位置 → 占地格键 | ↑ `INT-FOOTPRINT` | 同上 |
 | `API-WRL-012` | 尺度换算系数唯一出口 | ↑ `INT-UNIT-SCALE` | 同上 |
 | `EVT-WRL-001` | 新的一天（日结算锚点后发） | ↑ `INT-GAME-DAY` | `30-CONTRACT/31` 第 3 节 |
 | `EVT-WRL-002` | 拂晓（夜→昼） | ↑ `INT-GAME-DAY` | 同上 |
 | `EVT-WRL-003` | 黄昏（昼→夜） | ↑ `INT-GAME-DAY` | 同上 |
-| `EVT-WRL-004` | 季切换 ⛔ | ⛔ `OPEN-0222` | 同上（接缝） |
+| `EVT-WRL-004` | 季切换 ⛔ | ✅已解除〔`ADR-0028`〕`OPEN-0222` | 同上（接缝） |
 
 ## 3. 消费的 EVT-* / 上游依赖
 

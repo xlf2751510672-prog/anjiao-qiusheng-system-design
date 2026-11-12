@@ -6,7 +6,7 @@
   provides="ADR-S-0015 RUN-WORLD-STATE RUN-ECO-POPULATION"
   consumes="MOD-ECO MOD-WRL MOD-ITEM MOD-FOOD MOD-CHR MOD-CHT MOD-SAV MOD-UI"
   load_with="00-ENTRY 10-ARCH/13-tick-scheduling.md 10-ARCH/15-save-pipeline.md 30-CONTRACT/37-ecology-gathering.md 30-CONTRACT/34-container-item.md 30-CONTRACT/39-food-craft.md 60-DATA-MODEL/68-structs-ecology.md 60-DATA-MODEL/66-structs-container.md 95-DECISION/51-ADR/ADR-S-0008-game-clock.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 95-DECISION/51-ADR/ADR-S-0013-save-versioning.md 95-DECISION/51-ADR/ADR-S-0014-facility-production.md"
-  blocks="OPEN-0008 OPEN-0221 OPEN-0222 OPEN-0229 OPEN-0231 OPEN-0232 OPEN-0234"
+  blocks="OPEN-0008 OPEN-0234"
 -->
 
 **状态**：已接受（用户 2026-11-11「开 B9」＋「取消基地卫生这一概念，本作不采用卫生机制；其余全按推荐执行，尽量按简单的方式」＝授权按本层推荐推进；本 ADR 只定"生态结算的工程口径"，**不新增也不改动任何需求层数值**；基地卫生取消是**用户裁定**，按 L4 登记 `OPEN-0234`，需求库 `23-ecology 第 1.5 节` 正文的作废留痕**待授权**、本批不擅改） ｜ **日期**：2026-11-11 ｜ **决策人**：用户（授权） ｜ **执行**：助手
@@ -41,15 +41,15 @@ B9 要把一直 `[未开工]` 的 `MOD-ECO` 卡写实，它踩在五个已被前
 
 - **不另立发号器**：尸体 = 物品实例，复用 `ADR-S-0011` D-7 的 `MOD-ITEM.NextInstanceId`；种群是 `int32` 计数、采集节点以 `TYP-CELL-KEY`（格键）为身份、区块以 `TYP-CHUNK-KEY` 为键——**三者都不是需要单调发号的实例身份**，故 `RUN-WORLD-STATE`／`RUN-ECO-POPULATION` **零 `Next*Id` 字段**（与 `67` 设施另立发号器的情形相反：设施是逐件持久实体，种群是聚合计数）。
 - **Actor 只在表现层**：生物 Actor 的生成／销毁归表现层（`AnjiaoPresentation`／`AnjiaoGame`），按"区块键 + 物种行 ID ↔ Actor"的非持久化映射工作；`AnjiaoSim` 内 grep `SpawnActor` = 0（`ARC-OWNERSHIP` D-3）。读档先按行 ID + 计数重建 `RUN-*`，再由表现层补生成。
-- **区块键边长 ⛔`OPEN-0221`**：`TYP-CHUNK-KEY` = 格坐标 ÷ 每边格数（`62` 第 2.4 节），边长唯一来源 `CAL-SPACE-CHUNK.CellsPerEdge`，需求层未定 ⇒ 种群"按区块管理"的**分母待回填**，形状可定、密度不可算。
-- **复判触发 3**：⛔`OPEN-0221` 关闭 ⇒ 只填 `CAL-SPACE-CHUNK.CellsPerEdge`，`TYP-CHUNK-KEY` 形状与 `API-ECO-*` 签名**一字不动**。
+- **区块键边长 ✅已解除〔`ADR-0028`〕`OPEN-0221`**：`TYP-CHUNK-KEY` = 格坐标 ÷ 每边格数（`62` 第 2.4 节），边长唯一来源 `CAL-SPACE-CHUNK.CellsPerEdge`，需求层未定 ⇒ 种群"按区块管理"的**分母待回填**，形状可定、密度不可算。
+- **复判触发 3**：✅已解除〔`ADR-0028`〕`OPEN-0221` 关闭 ⇒ 只填 `CAL-SPACE-CHUNK.CellsPerEdge`，`TYP-CHUNK-KEY` 形状与 `API-ECO-*` 签名**一字不动**。
 
 ### D-4 · SC 索敌、刀具品质档、CW/WP **只消费不定义**：数值 owner 在装备侧，结算 owner 在本组
 
 - **SC**：数值定义体在 ↑ `需/24-equip-item 第 2.4 节`，合计读数经 `API-ITEM-009 GetTrailReadout()`（`66` 的 `TYP-TRAIL-READOUT`，B5 已交）；**结算 owner = 本组 `API-ECO-TRAIL`**（↑ `INT-SC-TRAILEFFECT` 主归属：数值 24-equip-item、结算 23-ecology 第 1.4.1 节）。追踪距离 = 基准索敌 ×(1 + SC 总值 ×0.2)、夜间遭遇 +10%/SC（相对值），**系数走 `DT_EcoCfg` 的 `TRAIL-*` 行**（数值口径 ⛔`INT-SC-TRAILEFFECT` 待定、值 ⛔`OPEN-0008`），本组不自定义。仅主动／夜行敌对掠食者受调制（↑ `第 1.4.1 节`）。教学链"裹生皮 → 被狼群找上门 → 学鞣革"`[已定]` 不得删。
 - **刀具品质档**：↑ `第 1.4.2 节` `OPEN-0041`✅／`OPEN-0195`✅ `[已定]`——徒手/DT1/DT2 = 普通、DT3 = 优良（+1 档，唯一提档），**复用 `TYP-QUALITY`（B5）+ `TAB-WEAPONS.DT1~DT3` 行 ID**，引用 `INT-QUALITY-TIER`，**不新造档名/倍率**；损伤降档与刀具品质档**两条独立结算**，不改掉落数量/概率/单件重/鲜度。
-- **CW/WP 失温只交一半**（用户已批准，同 B8 `API-BLD-015`/`020` 手法）：`API-ECO-THERMAL` 只交**只读消费形状**——消费 `API-ITEM-010 GetThermalReadout()` 的 CW/WP 合计（`66` 的 `TYP-THERMAL-READOUT`，B5 已交）+ 环境需求档的**比较形状**；**失温四档后果、CW-*/WP-* 环境需求档值一律 ⛔`OPEN-0229`**（本组是 owner 但需求层未裁后果），**不建 `TYP-CW-BAND`/`TYP-WETNESS` 枚举**、不填 `DT_EcoCfg` 的 `THERMAL-*` 值。
-- **复判触发 4**：⛔`OPEN-0229` 关闭 ⇒ 只填 `THERMAL-*` 行 + 补四档后果判定，`API-ECO-THERMAL` 签名与消费形状**不变**。
+- **CW/WP 失温只交一半**（用户已批准，同 B8 `API-BLD-015`/`020` 手法）：`API-ECO-THERMAL` 只交**只读消费形状**——消费 `API-ITEM-010 GetThermalReadout()` 的 CW/WP 合计（`66` 的 `TYP-THERMAL-READOUT`，B5 已交）+ 环境需求档的**比较形状**；**失温四档后果、CW-*/WP-* 环境需求档值一律 ✅已解除〔`ADR-0028`〕`OPEN-0229`**（本组是 owner 但需求层未裁后果），**不建 `TYP-CW-BAND`/`TYP-WETNESS` 枚举**、不填 `DT_EcoCfg` 的 `THERMAL-*` 值。
+- **复判触发 4**：✅已解除〔`ADR-0028`〕`OPEN-0229` 关闭 ⇒ 只填 `THERMAL-*` 行 + 补四档后果判定，`API-ECO-THERMAL` 签名与消费形状**不变**。
 
 ### D-5 · `SEC-WORLD` 面形状：**一面两节点**；`schema_version` 2 → 3；`Migrate_v2_to_v3` 只做字段级增补
 
@@ -73,7 +73,7 @@ B9 要把一直 `[未开工]` 的 `MOD-ECO` 卡写实，它踩在五个已被前
 | **B** · 为尸体腐坏／种群补刷各开一个 T2 `JOB-*` | 与统一到期队列实现同一件事两遍，快进等价要自己再补一套批量补算（L1，同 `ADR-S-0014` 备选 C） |
 | **C** · 给 `TYP-HOSTILITY` 补七成员／冻结采集六路径枚举 | `INT-HOSTILITY`／`INT-GATHER-METHOD` 需求层仍 `[待立项]`（`OPEN-0210` 降级），敌意取值域待重列（"夜袭"已作废）、采集刀具钩子虽 ✅ 但路径枚举未立项 ⇒ 冻结即抢跑（L3/R6）。**本条显式推翻 B8 回执三第 7 项"TYP-HOSTILITY 补成员"的展望**：需求层未立项，本批保持**零成员** |
 | **D** · 实装基地卫生"腐坏尸体 >N 日每晚扣理智"相位档 | **用户 2026-11-11 裁定取消基地卫生**（⛔`OPEN-0234`，本作不采用卫生机制）。尸体四阶段腐坏计时本身仍交（`INT-SPOILAGE-MODEL` ① `[已定]`，独立于卫生惩罚）；`13` 第 3.1 节**不加任何卫生相位档**，B9 **零每游戏夜结算** |
-| **E** · 给 CW/WP 失温四档后果拍值／建 `TYP-CW-BAND` 枚举 | ⛔`OPEN-0229` 未裁，本组虽是 owner 但后果无定义体 ⇒ **只交一半**（消费形状），后果留接缝（L3）；同 B8 `API-BLD-020` 防疫效果侧手法 |
+| **E** · 给 CW/WP 失温四档后果拍值／建 `TYP-CW-BAND` 枚举 | ✅已解除〔`ADR-0028`〕`OPEN-0229` 未裁，本组虽是 owner 但后果无定义体 ⇒ **只交一半**（消费形状），后果留接缝（L3）；同 B8 `API-BLD-020` 防疫效果侧手法 |
 | **F** · 尸体到白骨即删实例 | 跨模块删除写（`MOD-ECO` 删 `MOD-ITEM` 的实例）违 writer 唯一（`ARC-OWNERSHIP` D-5）；且取空判定需骨架仍在 ⇒ 白骨是末阶段读数、实例持久（D-1 推论三） |
 
 ## 影响面
@@ -85,7 +85,7 @@ B9 要把一直 `[未开工]` 的 `MOD-ECO` 卡写实，它踩在五个已被前
 | `60-DATA-MODEL/61-enums.md` | 第 2.9 节切 `TYP-CARCASS-STAGE` 四成员（`[已定]` via ①）；`TYP-HOSTILITY` 保持零成员；**修正 B8 遗漏**：第 2.1 节 `TYP-EXPIRY-CATEGORY` 五 → 七成员 | `62` 第 2.6 节"五成员"、`91-GLOSSARY`"EXP-* 五类"同批修正 |
 | `10-ARCH/13-tick-scheduling.md` | 第 3.1 节 `EXP-SPOILAGE` 权威处理方补 `MOD-ECO`（尸体四阶段）；**零新 `JOB-*`、零新类别、零卫生相位档** | `EXP-RESPAWN` 批次列 B9 兑现 |
 | `10-ARCH/15-save-pipeline.md` | §2.1 加 #15、§2.2 删 `SEC-WORLD` 待交行；`schema_version` 2→3 与 `Migrate_v2_to_v3`；D-2 落盘节点八 → 十处 | 第四层 B16 的输入面 |
-| `20-MODULE/28-ecology.md` | `[未开工]` 卡转 `[契约已定]`（失温后果 ⛔`OPEN-0229` 局部 `[设计中]`） | `01-MODULE-MAP`、`04-BACKLOG` |
+| `20-MODULE/28-ecology.md` | `[未开工]` 卡转 `[契约已定]`（失温后果 ✅已解除〔`ADR-0028`〕`OPEN-0229` 局部 `[设计中]`） | `01-MODULE-MAP`、`04-BACKLOG` |
 | `30-CONTRACT/39-food-craft.md` | **四处基地卫生留痕**（第 23/115/136/161 行）：取消 `MOD-ECO` 的卫生订阅、改尸体 ① 层自结算措辞、引 ⛔`OPEN-0234` | `EVT-FOOD-002` 订阅方清单 |
 | 需求层 | **正文零改动**。基地卫生取消按 L4 登记 `OPEN-0234`（✅已决·执行未开工，引 `OPEN-0153` 先例）；`23-ecology 第 1.5 节` 理智联动行与设计意图的作废留痕**待授权**；待立项清单 `INT-GATHER-METHOD` 降级理由"刀具钩子未闭合"已 ✅ 属陈旧表述 ⇒ **只报不改** | 回执第 ⑤⑥⑨ 项 |
 
@@ -93,8 +93,8 @@ B9 要把一直 `[未开工]` 的 `MOD-ECO` 卡写实，它踩在五个已被前
 
 1. UI 要主动的"快腐坏／快补刷"提示 ⇒ 加沿事件，**不改签名、不加字段**（D-1 推论一的反面）。
 2. 一帧内到期项过多 ⇒ 按 `ADR-S-0004` D-5 顺序处置（分摊 → 降频 → 改结构），**禁止异步化**（D-2）。
-3. ⛔`OPEN-0221`（区块边长）关闭 ⇒ 只填 `CAL-SPACE-CHUNK.CellsPerEdge`，签名不动（D-3）。
-4. ⛔`OPEN-0229`（CW/WP 失温后果）关闭 ⇒ 只填 `THERMAL-*` 行 + 补四档后果，`API-ECO-THERMAL` 签名不变（D-4）。
+3. ✅已解除〔`ADR-0028`〕`OPEN-0221`（区块边长）关闭 ⇒ 只填 `CAL-SPACE-CHUNK.CellsPerEdge`，签名不动（D-3）。
+4. ✅已解除〔`ADR-0028`〕`OPEN-0229`（CW/WP 失温后果）关闭 ⇒ 只填 `THERMAL-*` 行 + 补四档后果，`API-ECO-THERMAL` 签名不变（D-4）。
 5. ⛔`OPEN-0234`（基地卫生取消）的需求库正文作废留痕获授权 ⇒ 改 `23-ecology 第 1.5 节`，本层**零改动**（已不实装）。
 6. `INT-HOSTILITY`／`INT-GATHER-METHOD` 需求层立项 ⇒ 才冻结 `TYP-HOSTILITY` 成员／采集路径枚举，`API-ECO-*` 签名不变（D-4／否决 C）。
 7. ⛔`OPEN-0008`（行数据导入）开工 ⇒ `DT_EcoCfg` 行值落表；本批只交列与行 ID 形状，缺行即 `SEQ-BOOT` 断言报号（`ADR-S-0012` D-1/D-2）。

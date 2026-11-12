@@ -154,7 +154,7 @@
 | `damage_dice` | `DamageDice` | `TYP-DICE-EXPR` | 复用 B4 类型；随机只能走 `API-CHT-DIE` | 导入 | `API-CHT-DIE` | N | ↑ `INT-DIE-ROLL` |
 | `properties[]` | `PropertyRowIds` | `TArray<FName>` | 武器/护甲属性（术语 ↑ `需/13-combat.md`） | 导入 | `MOD-CHT`、`MOD-UI` | N | ↑ `需/10-CORE/13-combat.md` |
 | `str_req` | `StrRequirement` | `int32` | 力量门槛；不足时后果以**贡献项 + 标记位**交出，本层不判 | 导入 | `API-ITEM-013`、`API-CHR-004` | N | ↑ `INT-ATTR-MOD` ↑ `需/15-class 第 5.1 节` |
-| `stealth_disadv` | `bStealthDisadvantage` | `bool` | 隐匿劣势标记（**来源位由 B10 已交** `API-INP-004`；呈现归 B14） | 导入 | `API-CHT-006` 的输入位侧（⛔`OPEN-0224` **整条不准入实装**，B4 原状；B10 只交 `TYP-ADVANTAGE-SOURCE` 的来源侧） | N | ↑ `INT-STAND-STILL`（细则 ⛔`OPEN-0024`） |
+| `stealth_disadv` | `bStealthDisadvantage` | `bool` | 隐匿劣势标记（**来源位由 B10 已交** `API-INP-004`；呈现归 B14） | 导入 | `API-CHT-006` 的输入位侧（✅已解除〔`ADR-0028`〕`OPEN-0224` **整条不准入实装**，B4 原状；B10 只交 `TYP-ADVANTAGE-SOURCE` 的来源侧） | N | ↑ `INT-STAND-STILL`（细则 ⛔`OPEN-0024`） |
 | `weight_kg` | `WeightKg` | `double` | 实重，直接进负重；与 `TAB-ITEMS` 同列同名同类型 | 导入 | `API-ITEM-005` | N | ↑ `INT-WEIGHT-CAP` |
 | `rarity` | `Rarity` | `EAnjiaoRarity` | `TYP-RARITY` 五档（独特装备一律唯一档） | 导入 | `MOD-ECON`、母材质着色 | N | ↑ `INT-RARITY-LADDER` |
 | `durability` | `BaseDura` | `int32` | 类别基准耐久，与第 2.1 节同语义（装备本体耐久自成一层，不复用设施 L1） | 导入 | `API-ITEM-012` | N | ↑ `INT-DURA-MODEL`（装备层）↑ `OPEN-0096` ✅ |

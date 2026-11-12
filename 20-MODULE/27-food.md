@@ -6,11 +6,11 @@
   provides="API-FOOD-001 API-FOOD-002 API-FOOD-003 API-FOOD-004 API-FOOD-005 API-FOOD-006 API-FOOD-007 API-FOOD-008 API-FOOD-009 API-FOOD-010 API-FOOD-011 API-FOOD-012 API-FOOD-013 API-FOOD-014 API-FOOD-015 API-FOOD-016 API-FOOD-DAILY EVT-FOOD-001 EVT-FOOD-002 EVT-FOOD-003 EVT-FOOD-004 RUN-CRAFT-SLOTS RUN-FOOD-MONOTONY TYP-FOOD-LAYER TYP-RISK-TIER TYP-INGEST-SIZE TYP-FLAVOR-TAG TYP-PREPROCESS-KIND TYP-CRAFT-HIGHLIGHT TYP-MONOTONY-TIER"
   consumes="MOD-ITEM MOD-BLD MOD-CHR MOD-CHT MOD-WRL MOD-MGC MOD-ECO MOD-INP MOD-SAV MOD-UI API-ITEM-001 API-ITEM-002 API-ITEM-018 API-BLD-008 API-BLD-010 API-BLD-015 API-BLD-016 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-DAILY API-CHT-003 API-CHT-DIE API-CHT-DAMAGE API-WRL-001 API-WRL-007 JOB-EXPIRY-TICK EVT-CHR-001 EVT-BLD-001 INV-01 INV-02 INV-04 INT-CRAFT-MULT INT-HUNGER-RATE INT-SPOILAGE-MODEL INT-HUNGER INT-SANITY INT-VIGOR"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/39-food-craft.md 30-CONTRACT/36-magic-facility.md 95-DECISION/51-ADR/ADR-S-0014-facility-production.md 60-DATA-MODEL/67-structs-facility.md 60-DATA-MODEL/61-enums.md 50-SEQ/55-craft-flow.md 50-SEQ/53-daily-tick.md 10-ARCH/13-tick-scheduling.md"
-  blocks="OPEN-0008 OPEN-0179 OPEN-0223 OPEN-0228 OPEN-0231 OPEN-0232 OPEN-0233"
+  blocks="OPEN-0008 OPEN-0179"
 -->
 
 > 一句话身份：**全工程唯一的"这一口吃什么、值多少、坏了没有、吃腻没有"四问的权威**——别的模块可以决定"饥饿闸门在哪一档、扣多少 HP、增益位怎么共存"，只有本模块决定"一餐的求值、食材三层腐坏的②层结算、单调计数的事实、日代谢与缺粮档的参数"。
-> 状态：`[契约已定]`（2026-11-11 · B8，**只转三面**：食谱与制作倍率／腐坏结算／日代谢与缺粮档数值 owner）。⚠ **准入范围**：① **料理增益位面不在本批**——`INT-BUFF-SLOT` 的增益位结构与 `EXP-BUFF` 到期类别归 **B11**（与法术增益同批定形，才能保证 `FORM-STACK-01` 全库仍只有一处合算实现）⇒ 本模块只把"这道菜请求什么增益"以 `BuffRowId` **转交**，**不持槽、不判共存、不做到期清空**（`GWT-FOOD-10`）；↑ `需/22-food 第 4.1 节` 的"吃无增益料理不清 buff"因此**不由本模块实现**。② **一条后果路径不准入实装**——⛔`OPEN-0233`（「疾病」全库零定义体）使 `API-FOOD-010` 的**"饮水风险 → 患病"一条分支**停在 `[设计中]`：该分支**只掷骰、不投递任何后果**（不建状态、不加 `TYP-*` 成员、不动 `API-CHR-007`），**禁止**用扣理智或扣体力顶替患病；同一条里的**毒素伤害分支照常可交实装**（`TYP-DAMAGE-TYPE.POISON` B4 已存在 ⇒ 与 ⛔`OPEN-0228` 的"无类型可填"不同型）。其余 15 条 `API-FOOD-*` + 1 条日结算 + 4 条 `EVT-FOOD-*` 可交实装。
+> 状态：`[契约已定]`（2026-11-11 · B8，**只转三面**：食谱与制作倍率／腐坏结算／日代谢与缺粮档数值 owner）。⚠ **准入范围**：① **料理增益位面不在本批**——`INT-BUFF-SLOT` 的增益位结构与 `EXP-BUFF` 到期类别归 **B11**（与法术增益同批定形，才能保证 `FORM-STACK-01` 全库仍只有一处合算实现）⇒ 本模块只把"这道菜请求什么增益"以 `BuffRowId` **转交**，**不持槽、不判共存、不做到期清空**（`GWT-FOOD-10`）；↑ `需/22-food 第 4.1 节` 的"吃无增益料理不清 buff"因此**不由本模块实现**。② **一条后果路径不准入实装**——✅已解除〔`ADR-0028`〕`OPEN-0233`（「疾病」全库零定义体）使 `API-FOOD-010` 的**"饮水风险 → 患病"一条分支**停在 `[设计中]`：该分支**只掷骰、不投递任何后果**（不建状态、不加 `TYP-*` 成员、不动 `API-CHR-007`），**禁止**用扣理智或扣体力顶替患病；同一条里的**毒素伤害分支照常可交实装**（`TYP-DAMAGE-TYPE.POISON` B4 已存在 ⇒ 与 ✅已解除〔`ADR-0028`〕`OPEN-0228` 的"无类型可填"不同型）。其余 15 条 `API-FOOD-*` + 1 条日结算 + 4 条 `EVT-FOOD-*` 可交实装。
 > 契约正文一律在 `30-CONTRACT/39`（**号段 `API-FOOD-001~099`／`EVT-FOOD-001~099` 由 B8 自己声明**，L10；此前本层任何文件不得引用该号段），本卡只列 ID 与一句话（L1 层内版）。口径依据在 `ADR-S-0014`（D-1 时间单位读法／D-2 腐坏层全派生／D-3 料理侧不投到期队列／D-5 `SEC-FOOD` 面），字段名在 `67-structs-facility` 第 2.3／2.6 节，枚举成员在 `61-enums` 第 2.8 节。
 
 ## 1. 职责与禁止清单
@@ -29,13 +29,13 @@
 |---|---|---|
 | **增益位结构**（持槽、判共存、到期清空） | **B11** `MOD-MGC`（`RUN-BUFF-SLOTS` + `EXP-BUFF`） | 本模块出现 `RUN-BUFF-SLOTS`／槽位字段／"到期清空"实现（`GWT-FOOD-10`） |
 | 三压力的闸门与档位（饥饿档枚举） | `MOD-CHR`（B3，`API-CHR-007` 唯一闸门 + `SM-HUNGER`／`40-STATE/41`） | 本模块自建第二套饥饿档枚举，或比阈值判档（档成员一律用 B3 的 `TYP-PRESSURE-BAND`） |
-| **饥饿归零扣 HP** | `MOD-CHR` 的 `API-CHR-007` 归零位 → `MOD-CHT`（⛔`OPEN-0228`） | 本模块的 `API-FOOD-015` 出任何扣血项 |
-| 体力恢复的**取整口径** | `MOD-CHR`（`API-CHR-009`，⛔`OPEN-0223`） | 本模块择一取整方式或自算恢复量 |
+| **饥饿归零扣 HP** | `MOD-CHR` 的 `API-CHR-007` 归零位 → `MOD-CHT`（✅已解除〔`ADR-0028`〕`OPEN-0228`） | 本模块的 `API-FOOD-015` 出任何扣血项 |
+| 体力恢复的**取整口径** | `MOD-CHR`（`API-CHR-009`，✅已解除〔`ADR-0028`〕`OPEN-0223`） | 本模块择一取整方式或自算恢复量 |
 | 叠加合算（"池内取最高／池间相加／比率连乘"） | `MOD-CHT`（B4，`API-CHT-003` 全库唯一） | 本模块自己求和、自己比阈值、自己实现压制 |
 | 骰子与伤害 | `MOD-CHT`（B4，`INV-01`／`INV-02`） | 本模块出现 `FMath::Rand`／`FRandomStream` 或任何 HP 加减 |
 | 库存增删、堆叠合并、腐坏绑定明细（`RUN-SPOILAGE`） | `MOD-ITEM`（B5，`API-ITEM-001`／`002`／`004`／`018`） | 本模块写 `RUN-SPOILAGE` 任一字段或自持容器索引（`ARC-OWNERSHIP` D-5） |
 | 设施占地、建造执行、**耗材税**、维修执行、并行槽数上限 | `MOD-BLD`（B8，`30-CONTRACT/36`） | 本模块扣燃料（**料理侧的耗材税只经 `API-BLD-010`**）、写 `RUN-FACILITY-*` 任一字段、或走 `API-BLD-011`~`013` 做料理 |
-| 仓储减缓的**倍率值与作用轴** | `MOD-BLD` 出来源行 ID（值 ⛔`OPEN-0231`/`0232`） | 本模块择轴、填倍率，或按"倍率 = 1"续跑 |
+| 仓储减缓的**倍率值与作用轴** | `MOD-BLD` 出来源行 ID（值 ✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232`） | 本模块择轴、填倍率，或按"倍率 = 1"续跑 |
 | 尸体四阶段、基地卫生（"腐坏尸体 > N 日每晚扣理智"）、污物去向 | B9 `MOD-ECO`（相位档 + ①层） | 本模块在 S2 里做每游戏夜结算或改尸体阶段 |
 | 动作锁定与输入门控（进食三档时长、取菜的一次工具动作） | B10 `MOD-INP`（`SM-ACTION-LOCK`） | 本模块自己锁输入、为进食时长起节拍 |
 | 环位闸门的**消费**（缺粮档能否施法） | B11 `MOD-MGC` | 本模块持 `RUN-SPELL-SLOTS` 或自行阻断施法（只出闸门位） |
@@ -55,7 +55,7 @@
 | `API-FOOD-007` | `GetMonotonyFactor`：单调窗口与五档系数**现算**（纯函数） | ↑ `需/22-food 第 1.4 节` | 同上 |
 | `API-FOOD-008` | `GetPreprocessReadiness`：七项预处理就绪度（**零新增持久化字段**） | ↑ `需/22-food 第 2.6 节` | 同上 |
 | `API-FOOD-009` | `QuoteIngest`：进食报价（时长档、预计恢复、风险档、是否撑胀） | ↑ `需/22-food 第 3.2 节` | 同上（第 2.2 节） |
-| `API-FOOD-010` | `IngestItem`：**六件事的唯一编排口** | ↑ `INV-01` `INV-02` | 同上（⛔`OPEN-0233` 使"饮水风险 → 患病"一条分支 `[设计中]`） |
+| `API-FOOD-010` | `IngestItem`：**六件事的唯一编排口** | ↑ `INV-01` `INV-02` | 同上（✅已解除〔`ADR-0028`〕`OPEN-0233` 使"饮水风险 → 患病"一条分支 `[设计中]`） |
 | `API-FOOD-011` | `InterruptIngest`：打断的食物损失与理智惩罚 | ↑ `需/22-food 第 3.2 节` | 同上 |
 | `API-FOOD-012` | `GetSatietyReadout`：撑胀／单调／溢出浪费的**只读面板出口**（全派生） | ↑ `需/22-food 第 3.5 节` | 同上 |
 | `API-FOOD-013` | `SettleSpoilage`：**② 层腐坏的唯一结算入口**（`Settler = MOD-FOOD`） | ↑ `INT-SPOILAGE-MODEL` | 同上（第 2.3 节） |
@@ -75,11 +75,11 @@
 - **`API-ITEM-018`（B5）**：腐坏绑定的投递口（`005` 出菜时投一项 `EXP-SPOILAGE`，`Settler = MOD-FOOD`）。**绑定明细的 writer 是 `MOD-ITEM`**，本模块只读。
 - **`API-BLD-010`（B8）**：**料理侧的耗材税只经这一条**——本模块**不碰燃料**、不写 `RUN-FACILITY-*`。
 - **`API-BLD-008`／`016`（B8）**：设施可用性校验（C1）与扣料族序计划（背包 → 最近密封仓 → 分类柜 → 木箱 → 地窖，同容器内优先临期）。**`016` 不扣料**，`003` 只执行不重排。
-- **`API-BLD-015`（B8）**：仓储减缓的**来源行 ID**（`013`/`014` 合成 span 时消费）。⛔`OPEN-0231`/`0232` ⇒ 只卡**有仓储减缓**那一条路径；`SlowdownSourceRowId` **为空即无减缓**，span 直接取表内基准 ⇒ 无仓储路径照常可跑。
+- **`API-BLD-015`（B8）**：仓储减缓的**来源行 ID**（`013`/`014` 合成 span 时消费）。✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232` ⇒ 只卡**有仓储减缓**那一条路径；`SlowdownSourceRowId` **为空即无减缓**，span 直接取表内基准 ⇒ 无仓储路径照常可跑。
 - **`API-CHR-008`／`009`／`010`（B3）**：饥饿恢复、体力恢复修正、理智贡献项的三个注入口。**"每日 −N"型后果必须以 `SUSTAINED` 模式表达，不得写成一次性扣减**。
 - **`API-CHR-DAILY`（B3）**：S4 的唯一计账方——本模块的 `016` 只把四个参数交给它。
 - **`API-CHT-DIE`（B4）**：风险掷骰的唯一入口（`INV-01`）。概率走 `RISK-*` 行，**本模块不自掷**。
-- **`API-CHT-DAMAGE`（B4）**：毒素伤害的唯一入口（`INV-02`），类型实参**恒为 `TYP-DAMAGE-TYPE.POISON`**（B4 已存在 ⇒ 不受 ⛔`OPEN-0228` 影响）。
+- **`API-CHT-DAMAGE`（B4）**：毒素伤害的唯一入口（`INV-02`），类型实参**恒为 `TYP-DAMAGE-TYPE.POISON`**（B4 已存在 ⇒ 不受 ✅已解除〔`ADR-0028`〕`OPEN-0228` 影响）。
 - **`API-CHT-003`（B4）**：撑胀的移速比率贡献项投递口（全库唯一合算实现）。**撑胀不占增益位**（↑ `需/22-food 第 3.5 节` 是软限制不是 buff）。
 - **`API-WRL-001`／`007`**：绝对模拟秒的唯一来源与"游戏内刻度 → 绝对截止秒"的换算口。**禁止**读实时秒（`ADR-S-0008` D-5）；需求层的"小时／游戏时／min"一律读作**游戏内刻度**（`ADR-S-0014` D-1）。
 - **`JOB-EXPIRY-TICK`（B2）**：`API-FOOD-013` 的**唯一合法驱动方**（`EXP-SPOILAGE` 类别）。本模块**零新 `JOB-*`**。

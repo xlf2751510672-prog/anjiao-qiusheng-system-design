@@ -6,7 +6,7 @@
   provides="API-WRL-001 API-WRL-002 API-WRL-003 API-WRL-004 API-WRL-005 API-WRL-006 API-WRL-007 API-WRL-008 API-WRL-009 API-WRL-010 API-WRL-011 API-WRL-012 EVT-WRL-001 EVT-WRL-002 EVT-WRL-003 EVT-WRL-004"
   consumes="MOD-WRL"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 10-ARCH/13-tick-scheduling.md 95-DECISION/51-ADR/ADR-S-0008-game-clock.md"
-  blocks="OPEN-0221 OPEN-0222"
+  blocks="-"
 -->
 
 > 本文件的定义体是 `API-WRL-*` / `EVT-WRL-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。

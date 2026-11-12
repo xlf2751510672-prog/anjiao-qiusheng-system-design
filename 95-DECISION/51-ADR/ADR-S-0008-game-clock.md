@@ -6,7 +6,7 @@
   provides="ADR-S-0008 TYP-GAME-CLOCK TYP-DAY-PHASE TYP-SEASON RUN-GAME-CLOCK"
   consumes="MOD-WRL"
   load_with="00-ENTRY 30-CONTRACT/31-time-space.md 10-ARCH/13-tick-scheduling.md"
-  blocks="OPEN-0222"
+  blocks="-"
 -->
 
 **状态**：已接受（用户 2026-11-10 指令"继续做 B2 批次"＝按本层推荐推进；口径中的"哪一刻算白天"是本层的**表示选择**，昼夜**时长**一律 `↑ INT-GAME-DAY` 不重述） ｜ **日期**：2026-11-10 ｜ **决策人**：用户（授权） ｜ **执行**：助手

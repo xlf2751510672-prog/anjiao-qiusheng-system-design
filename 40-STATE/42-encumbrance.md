@@ -5,7 +5,7 @@
   req_src="需/20-SYSTEM/24-equip-item.md 第 1.5 节 需/10-CORE/12-character.md 第 3.1 节"
   provides="SM-ENCUMBRANCE" consumes="MOD-ITEM MOD-CHR MOD-CHT"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/34-container-item.md 30-CONTRACT/32-attributes.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/66-structs-container.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md"
-  blocks="OPEN-0133 OPEN-0227"
+  blocks="OPEN-0133"
 -->
 
 > 状态：`[契约已定]`（2026-11-10 · B5）。
@@ -32,7 +32,7 @@
 |---|---|---|---|---|---|
 | 任一态 | `API-ITEM-001`~`003` | `API-ITEM-005` 重算后的 `CarriedKg` 落入另一 `ENC-BAND-*` 行 | **只发沿**（`EVT-ITEM-002`）；惩罚由订阅方各自应用 | 按新行重查档 | ↑ `INT-WEIGHT-CAP` |
 | 任一态 | `API-ITEM-007`/`008` | 同上（穿戴件同样计重，↑ 第 1.5 节"背包 + 穿戴 + 腰带挂载"） | 同上 | 同上 | ↑ `INT-WEIGHT-CAP` |
-| 任一态 | `API-CHR-005` 的上限变化 | 上限下调而负重未变 ⇒ 读数可能上跨档 | 同上；**当前负重不自动截断**（丢弃是玩家动作；⛔`OPEN-0227` 的处置口径对负重量同样适用） | 同上 | ↑ `INT-WEIGHT-CAP` · ⛔`OPEN-0227` |
+| 任一态 | `API-CHR-005` 的上限变化 | 上限下调而负重未变 ⇒ 读数可能上跨档 | 同上；**当前负重不自动截断**（丢弃是玩家动作；✅已解除〔`ADR-0028`〕`OPEN-0227` 的处置口径对负重量同样适用） | 同上 | ↑ `INT-WEIGHT-CAP` · ✅已解除〔`ADR-0028`〕`OPEN-0227` |
 | `NORMAL` | 任一写入口 | 读数落入 `ENC-BAND-OVERLOADED` 行 | 向移速池投一条**比率型**贡献项（`SourceId` = 该行 ID）＋置"超重扣体力"标记位供 `JOB-PRESSURE-TICK` 读（扣减经 `API-CHR-009`） | `OVERLOADED` | ↑ `需/24-equip-item 第 1.5 节` · `FORM-STACK-01` |
 | `OVERLOADED` | 任一写入口 | 读数落入 `ENC-BAND-IMMOBILE` 行 | **追加**一条千分比为 0 的比率贡献项（比率连乘自然得零 ⇒ "不能移动"**不是**第二套输入闸门） | `IMMOBILE` | ↑ 同节（绝对上限）· `ADR-S-0011` D-1 |
 | `OVERLOADED` / `IMMOBILE` | 任一写入口 | 读数回落至较低档行 | 按 `SourceId` 撤销本档贡献项 ＋ 清标记位 | 回落到查得的档 | ↑ `FORM-STACK-01` |

@@ -6,11 +6,11 @@
   provides="API-ECO-001 API-ECO-003 API-ECO-005 API-ECO-008 API-ECO-009 API-ECO-GATHER API-ECO-TRAIL API-ECO-CARCASS API-ECO-THERMAL API-ECO-DAILY EVT-ECO-001 EVT-ECO-002 RUN-ECO-POPULATION TYP-CARCASS-STAGE"
   consumes="MOD-ITEM MOD-WRL MOD-CHR MOD-CHT MOD-SAV MOD-UI API-ITEM-001 API-ITEM-002 API-ITEM-009 API-ITEM-010 API-ITEM-018 API-CHR-009 API-CHT-DIE API-WRL-007 API-WRL-010 API-WRL-011 JOB-EXPIRY-TICK JOB-DAILY-TICK EVT-ITEM-005 INV-01 INV-04 INT-SPOILAGE-MODEL INT-SC-TRAILEFFECT INT-QUALITY-TIER"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/37-ecology-gathering.md 95-DECISION/51-ADR/ADR-S-0015-ecology-settlement.md 60-DATA-MODEL/68-structs-ecology.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/63-table-mapping.md 60-DATA-MODEL/66-structs-container.md 30-CONTRACT/34-container-item.md 50-SEQ/53-daily-tick.md 10-ARCH/13-tick-scheduling.md 10-ARCH/15-save-pipeline.md"
-  blocks="OPEN-0008 OPEN-0221 OPEN-0222 OPEN-0229 OPEN-0231 OPEN-0232 OPEN-0234"
+  blocks="OPEN-0008 OPEN-0234"
 -->
 
 > 一句话身份：**全工程唯一的"这片区块还有几只、这具尸体坏到哪一阶段、这一采/这一处理产出什么、裹了生皮会不会被狼群找上门"四问的权威**——别的模块决定"尸体本体怎么存、SC/CW/WP 单件值是多少、失温了扣什么"，只有本模块决定"种群计数与补刷的事实、尸体①层腐坏的结算、采集基础链的产出、SC 索敌的结算"。
-> 状态：`[契约已定]`（2026-11-11 · B9）。⚠ **准入范围**：① **一条后果路径不准入实装**——⛔`OPEN-0229`（CW/WP 失温四档后果无定义体）使 `API-ECO-THERMAL` 的**后果判定侧**停在 `[设计中]`：只交"消费 `API-ITEM-010` 合计 + 环境需求档比较形状"，**不建 `TYP-CW-BAND`/`TYP-WETNESS`、不填 `THERMAL-*` 值、不动 `API-CHR-007`**（本模块是 owner，用户 2026-11-11 指派，但需求层未裁后果）。② **两处取值域不冻结**——⛔`INT-HOSTILITY` `[待立项]`（敌意取值域待重列、"夜袭"已作废）使 `TYP-HOSTILITY` 保持**零成员**、`API-ECO-TRAIL` 掠食者筛选只读 `Hostility` `FName` 占位；⛔`INT-GATHER-METHOD` `[待立项]`（六路径未立项）使 `GatherPath` 用 `FName` 占位、**不冻结路径枚举**。③ **基地卫生已由用户裁定取消**（⛔`OPEN-0234`，本作不采用卫生机制）⇒ 本模块**零"腐坏尸体每晚扣理智"相位档、零每游戏夜结算**；尸体四阶段腐坏计时本身仍交（`INT-SPOILAGE-MODEL` ① `[已定]`，独立于卫生惩罚）。其余 `API-ECO-*`（种群/补刷/采集基础链/尸体结算/SC 索敌）+ 1 条日结算 + 2 条 `EVT-ECO-*` 可交实装。
+> 状态：`[契约已定]`（2026-11-11 · B9）。⚠ **准入范围**：① **一条后果路径不准入实装**——✅已解除〔`ADR-0028`〕`OPEN-0229`（CW/WP 失温四档后果无定义体）使 `API-ECO-THERMAL` 的**后果判定侧**停在 `[设计中]`：只交"消费 `API-ITEM-010` 合计 + 环境需求档比较形状"，**不建 `TYP-CW-BAND`/`TYP-WETNESS`、不填 `THERMAL-*` 值、不动 `API-CHR-007`**（本模块是 owner，用户 2026-11-11 指派，但需求层未裁后果）。② **两处取值域不冻结**——⛔`INT-HOSTILITY` `[待立项]`（敌意取值域待重列、"夜袭"已作废）使 `TYP-HOSTILITY` 保持**零成员**、`API-ECO-TRAIL` 掠食者筛选只读 `Hostility` `FName` 占位；⛔`INT-GATHER-METHOD` `[待立项]`（六路径未立项）使 `GatherPath` 用 `FName` 占位、**不冻结路径枚举**。③ **基地卫生已由用户裁定取消**（⛔`OPEN-0234`，本作不采用卫生机制）⇒ 本模块**零"腐坏尸体每晚扣理智"相位档、零每游戏夜结算**；尸体四阶段腐坏计时本身仍交（`INT-SPOILAGE-MODEL` ① `[已定]`，独立于卫生惩罚）。其余 `API-ECO-*`（种群/补刷/采集基础链/尸体结算/SC 索敌）+ 1 条日结算 + 2 条 `EVT-ECO-*` 可交实装。
 > 契约正文一律在 `30-CONTRACT/37`（**号段 `API-ECO-001~099`／`EVT-ECO-001~099` 由 B9 自己声明**，L10），本卡只列 ID 与一句话（L1 层内版）。口径依据在 `ADR-S-0015`（D-1 尸体四阶段与种群窗口全派生／D-2 到期队列兑现腐坏与补刷／D-3 生态身份不另立发号器／D-4 SC·刀具·CW-WP 只消费不定义／D-5 `SEC-WORLD` 一面两节点），字段名在 `68-structs-ecology`，枚举成员在 `61-enums` 第 2.9 节。
 
 ## 1. 职责与禁止清单
@@ -20,7 +20,7 @@
 2. **尸体四阶段腐坏（① 层）的唯一结算方** + 阶段读数（`API-ECO-CARCASS`/`005`）：**② 食材层归 `MOD-FOOD`（B8）、③ 仓储减缓归 `MOD-BLD`（B8）**；尸体本体与腐坏绑定明细在 `MOD-ITEM` 的 `RUN-ITEM-INSTANCE`/`RUN-SPOILAGE`（B5 已交，`Settler = MOD-ECO`），本模块**只读不写**；**本模块零腐坏字段、零死亡时刻字段**——阶段与剩余比例是"`now` vs 一条绝对截止时刻"的纯派生读数（`ADR-S-0015` D-1）—— ↑ `INT-SPOILAGE-MODEL` ①。
 3. **采集基础链的入口**（`API-ECO-GATHER`/`009`）：植物采集（格键寻址）+ 尸体处理（实例号寻址）两条链；产出数量/概率**读 `TYP-CREATURE-ROW.YieldTotalKg`/`Drops`**（`63`），概率段经 `API-CHT-DIE`；刀具品质档**复用 `TYP-QUALITY` + `TAB-WEAPONS.DT1~DT3`**（DT3 唯一 +1 档），损伤降档与刀具品质档**两条独立结算**；植物再生写绝对截止秒 —— ↑ `需/23-ecology 第 1.4/1.4.2/1.6 节`、↑ `INT-QUALITY-TIER`。
 4. **SC 索敌的结算 owner**（`API-ECO-TRAIL`）：消费 `API-ITEM-009` 的 `ScTotal` 合计，追踪距离 = 基准索敌 ×(1 + SC 总值 × 系数)、夜间遭遇修正，**系数走 `TRAIL-*` 行**（本模块不自定义单件值）；教学链"裹生皮 → 被狼群找上门 → 学鞣革" `[已定]` **不得删** —— ↑ `INT-SC-TRAILEFFECT`（数值 24-equip-item 第 2.4 节 / 结算 23-ecology 第 1.4.1 节）。
-5. **CW/WP 环境需求档的只读消费**（`API-ECO-THERMAL`，**只交一半**）：消费 `API-ITEM-010` 的 `CwTotal`/`WpTotal` 合计 + 环境需求档的**比较形状**；**失温四档后果、环境需求档值一律 ⛔`OPEN-0229`**（不建枚举、不填值、不动三压力闸门）—— ↑ `需/24-equip-item 第 2.2/2.3 节`（需求层无 `INT-*` 条目）。
+5. **CW/WP 环境需求档的只读消费**（`API-ECO-THERMAL`，**只交一半**）：消费 `API-ITEM-010` 的 `CwTotal`/`WpTotal` 合计 + 环境需求档的**比较形状**；**失温四档后果、环境需求档值一律 ✅已解除〔`ADR-0028`〕`OPEN-0229`**（不建枚举、不填值、不动三压力闸门）—— ↑ `需/24-equip-item 第 2.2/2.3 节`（需求层无 `INT-*` 条目）。
 6. **`SEQ-DAILY-TICK` 的 S5 入口**（`API-ECO-DAILY`）：只做四件可断言的事——到期对账与补算（**走 `CARCASS`/`008` 同一入口**，不另开链）／植物再生节点推进／枯竭窗口归零与恢复／回报未完成项数给 S8 —— ↑ `INV-04`。**不做**日代谢（S4）、生产产出（S3）、基地卫生（**已取消 `OPEN-0234`**）。
 
 **明确不负责**（写在这里是为了让"越界"成为可 grep 的违例）：
@@ -29,13 +29,13 @@
 | 尸体本体、腐坏绑定明细（`RUN-SPOILAGE`）、库存增删与堆叠 | `MOD-ITEM`（B5，`API-ITEM-001`/`002`/`018`） | 本模块写 `RUN-SPOILAGE`/`RUN-ITEM-INSTANCE` 任一字段（`ARC-OWNERSHIP` D-5） |
 | **已探索区块集**（`RUN-WORLD-STATE`） | `MOD-WRL`（B2，探索入口） | 本模块写 `RUN-WORLD-STATE`（一面两节点按 writer 分家，`ADR-S-0015` D-5） |
 | 食材三层（② 层）腐坏结算 | `MOD-FOOD`（B8，`30-CONTRACT/39`） | 本模块结算食材层或持 `TYP-FOOD-LAYER` |
-| 仓储减缓的**倍率值与作用轴** | `MOD-BLD` 出来源行 ID（值 ⛔`OPEN-0231`/`0232`） | 本模块择轴、填倍率，或按"倍率 = 1"续跑 |
-| **CW/WP 失温四档后果、环境需求档值** | ⛔`OPEN-0229`（本模块是 owner 但需求层未裁后果） | 本模块建 `TYP-CW-BAND`/`TYP-WETNESS`、填 `THERMAL-*` 值、动 `API-CHR-007` |
+| 仓储减缓的**倍率值与作用轴** | `MOD-BLD` 出来源行 ID（值 ✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232`） | 本模块择轴、填倍率，或按"倍率 = 1"续跑 |
+| **CW/WP 失温四档后果、环境需求档值** | ✅已解除〔`ADR-0028`〕`OPEN-0229`（本模块是 owner 但需求层未裁后果） | 本模块建 `TYP-CW-BAND`/`TYP-WETNESS`、填 `THERMAL-*` 值、动 `API-CHR-007` |
 | **敌意取值域、采集路径枚举冻结** | ⛔`INT-HOSTILITY`/`INT-GATHER-METHOD` `[待立项]` | 给 `TYP-HOSTILITY` 补成员、冻结六路径枚举（`ADR-S-0015` 否决 C） |
 | 区域难度判定 | B13 `MOD-DUN`（本模块只消费 `INT-ZONE-DIFFICULTY` 读数） | 本模块写区域难度档判定 |
 | 掉落权重结算 | B13 `API-DUN-LOOT`（⛔`OPEN-0139`） | 本模块定义掉落权重（只读 `YieldTotalKg`/`Drops` 形状做野外采集产出） |
 | 骰子、伤害、叠加合算 | `MOD-CHT`（B4，`INV-01`/`INV-02`/`API-CHT-003`） | 本模块出现 `FMath::Rand`/`FRandomStream`、任何 HP 加减、自求和或自实现"池内取最高" |
-| 体力闸门与恢复取整 | `MOD-CHR`（B3，`API-CHR-007`/`009`，⛔`OPEN-0223`） | 本模块自判体力档或自算恢复量（只经 `API-CHR-009` 回报消耗） |
+| 体力闸门与恢复取整 | `MOD-CHR`（B3，`API-CHR-007`/`009`，✅已解除〔`ADR-0028`〕`OPEN-0223`） | 本模块自判体力档或自算恢复量（只经 `API-CHR-009` 回报消耗） |
 | 动作锁定与输入门控（采集/处理时长） | B10 `MOD-INP`（`SM-ACTION-LOCK`） | 本模块自己锁输入、为采集时长起节拍 |
 | 生物个体实例化、养殖（第 1.2 节）、非伤害产出/陷阱路径 | 后续批次 | 本模块给生物另立发号器或 `SpawnActor`（种群是聚合计数） |
 | **基地卫生**（"腐坏尸体 > N 日每晚扣理智"） | **已取消**（⛔`OPEN-0234`，用户裁定） | 本模块任何每游戏夜相位档结算、卫生订阅、基地卫生来源的理智贡献项 |
@@ -54,7 +54,7 @@
 | `API-ECO-005` | `GetCarcassReadout`：尸体阶段与剩余比例**现算**（允许查白骨件） | ↑ `INT-SPOILAGE-MODEL` ① | 同上（第 2.3 节） |
 | `API-ECO-CARCASS` | `SettleCarcass`：**① 层腐坏的唯一结算入口**（`Settler = MOD-ECO`） | ↑ `INT-SPOILAGE-MODEL` ① | 同上 |
 | `API-ECO-TRAIL` | `GetTrailEffect`：SC 索敌结算（消费 `API-ITEM-009` 合计；掠食者筛选 ⛔`INT-HOSTILITY`） | ↑ `INT-SC-TRAILEFFECT` | 同上（第 2.4 节） |
-| `API-ECO-THERMAL` | `GetThermalDemand`：CW/WP 环境需求档**只读消费**（**只交一半**） | ↑ `需/24-equip-item 第 2.2/2.3 节` | 同上（后果判定侧 `[设计中]` ⛔`OPEN-0229`） |
+| `API-ECO-THERMAL` | `GetThermalDemand`：CW/WP 环境需求档**只读消费**（**只交一半**） | ↑ `需/24-equip-item 第 2.2/2.3 节` | 同上（后果判定侧 `[设计中]` ✅已解除〔`ADR-0028`〕`OPEN-0229`） |
 | `API-ECO-DAILY` | **S5**：到期对账补算（走 `CARCASS`/`008` 同一入口）+ 再生推进 + 枯竭恢复 | ↑ `INV-04` | 同上（第 2.5 节） |
 | `EVT-ECO-001` | 尸体到期结算沿（**逐项各发一条**，快进不合并；**中间阶段沿不发**） | ↑ `INT-SPOILAGE-MODEL` ① | `37` 第 3 节 |
 | `EVT-ECO-002` | 种群进入枯竭沿（同一区块快进中只发最终一条） | ↑ `需/23-ecology 第 1.7 节` | 同上 |
@@ -65,10 +65,10 @@
 - **`API-ITEM-002`/`003`（B5）**：库存只读遍历与移除（`GATHER` 处理时的件数操作，`34` 第 48 行已列 `MOD-ECO` 为调用方）；**尸体到白骨不删实例**（取空判定需骨架仍在，`ADR-S-0015` D-1 推论三）。
 - **`API-ITEM-018`（B5）**：尸体腐坏绑定的投递口（`003` 投一项 `EXP-SPOILAGE`，`SlowdownSourceRowId` 野外为空；`Settler` 由 `MOD-ITEM` 按尸体行类别派生 = `MOD-ECO`，**本模块不传 `Settler`、不写 `RUN-SPOILAGE`**）。
 - **`API-ITEM-009`（B5）**：SC 合计的**只读消费**（`TRAIL`）。本模块不发明任何 SC 单件值（数值 owner 在装备侧）。
-- **`API-ITEM-010`（B5）**：CW/WP 合计的**只读消费**（`THERMAL`，**只交一半**）。⛔`OPEN-0229` ⇒ 后果判定侧不实现；`API-ITEM-010` 的合法消费方自 B9 起 = 本模块 `THERMAL`（`34` 第 81/88 行同批同步）。
-- **`API-CHR-009`（B3）**：采集体力消耗的回报口（`GATHER`）。**闸门与恢复取整归 `MOD-CHR`**（⛔`OPEN-0223`），本模块只报消耗量。
+- **`API-ITEM-010`（B5）**：CW/WP 合计的**只读消费**（`THERMAL`，**只交一半**）。✅已解除〔`ADR-0028`〕`OPEN-0229` ⇒ 后果判定侧不实现；`API-ITEM-010` 的合法消费方自 B9 起 = 本模块 `THERMAL`（`34` 第 81/88 行同批同步）。
+- **`API-CHR-009`（B3）**：采集体力消耗的回报口（`GATHER`）。**闸门与恢复取整归 `MOD-CHR`**（✅已解除〔`ADR-0028`〕`OPEN-0223`），本模块只报消耗量。
 - **`API-CHT-DIE`（B4）**：采集品质概率与掠食者拖拽概率的唯一入口（`INV-01`）。概率走 `GATHER-*`/`TRAIL-*` 行，**本模块不自掷**。
-- **`API-WRL-007`/`010`/`011`（B2）**：绝对模拟秒换算、区块键、格键的唯一来源。**禁止**读实时秒（`ADR-S-0008` D-5）；区块边长 ⛔`OPEN-0221`。
+- **`API-WRL-007`/`010`/`011`（B2）**：绝对模拟秒换算、区块键、格键的唯一来源。**禁止**读实时秒（`ADR-S-0008` D-5）；区块边长 ✅已解除〔`ADR-0028`〕`OPEN-0221`。
 - **`JOB-EXPIRY-TICK`（B2）**：`API-ECO-CARCASS`（`EXP-SPOILAGE`，`Settler = MOD-ECO`）与 `API-ECO-008`（`EXP-RESPAWN`）的**唯一合法驱动方**。本模块**零新 `JOB-*`、零新 `EXP-*` 类别**。
 - **`JOB-DAILY-TICK`（B2）**：S5（`API-ECO-DAILY`）的唯一驱动方。
 - **消费的 `EVT-*`（一条）**：`EVT-ITEM-005`（声响与惊动）——采掘/投射噪音引怪的索敌侧（↑ `需/23-ecology 第 16.2 节` 采掘噪音、听觉索敌；噪音值 ⛔`OPEN-0008`、掠食者筛选 ⛔`INT-HOSTILITY`）。**不订阅 `EVT-ITEM-004`**：尸体结算经 `JOB-EXPIRY-TICK` 的**直接 `Settler` 回调**（`API-ECO-CARCASS`），不是事件订阅（避免双路径，`GWT-ECO-03`，同 `GWT-FOOD-06`）；`34` 第 168 行原列 `MOD-ECO`/`MOD-FOOD` 为订阅方属 B5 陈旧表述，本批已校正为 `MOD-UI`/`MOD-SAV`。**除此之外不订阅任何事件**。
@@ -115,11 +115,11 @@
 
 ## 7. 接缝与状态机 / 时序落点
 
-- **状态机**：**本模块不持任何状态机**。尸体四阶段**不是状态机**（阶段是 `f(now, Deadline, span)` 的派生读数，落盘即第二事实源）；枯竭/可采**不是态**（派生 `bool`）。失温档**不建状态机**（⛔`OPEN-0229` 后果未裁）。
+- **状态机**：**本模块不持任何状态机**。尸体四阶段**不是状态机**（阶段是 `f(now, Deadline, span)` 的派生读数，落盘即第二事实源）；枯竭/可采**不是态**（派生 `bool`）。失温档**不建状态机**（✅已解除〔`ADR-0028`〕`OPEN-0229` 后果未裁）。
 - **时序**：`SEQ-DAILY-TICK`（`50-SEQ/53`）的 **S5 = `API-ECO-DAILY`**（本批写实）。`SEQ-BOOT`（`50-SEQ/51`）是本批空列的断言落点。**采集/处理不在日链内**（它是独立玩家动作，归 B10 的动作锁定链）；击杀沿（`003`）由 `MOD-CHT`/`SEQ-*`（B10）驱动。
 - **架构**：`ARC-OWNERSHIP` D-1（宿主级别）／D-3（禁 Actor 引用 ⇒ 区块键/格键/实例号寻址）／D-5（唯一写入方）／D-7（持久化归属）；`ARC-TOPOLOGY` D-2／D-7；`ARC-TICK` D-4／D-5（到期队列）；`ARC-SAVEPIPELINE`（B7 汇总 + B9 的 `SEC-WORLD` 面）；`ARC-DATAPIPELINE` D-2（本层只定列与类型，行值归内容批次）。
 - **口径决策**：`ADR-S-0015`（D-1~D-5，本批新建）；与 `ADR-S-0008`／`0009`／`0011`／`0013`／`0014` 同构（真源最少、派生全算、比率一律千分比定点、缺行即断言）。
-- **下游指针**：存档字段与迁移 → `MOD-SAV`（B7，`schema_version = 3`）；`DT_EcoCfg` 行值落地 → 内容导入批次（⛔`OPEN-0008`）；**CW/WP 失温四档后果** → ⛔`OPEN-0229`（本模块 owner，需求层裁后只填 `THERMAL-*` 行 + 补后果判定，签名不变）；**敌意取值域/采集路径枚举** → 需求层立项（⛔`INT-HOSTILITY`/`INT-GATHER-METHOD`）；区块边长 → ⛔`OPEN-0221`；季长 → ⛔`OPEN-0222`；生物个体实例化/养殖/非伤害产出/陷阱 → 后续批次；区域难度判定/掉落权重 → B13；动作锁定 → B10；料理增益 → B11；定价交易/枯竭→收购价（`INT-DEMAND-DRIFT` `[待立项]`）→ B12；UI 呈现 → B14。
+- **下游指针**：存档字段与迁移 → `MOD-SAV`（B7，`schema_version = 3`）；`DT_EcoCfg` 行值落地 → 内容导入批次（⛔`OPEN-0008`）；**CW/WP 失温四档后果** → ✅已解除〔`ADR-0028`〕`OPEN-0229`（本模块 owner，需求层裁后只填 `THERMAL-*` 行 + 补后果判定，签名不变）；**敌意取值域/采集路径枚举** → 需求层立项（⛔`INT-HOSTILITY`/`INT-GATHER-METHOD`）；区块边长 → ✅已解除〔`ADR-0028`〕`OPEN-0221`；季长 → ✅已解除〔`ADR-0028`〕`OPEN-0222`；生物个体实例化/养殖/非伤害产出/陷阱 → 后续批次；区域难度判定/掉落权重 → B13；动作锁定 → B10；料理增益 → B11；定价交易/枯竭→收购价（`INT-DEMAND-DRIFT` `[待立项]`）→ B12；UI 呈现 → B14。
 
 ## 8. 缺口登记（需求层未 `[已定]` 处，本层只留接缝）
 

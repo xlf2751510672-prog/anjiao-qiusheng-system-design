@@ -5,7 +5,7 @@
   req_src="需/10-CORE/11-world.md 第 6.1 节 第 6.2.1 节 第 6.2.2 节 第 6.2.4 节 需/40-INTERFACE.md INT-SAVE 节"
   provides="SEQ-BOOT SEQ-LOAD SEQ-SAVE-WRITE" consumes="MOD-SAV MOD-WRL MOD-CHR MOD-CHT MOD-ITEM MOD-UI MOD-BLD MOD-ECO"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 10-ARCH/14-data-pipeline.md 10-ARCH/15-save-pipeline.md 10-ARCH/13-tick-scheduling.md 95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md 95-DECISION/51-ADR/ADR-S-0013-save-versioning.md"
-  blocks="OPEN-0227"
+  blocks="-"
 -->
 
 > 状态：`[契约已定]`（2026-11-11 · B7）。三条时序同住一文件，因为它们**共享同一个一致点定义**：`SEQ-BOOT` 决定"程序能开始跑"，`SEQ-LOAD` 决定"状态从哪来"，`SEQ-SAVE-WRITE` 决定"状态到哪去"——拆成三份就会各写一遍"什么时候算一致"。
@@ -29,7 +29,7 @@
 | **B2** | 载入全部 `DT_*`（七类业务表 + `DT_AssetBinding` + **九张**技术配置表，清单以 `60-DATA-MODEL/63` 第 30 行为准）→ `RUN-CONTENT-SNAPSHOT` 一次成型 | 数据管线 | 快照不可变；此后无第二次加载 | ↑ `ADR-S-0012` D-1/D-2 · `ARC-DATAPIPELINE` D-3 |
 | **B3** | 断言①：每张表 RowStruct 字段集 = `63` 第 2 节映射结果（多=幽灵列，少=漏派生） | 数据管线 | 命中 ≠ 0 即失败并报字段名，**不回落默认值** | ↑ `ARC-DATAPIPELINE` D-4 |
 | **B4** | 断言②：每行首列行 ID 非空、唯一、改名后不复用 | 数据管线 | 同上 | ↑ 需求层 R3 |
-| **B5** | 断言③：`API-*` 所需表行存在；`⛔` 组列缺值 → **报对应 `OPEN-*` 号** | 数据管线 | 报号清单可见（Development 面板），不得静默参与结算 | ↑ `ADR-S-0012` D-1；⛔`OPEN-0221` `0222` `0223` `0225` `0226` `0227` `0230` |
+| **B5** | 断言③：`API-*` 所需表行存在；`⛔` 组列缺值 → **报对应 `OPEN-*` 号** | 数据管线 | 报号清单可见（Development 面板），不得静默参与结算 | ↑ `ADR-S-0012` D-1；✅已解除〔`ADR-0028`〕`OPEN-0221` `0222` `0223` `0225` `0226` `0227` `0230` |
 | **B6** | 存档面清单自检：`10-ARCH/15` 第 2.1 节每个"已交面"都有载荷节点 + writer + 迁移函数（**新面三件套**） | `MOD-SAV` | 缺一即断言并报面名 | ↑ `ARC-SAVEPIPELINE` D-3 · `ADR-S-0013` D-3 |
 | **B7** | 读 `RUN-SETTINGS`（独立文件、独立小版本号，**不在迁移链上**） | `MOD-SAV` | 键位/画质/音量就位；损坏 ⇒ 重建为出厂值并记录（设置不是进度，可重建） | ↑ `ARC-SAVEPIPELINE` D-4 |
 | **B8** | 读 `RUN-SAVE-INDEX`，**只列槽不载槽**（`API-SAV-005`） | `MOD-SAV` | 主菜单能显示"继续/新游戏"与槽列表；索引损坏 ⇒ 视为无槽，不扫盘重建 | ↑ `ARC-SAVEPIPELINE` D-4 |
@@ -52,7 +52,7 @@
 | **L7** | 按面里的**行 ID** 重建 Actor／Subsystem 内容（`SpawnActor` 仍只出现在各权威 Subsystem 内） | 各面 writer | 行 ID 集合与档内一致；无悬空强引用 | ↑ `ARC-OWNERSHIP` D-3/D-4 · `GWT-OWN-01` |
 | **L8** | 回填各面进 `RUN-*`（唯一 writer 各自写自己那份），随后**各模块自行重算派生量**（档、合计、上限、AC、堆叠键、`MaxHp`） | 各面 writer | 派生量字段在档里 grep = 0 | ↑ `ARC-SAVEPIPELINE` D-9 |
 | **L9** | 逐字恢复 `RUN-ITEM-INSTANCE.NextInstanceId` 与 `RUN-RNG-STREAMS`（`BaseSeed` + 各域 `DrawsUsed`），**不重算、不重放历史** | `MOD-SAV` | 发号器不复用旧号；随机可续流 | ↑ `ADR-S-0011` D-7 · `ADR-S-0010` D-1 |
-| **L10** | 读档后不变式校验：行 ID 不悬空、`CurrentHp` 与三压力在域内、`SimSeconds` 与到期队列绝对时刻自洽 | `MOD-SAV` + 各 writer | 越界 ⇒ **只断言报号，不静默截断、不造默认值** | ⛔`OPEN-0227`（上限下调越界无需求层条文） |
+| **L10** | 读档后不变式校验：行 ID 不悬空、`CurrentHp` 与三压力在域内、`SimSeconds` 与到期队列绝对时刻自洽 | `MOD-SAV` + 各 writer | 越界 ⇒ **只断言报号，不静默截断、不造默认值** | ✅已解除〔`ADR-0028`〕`OPEN-0227`（上限下调越界无需求层条文） |
 | **L11** | 挂上节拍（`ARC-TICK` 四个 `JOB-*` 开始生效），发 `EVT-WRL-001` 之外的**零**广播 | `AnjiaoSim` | 读档不触发日结算（否则读一次档扣一天口粮） | ↑ `SEQ-DAILY-TICK` I-5 |
 | **L12** | `MOD-UI` 刷新面板；入世界完成 | `MOD-UI` | 面板读数 = 重算后的派生量 | ↑ `ARC-OWNERSHIP` D-5 |
 
@@ -67,7 +67,7 @@
 |---|---|---|---|---|
 | **W1** | `API-SAV-001 RequestSave(Trigger, Key)` 入队（队列在 `MOD-SAV` 进程级宿主内） | 投递方 | 请求带幂等键；同键重复投递 ⇒ 只保留一条 | ↑ `ARC-SAVEPIPELINE` D-5 |
 | **W2** | 去重：同刻双触发（拂晓 `PHASE_CHANGE` + `DAILY_ANCHOR`，首版锚点 06:00 = 拂晓）⇒ 键相等 ⇒ 合并为一次写、一次槽轮转 | `MOD-SAV` | 一次拂晓只写一个槽 | ↑ `ADR-S-0008` D-4 · `GWT-SAV-01` |
-| **W3** | 闸门：`API-SAV-007 CanSaveNow()`；战斗中 ⇒ 手动拒绝、自动**挂起**（不丢弃） | `MOD-SAV` | 读数来源 = **`API-INP-005`（B10 已交）**；读数缺失 ⇒ 保守拒绝 + Development 断言。⚠ 首版只覆盖"门控持锁且动作属攻击类"下界（⛔`OPEN-0238`） | ↑ `INT-SAVE` 硬规则① · `ARC-SAVEPIPELINE` D-7 · `GWT-SAV-11` |
+| **W3** | 闸门：`API-SAV-007 CanSaveNow()`；战斗中 ⇒ 手动拒绝、自动**挂起**（不丢弃） | `MOD-SAV` | 读数来源 = **`API-INP-005`（B10 已交）**；读数缺失 ⇒ 保守拒绝 + Development 断言。⚠ 首版只覆盖"门控持锁且动作属攻击类"下界（✅已解除〔`ADR-0028`〕`OPEN-0238`） | ↑ `INT-SAVE` 硬规则① · `ARC-SAVEPIPELINE` D-7 · `GWT-SAV-11` |
 | **W4** | 时机等待：只在**帧边界且没有任何 `SEQ-*` 链在执行中**才继续；链内到达的请求挂起至链尾 | `MOD-SAV` | 链内 `Flush` 调用点 = 0 | ↑ `SEQ-DAILY-TICK` I-7 · `ARC-SAVEPIPELINE` D-5 |
 | **W5** | `API-SAV-002 Flush()`：汇总各面（只读快照式取数，**不写任何 `RUN-*`**）→ 写 `RUN-SAVE-HEADER`（`schema_version` = 当前） | `MOD-SAV` | 载荷类型图无 `AActor` 派生类型、无派生量字段名 | ↑ `ARC-OWNERSHIP` D-3 · `GWT-SAV-07` |
 | **W6** | 原子落盘：temp → rename；旧文件转该槽 `.bak`（每槽一份）；轮转指针写 `RUN-SAVE-INDEX` | `MOD-SAV` | 写失败 ⇒ 原槽与 `.bak` 均不动 + `EVT-SAV-002` | ↑ `ADR-S-0006` D-5 · `ADR-S-0013` D-5 |
@@ -85,7 +85,7 @@
 | `RUN-SAVE-INDEX` 损坏 | 视为"无槽"，**不扫盘重建**（扫盘会把 `.bak` 与孤儿临时文件当成槽） | 索引文件重写 |
 | `SEQ-LOAD` L2/L3/L5 失败 | 拒载该槽 + `EVT-SAV-002` + `.bak` 回退一次；仍失败 ⇒ 槽标记不可读，**不删除、不覆盖**（`ADR-S-0013` D-5） | 原槽只读保留 |
 | `SEQ-LOAD` L4 迁移失败 | Development：断言（崩在迁移里比错进游戏可查）；Shipping：整槽拒载，**禁止**"跳过该面继续读" | 不入档 |
-| `SEQ-LOAD` L10 不变式越界 | **只断言报号，不自动截断**（⛔`OPEN-0227`：五量同型无需求层条文，本层不代决） | 不入档 |
+| `SEQ-LOAD` L10 不变式越界 | **只断言报号，不自动截断**（✅已解除〔`ADR-0028`〕`OPEN-0227`：五量同型无需求层条文，本层不代决） | 不入档 |
 | `SEQ-SAVE-WRITE` W6 写失败 | 原槽与 `.bak` 均保持可用；请求**留在队列**（下个帧边界重试一次），仍失败 ⇒ 发 `EVT-SAV-002` 并丢弃该请求 | 不入档（一致点仍是上一次成功写盘） |
 | 三链执行中进程崩溃 | 不回滚、不重放：进度侧一致点 = 上一次 W6 成功；内容侧一致点 = `RUN-CONTENT-SNAPSHOT`（不落盘，重启即重建） | 存档是唯一一致点 |
 

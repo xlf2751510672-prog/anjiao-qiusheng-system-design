@@ -2,7 +2,7 @@
   upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-AC INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-ACTION-SPEED INT-STAND-STILL INT-SLOT INT-STACK INT-INVENTORY INT-SPOILAGE-MODEL INT-RARITY-LADDER INT-QUALITY-TIER INT-PRICE INT-FACTION-DIPLOMACY INT-SPELL-SLOT INT-BUFF-SLOT INT-DURA-MODEL INT-SC-TRAILEFFECT INT-TIER INT-BODY-SIZE INT-SAVE INT-PROFICIENCY INT-SPELL-DC INT-DAMAGE-TYPE INT-CONCENTRATION INT-SPELL-COOLDOWN INT-RING-TIER INT-HALF-CASTER INT-LEVEL-CAP INT-PROJECTILE INT-DRIVE INT-CRAFT-MULT INT-HUNGER-RATE INT-PRICE-BUY INT-PRICE-SELL INT-HOSTILITY INT-GATHER-METHOD INT-CARCASS-SPOIL INT-BLACK-MARKET INT-DEMAND-DRIFT INT-RESTAURANT-PREMIUM INT-SANITY-POOL"
   req_src="需/40-INTERFACE.md"
   provides="API-* EVT-* SM-* SEQ-* TYP-* RUN-* JOB-*" consumes="INT-*"
-  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0008 OPEN-0024 OPEN-0179 OPEN-0221 OPEN-0222 OPEN-0223 OPEN-0224 OPEN-0225 OPEN-0226 OPEN-0227 OPEN-0228 OPEN-0229 OPEN-0230 OPEN-0231 OPEN-0232 OPEN-0233 OPEN-0235 OPEN-0236 OPEN-0237 OPEN-0238"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0008 OPEN-0024 OPEN-0179 OPEN-0235"
 -->
 
 # 02-CONTRACT-REGISTRY · 本层契约注册表
@@ -20,8 +20,8 @@
 | `INT-UNIT-SCALE` | `[已定]` | `API-WRL-012` `GetUnitScale()` + `FAnjiaoUnitScale`（`62-structs`） | 换算系数唯一出口，禁止各处自写 |
 | `INT-FOOTPRINT` | `[已定]` | `API-WRL-011` 格键（`FAnjiaoCellKey`）+ **占地校验归 `API-BLD-*`（B8）** | 本模块只给"哪一格"与基准，不给占位判定（`ARC-OWNERSHIP` D-4） |
 | `INT-ZONE-DIFFICULTY` | `[已定]` | `API-WRL-009` + `TYP-REGION-DIFFICULTY`（`61-enums`，只列成员名） | 下游 ECO/DUN/CLS |
-| ⛔ **无上游接口：区块边长**（需求层未按 R6 立项，本层不得自立编号） | 需求层未立项 | `API-WRL-010` + `FAnjiaoChunkKey` + `CAL-SPACE-CHUNK` 行 | `OPEN-0221`；表空则启动断言失败（GWT-TS-07），**不准入实装** |
-| ⛔ **无 `INT-*`：一季多少游戏日** | 需求层未定义 | `API-WRL-005` + `EVT-WRL-004` + `CAL-SEASON-*` 行 | `OPEN-0222`；同上 |
+| `INT-CHUNK` | ✅**已定**（需求层 `ADR-0028` 第 1 条）`[已定 · 边长初值待校准]` | `API-WRL-010` + `FAnjiaoChunkKey` + `CAL-SPACE-CHUNK` 行 | ~~⛔ 无上游接口~~ **已立项**（`OPEN-0221` ✅）：边长唯一来源 `CAL-SPACE-CHUNK.CellsPerEdge` ↑ `INT-CHUNK`，**本层不复述值**（L1）；键形状与取整规则原样不动 |
+| **季长**（口径在 ↑ `需/23-ecology 第 1.8 节`，非独立 `INT-*`） | ✅**已定**（需求层 `ADR-0028` 第 2 条）`[已定 · 季长初值待校准]` | `API-WRL-005` + `EVT-WRL-004` + `CAL-SEASON-*` 行 | ~~⛔ 需求层未定义~~ **已定义**（`OPEN-0222` ✅）：季长走 `CAL-SEASON-*` ↑ 该节；`TYP-SEASON` 仍禁加 `UNKNOWN` 成员 |
 
 ### `30-CONTRACT/32-attributes.md` — 归属 `MOD-CHR` ｜ API-CHR-001~099 ｜ EVT-CHR-001~099 ｜ `status=[契约已定]`（B3）
 
@@ -35,7 +35,7 @@
 | `INT-RING-TIER` | `[已定]` | 纯函数 `API-CHR-012` `GetRingTierSplit()` | 归 CHR 定义、MGC 引用；奇数归偏高阶由 ↑ 决定 |
 | `INT-AC` | `[已定]` | `API-CHR-013` `GetArmorClassInputs()`（**只出来源，不求和**） | 合计与判定归 `MOD-CHT`（B4，↑ `13-combat 第 3.3.3 节`） |
 | `FORM-STACK-01` | `[已定]` | `API-CHR-004` 只注入／撤销 | 叠加求值服务归 `MOD-CHT`（`30-CONTRACT/33`，B4）；本组零叠加规则 |
-| ⛔ **无接口级口径：体力恢复的取整**（`需/12-character 第 3.5.2 节` 明写 `[待定]`） | 需求层 `[待定]` · 本层按 L4 新立 | `API-CHR-009` 恢复侧 + `DT_PressureCfg.RoundingMode` + `TYP-ROUNDING-MODE` | `OPEN-0223`；缺值即启动断言失败并报号（`GWT-ATTR-08`），**不准入实装、本层不择一** |
+| **体力恢复取整**（口径在 ↑ `需/12-character 第 3.5.2 节`「取整口径：定点累加」） | ✅**已定**（需求层 `ADR-0028` 第 3 条）`[已定]` | `API-CHR-009` 恢复侧 + `DT_PressureCfg.RoundingMode` + `TYP-ROUNDING-MODE` | ~~⛔ 需求层 `[待定]`~~ **已定＝定点累加**（`OPEN-0223` ✅）：`RoundingMode` 取定点累加档，`RegenAccumulators` 字段形状与存档面**一字不动**（B7 已确认不改字段面） |
 
 ### `30-CONTRACT/33-dice-damage.md` — 归属 `MOD-CHT` ｜ API-CHT-001~099 ｜ EVT-CHT-001~099 ｜ `status=[契约已定]`（B4）
 
@@ -50,8 +50,8 @@
 | `INT-SPELL-DC` | `[已定]` | **不在本组**：DC 纯函数归 `30-CONTRACT/36`（B11）；本组只被它作为调用方引用 | 依赖 `INT-ATTR-MOD`/`INT-PROFICIENCY` |
 | `INT-ACTION-SPEED` | `[已定 · 初值待校准]` | **不在本组**：`SM-ACTION-LOCK` 与输入门控 **B10 已交** = `MOD-INP` 门控侧（`30-CONTRACT/40`，见下节）。**留痕**：原写 `MOD-AGI`／"归 `MOD-CHT` 的时序面"是命名漂移与归属错写，B10 修正 | 本组零动作锁定实现；初值 `[待玩测]` 不写进代码常量（⛔`OPEN-0016`） |
 | `INT-STAND-STILL` | `[已定 · 细则待定]` | **不在本组**：判定 **B10 已交** = `API-INP-004`（门控只出来源位）；本组只把"是否因此劣势"做成 `API-CHT-006` 的**输入位**（`TYP-ADVANTAGE-SOURCE.STAND_SHORT`） | ⛔`OPEN-0024` 只卡细则，不卡骰子实现 |
-| ⛔ **无接口级口径：暴击与大失误如何合成**（需求层三处各写一半） | 需求层未合成 · 本层按 L4 新立 | `API-CHT-006`（**本批唯一不准入实装的契约条**；第十九批另有一条**调用路径**停在 `[设计中]`，见下表 `OPEN-0228`）+ `DT_CombatCfg` 的 `CRIT-*` 组（**空列**） | `OPEN-0224`；缺值即 `SEQ-BOOT` 断言并报号（`GWT-CHT-07`），**本层不择一口径** |
-| ⛔ **无定义体：HP 上限式里的"力量加成"**（`需/15-class 第 2 节` 2 级起） | 需求层同句双名词 · 本层按 L4 新立 | `API-CHT-005` 的**上限侧** + `DT_CombatCfg` 的 `HP-TERM-STR` 组（**空列**） | `OPEN-0225`；只卡上限式，`CurrentHp`／扣减／治疗／沿事件不受影响 |
+| **暴击与大失误**（定义体 ↑ `需/13-combat 第 2.3.7 节`「暴击与大失误」） | ✅**已定**（需求层 `ADR-0028` 第 4 条）`[已定]` | `API-CHT-006` **解除阻塞、转 `[契约已定]`** + `DT_CombatCfg` 的 `CRIT-*` 组（按 ↑ 填行） | ~~⛔ 需求层未合成、本条不准入实装~~ **已合成五条**（`OPEN-0224` ✅）：nat20 自动命中／范围是能力参数／骰数×2 且固定加值不翻／必定暴击仍过命中／nat1 仅失手（「大失误」已作废）。**本层只填表，签名与调用方一字不动** |
+| **HP 上限式的力量加成**（定义体 ↑ `需/15-class 第 5.1 节`「力量加成」） | ✅**已定**（需求层 `ADR-0028` 第 5 条）`[已定]` | `API-CHT-005` 的**上限侧**解除阻塞 + `DT_CombatCfg` 的 `HP-TERM-STR` 组（按 ↑ 填行） | ~~⛔ 同句双名词无定义体~~ **已给公式**（`OPEN-0225` ✅）：`floor(力量调整值÷2)`、负记 0。**上限仍现算不落盘**，存档面零影响 |
 | ⛔ **接口写了这一步、内容层没给来源**：`INT-DAMAGE-PIPELINE` 第③步"固定减伤"的数值 owner | 需求层未指派 · 本层按 L4 新立（第十九批） | `API-CHT-DAMAGE` 第③步 + `API-CHT-004` 的 `FLAT_REDUCE` 档 + `DT_CombatCfg` 的 `MITIG-*` 组（**空列**） | `OPEN-0226`；减伤条目首版空集，**不编来源表**；真正等它的是 B8 装备注入 |
 | ⛔ **接口只定公式与值域、没写越界处置**：上限下调时当前值是否截断 | 需求层五量同型无条文 · 本层按 L4 新立（第十九批） | `API-CHT-005` 与 `API-CHR-008` 的失败语义 + `DT_CombatCfg` 的 `TRUNC-*` 组（**空列**） | `OPEN-0227`；本层择"断言 + 报号、不静默截断"（最保守的不动作） |
 | ⛔ **接口说"所有伤害"走入口，内容层那行只说"扣 HP"**：周期性状态扣血的管线归属与类型 | 需求层未表态 · 本层按 L4 新立（第十九批） | `MOD-CHR`（`API-CHR-007` 归零扣血位）→ `API-CHT-DAMAGE` 的**一条调用路径** + `TYP-DAMAGE-TYPE` 的类型实参 | `OPEN-0228`；**该路径标 `[设计中]`、不准入**；管线本体与其余调用方照常 `[契约已定]`；不加第 14 个类型成员 |
@@ -103,12 +103,12 @@
 | `INT-TIER` | `[已定]` | `TYP-FACILITY-TIER` + `API-BLD-002`（新建／升级同一报价口） | 无损耗层 L1（`ADR-0006`）；**升级不吃同类递增项**，`N` 现算 |
 | `INT-DURA-MODEL`(设施层) | `[已定 · 两层]` | `SM-FACILITY-STATE`（**损耗层 L2 耗材税 + L3 衰减**；`40-STATE/44` 自 B5 起收为设施独占，**B8 写实**）+ **`API-BLD-014 SettleWear`（L3 唯一 writer）** | 无结构耐久（`ADR-0006`）；装备层已独立成文 → `SM-EQUIP-DURA`（`40-STATE/47`，B5），**两套不共用 HP／公式／状态机**；**损耗层 L2 零字段**（余量 = 燃料物品实例的 `Quantity`，`ADR-S-0014` D-3） |
 | `INT-CRAFT-MULT`（设施侧） | `[已定]`★ | `API-BLD-011`~`013` + `RUN-FACILITY-SLOTS`（**非料理生产链**） | 料理侧归 `30-CONTRACT/39`（`RUN-CRAFT-SLOTS`，两张槽表按 writer 分家，`ADR-S-0014` D-5）；工艺档在本组只作分类标签、**不参与乘法** |
-| `INT-SPOILAGE-MODEL` ③（仓储乘算） | `[已定]` | **`API-BLD-015 GetStorageSlowdown` + `RUN-FACILITY-STORAGE`** | **只出来源行 ID、不出倍率值**；⛔`OPEN-0231`（作用轴）／`OPEN-0232`（逐件倍率）⇒ 本组不写 `RUN-SPOILAGE`（writer 唯一 = `MOD-ITEM`） |
+| `INT-SPOILAGE-MODEL` ③（仓储乘算） | `[已定]` | **`API-BLD-015 GetStorageSlowdown` + `RUN-FACILITY-STORAGE`** | **只出来源行 ID、不出倍率值**；✅已解除〔`ADR-0028`〕`OPEN-0231`（作用轴）／`OPEN-0232`（逐件倍率）⇒ 本组不写 `RUN-SPOILAGE`（writer 唯一 = `MOD-ITEM`） |
 | `INT-PROJECTILE` | `[已定 · 初值待校准]` | **`API-BLD-017 SettleProjectileRecovery`（回收产出结算）** | `[契约已定]`：回收率 ↑ `需/21-building 第 5.1 节 链 E` 已 `[已定]`（40% 未损箭矢），行值随内容批次落 `RECOVERY-*`（⛔`OPEN-0008`）；**叠加上限 ⛔`OPEN-0026` 不在本组**（归 `MOD-ITEM` 的 `PROJ-CAP-*`）；消耗判定唯一入口在 `API-ITEM-017`（B5）。**留痕**：本行原写"⛔`OPEN-0026` ⇒ 整条停 `[设计中]`"，B8 复核撤除（原文不删，R10 同规） |
 | `INT-HUNGER` / `INT-VIGOR`（建造侧成本） | `[已定]` | `API-BLD-003`~`007`/`010`/`018`/`019` → `API-CHR-008`／`API-CHR-009` | 本组**不写任何压力值**，只报 `CauseId`；**饥饿仅落成时扣、体力按实际工时结算**（↑ `需/21-building 第 3.4 节`） |
 | `INT-GAME-DAY`（设施侧） | `[已定]` | 一切工时／周期经 `API-WRL-007` 换绝对模拟秒；落成投 **`EXP-BUILD`**、周期完成投 **`EXP-PRODUCTION`** | **本组零新 `JOB-*`**；B2 在 `ARC-TICK` §3.2 预登记的「生产链进度推进 T2」由这两类别兑现、**不发新号**（`ADR-S-0014` D-3） |
-| ⛔ 装备维修与保养的**执行侧** | 报价侧 `[已定]`（B5） | **`API-BLD-018`/`019`** | 报价在 `API-ITEM-014`／`API-ITEM-015`；本组只执行并回写 `RepairCount`（**只能加一**）；⛔`OPEN-0230` ⇒ 不重置 `ToolUseCount` |
-| ⛔ 医疗与防疫四件的**效果侧** | 需求层无定义体（B8 的 L4 新立） | **`API-BLD-020 GetMedicalReadout`（只读产能）** | ⛔`OPEN-0233` ⇒ 效果侧一律不实现、`MEDICAL-*` 留空列；需求层「疾病系统唯一的落点」与中毒条款并存，**本层不裁决**（R12） |
+| ⛔ 装备维修与保养的**执行侧** | 报价侧 `[已定]`（B5） | **`API-BLD-018`/`019`** | 报价在 `API-ITEM-014`／`API-ITEM-015`；本组只执行并回写 `RepairCount`（**只能加一**）；✅已解除〔`ADR-0028`〕`OPEN-0230` ⇒ 不重置 `ToolUseCount` |
+| ⛔ 医疗与防疫四件的**效果侧** | 需求层无定义体（B8 的 L4 新立） | **`API-BLD-020 GetMedicalReadout`（只读产能）** | ✅已解除〔`ADR-0028`〕`OPEN-0233` ⇒ 效果侧一律不实现、`MEDICAL-*` 留空列；需求层「疾病系统唯一的落点」与中毒条款并存，**本层不裁决**（R12） |
 
 ### `30-CONTRACT/37-ecology-gathering.md` — 归属 `MOD-ECO` ｜ API-ECO-001~099（已用 001/003/005/008/009 + `API-ECO-GATHER`/`-TRAIL`/`-CARCASS`/`-THERMAL`/`-DAILY`）｜ EVT-ECO-001~099（已用 001~002）｜ `status=[契约已定]`（B9）
 
@@ -131,15 +131,15 @@
 | `INT-PROFICIENCY` | `[已定]` | `API-CLS-004 GetProficiencyBonus`（**转调 `API-CHT-002`**）+ `API-CLS-010 IsProficient`/`SetProficiencies`/`GetProficiencyRows` + `PROF-*` 行 | 本组**不第二次实现**加值公式（L1）；只存选择、加值派生 |
 | `INT-HALF-CASTER` | `[已定]` | `API-CLS-009 GetCasterReadout` + `HalfCasterRings(FullCasterEquivalentLevel)` + `TYP-CASTER-KIND`（四成员，`61` 第 2.10 节） | 入参「全施法者同等级数量」**由 B11 提供** ⇒ 不反向依赖 `MOD-MGC`；法术位表归 B11 `SEC-MGC` |
 | （无 `INT-*`：职业／子职／风格三处一次性选定） | ↑ `需/15-class 第 5.1/5.4 节` `[已定]`（子职**具体分档 `[待定]`**） | `API-CLS-005 SelectSubclass`/`SelectFightingStyle`/`SelectWeaponMastery` + `API-CLS-007 GetStyleContributions` + `CLASS-*`／`SUBCLASS-*`／`STYLE-*` 行 | **七类业务表里没有职业表** ⇒ `DT_ClassCfg` 是**本层技术配置表**（`69` 第 3.1 节）；选定终身不可改，只存行 ID |
-| （无 `INT-*`：职业能力「每次长休 N 次」） | ↑ `需/15-class 第 5.4 节` `[已定]` · `需/13-combat 第 2.3.8 节` | `API-CLS-006 GetFeatureReadout`/`GetUnlockedFeatures` + `API-CLS-011 ResetFeatureUses(TYP-REST-KIND)` + `API-CLS-012 SpendFeatureUse` + `FEATURE-*` 行 + `RUN-CLS-PROGRESSION.FeatureUses` | **只存已用次数**（↑ `需/15-class:145`），上限/剩余派生；`TYP-REST-KIND` **B3 已建**、本批只引用；「战斗中仅 1 次」⛔`OPEN-0238` **本批不实现** |
-| `FORM-STACK-01` | `[已定]` | `API-CLS-007`／`API-CLS-013 GetAttackIntervalContribution`（**只出 `TYP-STACK-CONTRIBUTION`**） | 合算全部外包 `API-CHT-003`；⛔`OPEN-0237` ⇒ 013 的**消费侧**（冷却段）本批无合法消费方，只交贡献项出口 |
+| （无 `INT-*`：职业能力「每次长休 N 次」） | ↑ `需/15-class 第 5.4 节` `[已定]` · `需/13-combat 第 2.3.8 节` | `API-CLS-006 GetFeatureReadout`/`GetUnlockedFeatures` + `API-CLS-011 ResetFeatureUses(TYP-REST-KIND)` + `API-CLS-012 SpendFeatureUse` + `FEATURE-*` 行 + `RUN-CLS-PROGRESSION.FeatureUses` | **只存已用次数**（↑ `需/15-class:145`），上限/剩余派生；`TYP-REST-KIND` **B3 已建**、本批只引用；「战斗中仅 1 次」✅已解除〔`ADR-0028`〕`OPEN-0238` **本批不实现** |
+| `FORM-STACK-01` | `[已定]` | `API-CLS-007`／`API-CLS-013 GetAttackIntervalContribution`（**只出 `TYP-STACK-CONTRIBUTION`**） | 合算全部外包 `API-CHT-003`；✅已解除〔`ADR-0028`〕`OPEN-0237` ⇒ 013 的**消费侧**（冷却段）本批无合法消费方，只交贡献项出口 |
 | `INT-SAVE` | `[已定]` | `RUN-CLS-PROGRESSION` → **`SEC-CLS`（#16）**；`schema_version` **3→4**（与 `SEC-INP` 同批一次递增） | `ADR-S-0016` D-6；`Migrate_v3_to_v4` 补等级 1／经验 0／四选定空／两数组空集／`FeatureUses` 空 `TMap` |
 | ⛔ **武器专精档位序**（Lv12 只写「+1 档」） | 需求层未裁 · 本层按 L4 新立（本层第二十六批） | `API-CLS-008 GetWeaponMasterySelection` **只回选择、不回效果** + `MASTERY-*` 组（**整组空列**） | `OPEN-0236`；缺行即 `SEQ-BOOT` 断言报号；**不得借用生物骰梯当玩家武器梯**（`ADR-S-0016` 否决项 F） |
 | ⛔ **先攻** | 需求层 `15-class:138` 原文 `[已定]`，**用户 2026-11-12 裁定取消** | **零节点**：不建枚举／字段／入口／接缝；`DT_ClassCfg` 无先攻行 | `OPEN-0235` **✅已决**（同 `OPEN-0153`/`0220`/`0234` 手法）；「被偷袭时 AC +2」保留、「遭遇开始 3s」窗口并入 ⛔`OPEN-0018`；需求库正文作废留痕**待用户授权另批处理** |
 | ⛔ **HP 上限式的"力量加成"项**（升级 HP 回满的下游面） | 需求层同句双名词（B4 已立） | `API-CLS-002` → `API-CHT-005` 的**一条调用路径**停 `[设计中]` | `OPEN-0225`；`API-CLS-003` 每级固定值读数**照常可交**，`API-CHT-005` 签名不动 |
 | `SEQ-EXTRACT` / ⛔ 逐层掉落概率表 / ⛔ 保险定价 | 需求层 `26-dungeon 第 5 节` 已定 / `OPEN-0139` / `OPEN-0203` | **DUN 半边，归 B13**：`API-DUN-*` 骨架与三处接缝**本批零改动** | 同 B8 `36` 的 BLD/MGC 半边手法；`50-SEQ/56-extract-flow` 仍 `[未开工]` |
 
-### `30-CONTRACT/40-input-action.md` — 归属 `MOD-INP` ｜ API-INP-001~099（已用 001~006）｜ EVT-INP-001~099（已用 001~002）｜ `status=[设计中]`（**六条里五条 `[契约已定]`**，`API-INP-005` 整条 `[设计中]` ⛔`OPEN-0238`）
+### `30-CONTRACT/40-input-action.md` — 归属 `MOD-INP` ｜ API-INP-001~099（已用 001~006）｜ EVT-INP-001~099（已用 001~002）｜ `status=[设计中]`（**六条里五条 `[契约已定]`**，`API-INP-005` 整条 `[设计中]` ✅已解除〔`ADR-0028`〕`OPEN-0238`）
 
 > 号段由 B10 自己声明（L10）。**命名漂移同批修正**：本表第 51 行与 `63-table-mapping` 第 115 行原写的 `MOD-AGI`／`API-AGI-*` 在全库**无此命名空间**，一律改为 `MOD-INP`／`API-INP-*`（原行留痕）。模块卡 `20-MODULE/33` 整卡 `[设计中]`（**门控半边 B10 已交、采集侧归 B14**）。
 
@@ -147,8 +147,8 @@
 |---|---|---|---|
 | `INT-ACTION-SPEED` | `[已定 · 初值待校准]` | `API-INP-001 BeginAction`（准入四查 + 起锁）+ `API-INP-002 EndAction` + `API-INP-003 GetActionLockReadout` + `RUN-INP-ACTION-GATE` + `SM-ACTION-LOCK`（`40-STATE/43`）+ `ACTION-EXEC-*`／`ACTION-RELOAD-*` 行 + **T1 `JOB-ACTION-TICK`** | **执行窗口恒定、不接受任何比率项**（加速只缩冷却，↑ `需/13-combat:89`/`:90`）；秒级时长**直接映射 `SimSeconds`、不经 `API-WRL-007`**（`ADR-S-0008` D-1）；⛔`OPEN-0016`（初值） |
 | `INT-STAND-STILL` | `[已定 · 细则待定]` | `API-INP-004 CollectAdvantageSources`（出 `TYP-ADVANTAGE-SOURCE.STAND_SHORT`）+ `STAND-*` 行（阈值 + 弩免站定豁免位） | ⛔`OPEN-0024` 只卡**成立边界**；门控**不掷骰、不判命中**，只交来源位给 `API-CHT-006` 的调用方；弩免站定 ↑ `OPEN-0191` ✅ |
-| `INT-DURA-MODEL`（准入一项） | `[已定]` | `API-INP-001` 读 **`API-ITEM-012 GetDuraReadout`** 判「损毁件不可攻击」 | ↑ `需/24-equip-item:557` `[已定]`；**判定落点由 B10 从 `MOD-CHT` 改派到门控准入**（`API-CHT-006` 整条 ⛔`OPEN-0224` 会连带卡住）；本组**只读档位、不写耐久** |
-| `INT-SAVE`（硬规则①） | `[已定]` | `API-INP-005 GetCombatStateReadout` → `TYP-COMBAT-STATE-READOUT.bBlocksSave` → **`API-SAV-007 CanSaveNow()` 唯一消费方** | **形状可交、判据 ⛔`OPEN-0238`**：首版只覆盖"门控持锁 ∧ `bIsAttack`"**下界**，脱战延迟／受击锚点／索敌锚点一律不实现 ⇒ `COMBAT-*` 整组空列 |
+| `INT-DURA-MODEL`（准入一项） | `[已定]` | `API-INP-001` 读 **`API-ITEM-012 GetDuraReadout`** 判「损毁件不可攻击」 | ↑ `需/24-equip-item:557` `[已定]`；**判定落点由 B10 从 `MOD-CHT` 改派到门控准入**（`API-CHT-006` 整条 ✅已解除〔`ADR-0028`〕`OPEN-0224` 会连带卡住）；本组**只读档位、不写耐久** |
+| `INT-SAVE`（硬规则①） | `[已定]` | `API-INP-005 GetCombatStateReadout` → `TYP-COMBAT-STATE-READOUT.bBlocksSave` → **`API-SAV-007 CanSaveNow()` 唯一消费方** | **形状可交、判据 ✅已解除〔`ADR-0028`〕`OPEN-0238`**：首版只覆盖"门控持锁 ∧ `bIsAttack`"**下界**，脱战延迟／受击锚点／索敌锚点一律不实现 ⇒ `COMBAT-*` 整组空列 |
 | `FORM-STACK-01` | `[已定]` | 本组**零叠加规则**：移速比率只出 `API-INP-003` 读数，合算外包 `API-CHT-003` | `IMMOBILE` 那条千分比 0 的贡献项**产出方是 `MOD-ITEM`／`SM-ENCUMBRANCE`**；**执行与合算应用点归 B14 移动组件**（`20-MODULE/33` 第 8.1 节第 9 行） |
 | `INT-SAVE`（存档面） | `[已定]` | `RUN-INP-ACTION-GATE` → **`SEC-INP`（#17）**；与 `SEC-CLS` 同批一次递增 3→4 | 只存行 ID + 四个绝对秒，**零倒计时**；锁定态由 `ActiveActionRowId` 派生（`43` 零持久化字段） |
 | ⛔ **攻击间隔的基准值与合成式**（两条 `[已定]` 互斥、未在接口层合成） | 需求层两读互斥 · 本层按 L4 新立（本层第二十六批） | `RUN-INP-ACTION-GATE.CooldownEndByAction`（**形状先交、本批永不写入**）+ `ACTION-INTERVAL-*` 组（**整组空列**） | `OPEN-0237`；首版**只有执行窗口、无冷却段**；`API-CLS-013` 的比率贡献项**无合法消费方**；缺行即 `SEQ-BOOT` 断言报号 |
@@ -168,7 +168,7 @@
 | `INT-CARCASS-SPOIL` | ⛔`[待立项]`（内容已并入 ① `[已定]`，`OPEN-0210` 降级） | **不在本组**：归 B9 `MOD-ECO`（`API-ECO-CARCASS`） | 本组只管"食材三层"；独立条目待立项、① 层内容已定，**与 `37` 组同口径**（原写"`[已定]`"系把独立条目与 ① 层内容混读，B9 校正） |
 | `INT-BUFF-SLOT` | `[已定]` | `API-FOOD-006` `EvaluateMeal()` 只出**增益请求**（空集亦合法） | 增益位面归 **B11**：本组**零字段、不持槽、不判共存、不做到期清空**（`GWT-FOOD-10`）；"吃无增益料理不清 buff"不由本组实现 |
 | `INT-HUNGER` / `INT-VIGOR` / `INT-SANITY` | `[已定]` | `API-FOOD-015` `GetHungerBandContributions()`（三类贡献项）+ `API-FOOD-010` 的理智修正（`SUSTAINED` 模式） | 档成员一律复用 B3 的 `TYP-PRESSURE-BAND`，**本组不建第二套饥饿档枚举**；⛔ 归零扣 HP **不在本组**（`OPEN-0228`，归 B4/B3） |
-| `INT-DIE-ROLL` / `INT-DAMAGE-PIPELINE` | `[已定]` | `API-FOOD-010` 的**风险掷骰** → `API-CHT-DIE`；**毒素伤害** → `API-CHT-DAMAGE`（类型实参恒 `POISON`） | `INV-01`／`INV-02` 本组零绕过（`GWT-FOOD-04`）；⛔`OPEN-0233` 使"饮水风险 → 患病"一条后果路径停 `[设计中]`：**只掷骰、不投递后果、不建状态、不加枚举成员** |
+| `INT-DIE-ROLL` / `INT-DAMAGE-PIPELINE` | `[已定]` | `API-FOOD-010` 的**风险掷骰** → `API-CHT-DIE`；**毒素伤害** → `API-CHT-DAMAGE`（类型实参恒 `POISON`） | `INV-01`／`INV-02` 本组零绕过（`GWT-FOOD-04`）；✅已解除〔`ADR-0028`〕`OPEN-0233` 使"饮水风险 → 患病"一条后果路径停 `[设计中]`：**只掷骰、不投递后果、不建状态、不加枚举成员** |
 | `INT-GAME-DAY` | `[已定]` | `API-FOOD-003`/`010`/`013` 一切时长经 `API-WRL-007` 换绝对模拟秒 | `ADR-S-0008` D-3/D-5：禁实时秒、禁倒计时字段；"小时/游戏时"一律读作**游戏小时**（`ADR-S-0014` D-1） |
 | `FORM-STACK-01` | `[已定]` | 撑胀 → **移速比率贡献项** → `API-CHT-003`；体力恢复修正 → `API-CHR-009` | 本组零叠加规则、零求和、零阈值比较；**撑胀不占增益位** |
 | ⛔ **仓储减缓倍率的作用轴与数值** | 需求层未指派 · B5 已立 | `API-FOOD-013` 的 span 合成式 + `SlowdownSourceRowId` 入参 + `DT_FacilityCfg` 减缓列组（**空列**） | `OPEN-0231`／`OPEN-0232`；`SlowdownSourceRowId` **为空即无减缓**⇒ 无仓储路径**照常可跑**，非空而缺行即断言报号，**禁止**按"倍率 = 1"续跑 |
@@ -176,20 +176,33 @@
 | ⛔ **制作域账目** | 已约定延后 | 本组无节点占位 | `OPEN-0179`；待用户拍板，本批不推进 |
 | ⛔ **体力恢复的取整口径** | 需求层 `[待定]` · B3 已立 | `API-FOOD-015`/`010` 交出的千分比与整型量**不自行取整** | `OPEN-0223`；取整只在 `MOD-CHR` 一处按 `DT_PressureCfg.RoundingMode` 落 |
 
+### 需求层 `ADR-0028` 新立六接口 → 本层落点（2026-11-12 第二十七批同步）
+
+> 需求层第二十七批一次性裁决 Q 组十六项，**新立 6 条 `INT-*`**。本表按 L1 只登记映射与落点，**不复述任何数值**；六条的定义体与验收条件均在需求层 `40-INTERFACE`。
+
+| 上游 INT-* | 需求层状态 | 本层形态（具体号） | 备注 |
+|---|---|---|---|
+| `INT-CHUNK` | `[已定 · 边长初值待校准]` | `API-WRL-010` + `TYP-CHUNK-KEY` + `CAL-SPACE-CHUNK` | 见上第 31 组同条；生态刷新与存档 `ExploredChunks` 的分母自此有值 |
+| `INT-WARMTH` | `[已定 · 后果数值待校准]` | `API-ITEM-010`（只读合计）+ **`API-ECO-THERMAL` 后果侧解除阻塞** + `DT_ItemCfg` 的 `CW-*` / `DT_EcoCfg` 的 `THERMAL-*` | **需求档合成方＝`MOD-ECO`**（↑ 需求层指派 `23-ecology`）、**后果定义源＝装备稿**，本层只转交：扣 HP → `API-CHT-DAMAGE`（类型「内部衰竭」）／扣压力 → `API-CHR-007`／移速 → `API-CHT-003`／豁免 → `INT-SAVE`。**首版验收第一条「极寒区冻伤曲线」自此可闭合** |
+| `INT-WETNESS` | `[已定 · 首版最简]` | `API-ITEM-010` WP 合计 + `DT_ItemCfg` 的 `WP-*` | 首版**只做「湿透 → CW 归零」**；触发输入由 `MOD-ECO` 提供。**「背包非防水容器受潮」首版不实装**（体积轨顺延 `OPEN-0133`），不建字段 |
+| `INT-DISEASE` | `[已定 · 后果数值待校准]` | **`API-FOOD-010` 饮水风险分支 + `API-BLD-020` 效果侧解除阻塞** + `DT_FacilityCfg` 防疫效果列 + `TYP-*` 疾病态（单一布尔 + 到期时刻） | 定义体 ↑ `需/21-building 第 4.10 节`。**单一离散状态**：不分病种、不叠加、不连续计量；五入口任一一次即解；**首版不做人际传染**。后果三项经 `API-CHR-007` 与 `API-CHT-003` 转交，本层不自建结算 |
+| `INT-COMBAT-STATE` | `[已定 · 脱战秒数待校准]` | **`API-INP-005` 整条解除阻塞** + `DT_ActionCfg` 的 `COMBAT-*` + `TYP-COMBAT-STATE` | 三锚点进入、最后锚点后 N 秒脱战（N ↑ 需求层）；重甲持续时长为**派生绝对秒差不落盘**。`API-SAV-007` 来源单点归属不变。**首版验收不再只覆盖攻击执行期间** |
+| `INT-WEAPON-DICE` | `[已定]` | **`API-CLS-008` 效果侧解除阻塞** + `DT_ClassCfg` 的 `MASTERY-*` | 玩家骰梯 ↑ `需/13-combat 第 2.3.10 节`；**与生物体型骰梯分立、禁止互引**。`36b` 不得新增或放大伤害骰规则 |
+
 ## 二、横切件（不属于单模块，落 `10-ARCH` / `60-DATA-MODEL`）
 
 | 节点 | 落点 | 上游 |
 |---|---|---|
-| `RUN-WORLD-STATE`（writer=`MOD-WRL`，只存已探索区块集） | `60-DATA-MODEL/68-structs-ecology.md` 第 2.1 节（**B9 已交**，原预登记在 `62`、同批迁出；区块边长 ⛔`OPEN-0221`） | `INT-SAVE` `INV-07` `INT-ZONE-DIFFICULTY` |
-| `RUN-ECO-POPULATION`（writer=`MOD-ECO`，种群／补刷／枯竭／采集节点；与上一行按 writer 分家＝`SEC-WORLD` 一面两节点） | `60-DATA-MODEL/68-structs-ecology.md` 第 2.2 节（**B9 已交**；上限／枯竭／可采／再生剩余**一律派生不落盘**，分母 ⛔`OPEN-0221`、值 ⛔`OPEN-0008`） | `INT-BODY-SIZE` `INT-SPOILAGE-MODEL` `INT-GAME-DAY` `INT-SAVE` `INV-07` `ADR-S-0015` |
+| `RUN-WORLD-STATE`（writer=`MOD-WRL`，只存已探索区块集） | `60-DATA-MODEL/68-structs-ecology.md` 第 2.1 节（**B9 已交**，原预登记在 `62`、同批迁出；区块边长 ✅已解除〔`ADR-0028`〕`OPEN-0221`） | `INT-SAVE` `INV-07` `INT-ZONE-DIFFICULTY` |
+| `RUN-ECO-POPULATION`（writer=`MOD-ECO`，种群／补刷／枯竭／采集节点；与上一行按 writer 分家＝`SEC-WORLD` 一面两节点） | `60-DATA-MODEL/68-structs-ecology.md` 第 2.2 节（**B9 已交**；上限／枯竭／可采／再生剩余**一律派生不落盘**，分母 ✅已解除〔`ADR-0028`〕`OPEN-0221`、值 ⛔`OPEN-0008`） | `INT-BODY-SIZE` `INT-SPOILAGE-MODEL` `INT-GAME-DAY` `INT-SAVE` `INV-07` `ADR-S-0015` |
 | `RUN-GAME-CLOCK` `RUN-EXPIRY-QUEUE` | `60-DATA-MODEL/62-structs.md`（B2 已定，writer=`MOD-WRL`） | `INT-GAME-DAY` `INT-SAVE` |
 | `RUN-CHR-ATTRIBUTES` `RUN-CHR-PRESSURES` | `60-DATA-MODEL/62-structs.md` 第 2.8/2.9 节（B3 已定，writer=`MOD-CHR`；档位与效果**不落盘**；**`DistributablePoints` 唯一 writer 由 B10 收窄为 `MOD-CHR`**，`MOD-CLS` 经 `API-CHR-014` 请求加点） | `INT-ATTR-MOD` `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-SAVE` |
 | `RUN-CLS-PROGRESSION`（writer=`MOD-CLS`，逐角色一份） | `60-DATA-MODEL/69-structs-progression-input.md` 第 2.1 节（**B10 已交**＝`SEC-CLS` #16；等级上限／距下一级 XP／熟练加值／施法者类别／最高环位／能力剩余次数**一律派生不落盘**；**无发号器**、**零先攻字段**） | `INT-LEVEL-CAP` `INT-PROFICIENCY` `INT-HALF-CASTER` `INT-SAVE` `INV-07` `ADR-S-0016` |
-| `RUN-INP-ACTION-GATE`（writer=`MOD-INP` **门控侧**，World 级一份；与上一行按 writer 分家＝两面同批一次版本递增） | `60-DATA-MODEL/69-structs-progression-input.md` 第 2.2 节（**B10 已交**＝`SEC-INP` #17；锁定态／战斗态／站定达标／执行剩余比例／冷却剩余**一律派生不落盘**、**零倒计时**；`CooldownEndByAction` 形状先交但 ⛔`OPEN-0237` **本批永不写入**） | `INT-ACTION-SPEED` `INT-STAND-STILL` `INT-SAVE` `INV-07` `ADR-S-0003` `ADR-S-0016` |
+| `RUN-INP-ACTION-GATE`（writer=`MOD-INP` **门控侧**，World 级一份；与上一行按 writer 分家＝两面同批一次版本递增） | `60-DATA-MODEL/69-structs-progression-input.md` 第 2.2 节（**B10 已交**＝`SEC-INP` #17；锁定态／战斗态／站定达标／执行剩余比例／冷却剩余**一律派生不落盘**、**零倒计时**；`CooldownEndByAction` 形状先交但 ✅已解除〔`ADR-0028`〕`OPEN-0237` **本批永不写入**） | `INT-ACTION-SPEED` `INT-STAND-STILL` `INT-SAVE` `INV-07` `ADR-S-0003` `ADR-S-0016` |
 | `RUN-CHT-VITALS` `RUN-CHT-MITIGATIONS` `RUN-RNG-STREAMS` | `60-DATA-MODEL/65-structs-combat.md`（B4 已定，writer=`MOD-CHT`；AC 合计/MaxHp/结果快照**不落盘**） | `INT-DAMAGE-PIPELINE` `INT-DIE-ROLL` `INT-AC` `INT-SAVE` |
 | `RUN-ITEM-INSTANCE` `RUN-INVENTORY` `RUN-EQUIPPED` `RUN-SPOILAGE` `RUN-ITEM-PRESET` | `60-DATA-MODEL/66-structs-container.md`（B5 已定，writer=`MOD-ITEM`；负重合计/耐久上限/两台档/CW·WP·SC 合计/堆叠键**一律不落盘**） | `INT-WEIGHT-CAP` `INT-STACK` `INT-SLOT` `INT-INVENTORY` `INT-DURA-MODEL` `INT-SPOILAGE-MODEL` `INT-SAVE` `INV-07` |
 | `RUN-FACILITY-INSTANCE` `RUN-FACILITY-SLOTS` `RUN-FACILITY-WEAR` `RUN-FACILITY-STORAGE`（writer=`MOD-BLD`）+ `RUN-CRAFT-SLOTS` `RUN-FOOD-MONOTONY`（writer=`MOD-FOOD`） | `60-DATA-MODEL/67-structs-facility.md`（B8 已定；口径在 `95-DECISION/51-ADR/ADR-S-0014-facility-production.md`；**状态档／进度／剩余工时／L2 余量／鲜度层／单调系数／F 档判定结果一律不落盘**） | `INT-FOOTPRINT` `INT-TIER` `INT-DRIVE` `INT-DURA-MODEL` `INT-CRAFT-MULT` `INT-SPOILAGE-MODEL` `INT-HUNGER-RATE` `INT-SAVE` `INV-04` `ADR-S-0014` |
-| `TYP-*` 枚举全集 | `60-DATA-MODEL/61-enums.md`（B2 时间空间 · B3 属性压力 · B4 战斗与随机＝第 2.4 节 · **B5 物品与容器＝第 2.5 节十条** · **B6 内容表派生子集＝第 2.6 节十条**，其中 `TYP-HOSTILITY` 留接缝零成员 · **B8 设施与食物＝第 2.8 节** · **B9 生态＝第 2.9 节 `TYP-CARCASS-STAGE` 四成员** · **B10 成长与输入＝第 2.10 节四条**（`TYP-DIFFICULTY` 落盘／`TYP-CASTER-KIND`／`TYP-COMBAT-STATE` 只两成员 ⛔`OPEN-0238`／`TYP-ACTION-LOCK-STATE` 派生）；`TYP-HOSTILITY` 仍零成员、采集六路径与失温后果不建枚举；**B10 不建** `TYP-CLASS`／`TYP-SUBCLASS`／`TYP-XP-SOURCE`／`TYP-LEVEL`，`TYP-DIFFICULTY` ≠ `TYP-REGION-DIFFICULTY`） | 各 `INT-*` 取值域 |
+| `TYP-*` 枚举全集 | `60-DATA-MODEL/61-enums.md`（B2 时间空间 · B3 属性压力 · B4 战斗与随机＝第 2.4 节 · **B5 物品与容器＝第 2.5 节十条** · **B6 内容表派生子集＝第 2.6 节十条**，其中 `TYP-HOSTILITY` 留接缝零成员 · **B8 设施与食物＝第 2.8 节** · **B9 生态＝第 2.9 节 `TYP-CARCASS-STAGE` 四成员** · **B10 成长与输入＝第 2.10 节四条**（`TYP-DIFFICULTY` 落盘／`TYP-CASTER-KIND`／`TYP-COMBAT-STATE` 只两成员 ✅已解除〔`ADR-0028`〕`OPEN-0238`／`TYP-ACTION-LOCK-STATE` 派生）；`TYP-HOSTILITY` 仍零成员、采集六路径与失温后果不建枚举；**B10 不建** `TYP-CLASS`／`TYP-SUBCLASS`／`TYP-XP-SOURCE`／`TYP-LEVEL`，`TYP-DIFFICULTY` ≠ `TYP-REGION-DIFFICULTY`） | 各 `INT-*` 取值域 |
 | `DT_ItemCfg`（`ENC-*`／`WEAR-*`／`DURA-BAND-*`／`REPAIR-*`／`MAINT-*`／`STACK-*`／`PROJ-CAP-*`／`SWAP-*`／`SC-*` 九组行 + **四组空列接缝**） | `60-DATA-MODEL/66-structs-container.md` 第 4 节（B5 已定形状；**列与类型本批不变，⛔ 四组零值，其余行值由内容批次落表** —— `ARC-DATAPIPELINE` D-2） | `需/30-DATA/30-SCHEMA.md` `ADR-S-0011` |
 | `TYP-ITEM-ROW` `TYP-RECIPE-ROW` `TYP-FACILITY-ROW` `TYP-CREATURE-ROW` `TYP-SPELL-ROW` `TYP-FOOD-ROW` `TYP-EQUIP-ROW` + 内联 `TYP-ITEM-AMOUNT` `TYP-DROP-ENTRY`（需求层七类业务表逐列 → RowStruct 字段） | `60-DATA-MODEL/63-table-mapping.md` 第 2.1~2.8 节（B6 `[契约已定]`；**只交列与类型**，`slots` 不建字段、`exposure_delta` 不派生、`hostility` 零成员） | `需/30-DATA/30-SCHEMA.md` `INV-08` `ADR-S-0012` `OPEN-0008` `OPEN-0133` |
 | `RUN-CONTENT-SNAPSHOT`（启动期一次成型的只读内容快照，不落盘） | `60-DATA-MODEL/63-table-mapping.md` 第 2.9 节 + `95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md`（B6 `[契约已定]`；唯一 writer = `ARC-DATAPIPELINE`） | `INV-08` `INT-SAVE` `ADR-S-0006` `ADR-S-0012` |
@@ -202,7 +215,7 @@
 | `RUN-SAVE-HEADER` `RUN-SAVE-INDEX` `RUN-SETTINGS` + **存档面清单（manifest）** + **迁移级登记** | `10-ARCH/15-save-pipeline.md` 第 2 节（B7 已定；**2.1 已交 17 面**＝B2~B5 的十二面 + **B8 新增 #13 `SEC-FACILITY`／#14 `SEC-FOOD`** + **B9 新增 #15 `SEC-WORLD`**（一面两节点：`RUN-WORLD-STATE` writer `MOD-WRL` + `RUN-ECO-POPULATION` writer `MOD-ECO`）+ **B10 新增 #16 `SEC-CLS`／#17 `SEC-INP`**（两面**共用一次** `schema_version` 递增，同 B8 先例；角色行已由 B10 交、留痕不删），**2.2 待交 4 面**＝`SEC-ECON`/`MGC`/`UNIQUE`/`DUN`；**2.4 迁移级登记**：当前构建版本 = **4**，`Migrate_v1_to_v2`／`Migrate_v2_to_v3` 均只补空集与发号器初值（B9 无新发号器），**`Migrate_v3_to_v4`（B10）只补 1 级 0 经验、四个 `FName` 置空、三个 `int64` 置哨兵、空集与空 `TMap`，无新发号器、不反推配置表、不猜难度**；面级版本冗余副本自此 **12 处**；清单是第四层 B16 的唯一输入面，新面三件套缺一即 `SEQ-BOOT` 断言） | `INT-SAVE` `INV-07` `ADR-S-0006` `ADR-S-0012` `ADR-S-0013` `ADR-S-0014` `ADR-S-0015` `ADR-S-0016` |
 | `ARC-RNG` 随机性架构（分域流 + 种子三级来源 + 拒绝采样） | `10-ARCH/16-determinism-rng.md`（B4 已 `[契约已定]`；唯一入口的**契约正文**仍在 `30-CONTRACT/33`） | `INT-DIE-ROLL` `INT-SAVE` `ADR-S-0010` |
 | `SEQ-BOOT` `SEQ-LOAD` `SEQ-SAVE-WRITE` / `SEQ-CHAR-CREATE` | `50-SEQ/51-boot-load.md`（**前三条 B7 已 `[契约已定]`**：启动期快照成型与三条断言＋面清单自检、读档三段十二步、写盘七步＝全工程唯一 `Flush` 点；启动断言的技术配置表数由 B10 回填为**九张**）｜`SEQ-CHAR-CREATE` 仍 `[未开工]`（**归 B15**，B10 复核改派：战斗环与成长面不含角色创建与 Pawn 生成，原写"归 B10"留痕不删） | 五条基础链 · `INT-SAVE` `INV-07` `ADR-S-0012` `ADR-S-0013` |
-| `SEQ-ATTACK` 命中流程步序 | `50-SEQ/54-attack-resolve.md`（**B10 已交、整条 `[设计中]`**：主路径 A1~A8 与失败支 F1~F6 可交，**`API-CHT-006` 整条 ⛔`OPEN-0224`** ⇒ 暴击与大失误合成一步只留接缝；⛔`OPEN-0237` ⇒ 无冷却段；⛔`OPEN-0238` ⇒ 不判战斗态进入/退出。全库唯一随机入口 `API-CHT-DIE`、唯一伤害入口 `API-CHT-DAMAGE`、击杀沿只调一次 `API-ECO-003`、投射物消耗只调一次 `API-ITEM-017`） | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-PROJECTILE` `INV-01` `INV-02` `ADR-S-0016` |
+| `SEQ-ATTACK` 命中流程步序 | `50-SEQ/54-attack-resolve.md`（**B10 已交、整条 `[设计中]`**：主路径 A1~A8 与失败支 F1~F6 可交，**`API-CHT-006` 整条 ✅已解除〔`ADR-0028`〕`OPEN-0224`** ⇒ 暴击与大失误合成一步只留接缝；✅已解除〔`ADR-0028`〕`OPEN-0237` ⇒ 无冷却段；✅已解除〔`ADR-0028`〕`OPEN-0238` ⇒ 不判战斗态进入/退出。全库唯一随机入口 `API-CHT-DIE`、唯一伤害入口 `API-CHT-DAMAGE`、击杀沿只调一次 `API-ECO-003`、投射物消耗只调一次 `API-ITEM-017`） | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-PROJECTILE` `INV-01` `INV-02` `ADR-S-0016` |
 
 ## 三、注册表自检（每次改完跑）
 

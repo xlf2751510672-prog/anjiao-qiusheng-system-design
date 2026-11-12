@@ -6,12 +6,12 @@
   provides="API-ECO-001 API-ECO-003 API-ECO-005 API-ECO-008 API-ECO-009 API-ECO-GATHER API-ECO-TRAIL API-ECO-CARCASS API-ECO-THERMAL API-ECO-DAILY EVT-ECO-001 EVT-ECO-002"
   consumes="MOD-ECO"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0015-ecology-settlement.md 60-DATA-MODEL/68-structs-ecology.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/63-table-mapping.md 60-DATA-MODEL/66-structs-container.md 30-CONTRACT/34-container-item.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/31-time-space.md 50-SEQ/53-daily-tick.md"
-  blocks="OPEN-0008 OPEN-0221 OPEN-0222 OPEN-0229 OPEN-0231 OPEN-0232 OPEN-0234"
+  blocks="OPEN-0008 OPEN-0234"
 -->
 
 > 本文件的定义体是 `API-ECO-*` / `EVT-ECO-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。号段 `API-ECO-001~099`／`EVT-ECO-001~099` **由本批自己声明**（L10）；此前 `02`／`34`／`66`／`53`／`97` 预引用的 `API-ECO-TRAIL`／`GATHER`／`DAILY` 是本号段内的**具名 ID**，本批兑现（`63` 第 2.4 节 `Drops` 读方 `API-DUN-LOOT` 归 B13，本组只读 `YieldTotalKg`/`Drops` 形状做野外采集产出，不定义掉落权重结算）。
 > 状态：`[契约已定]`（2026-11-11 · B9）。口径依据（尸体四阶段与种群窗口全派生、到期队列兑现腐坏与补刷、生态身份不另立发号器、SC／刀具／CW-WP 只消费不定义、`SEC-WORLD` 一面两节点）在 `ADR-S-0015`，字段名在 `68-structs-ecology`，枚举成员在 `61-enums` 第 2.9 节，本文件不重抄。
-> ⚠ **准入范围**：本组有三处后果／取值域路径不准入实装——⛔`OPEN-0229`（CW/WP 失温四档后果无定义体）使 `API-ECO-THERMAL` 的**后果判定侧**停在 `[设计中]`：只交"消费 `API-ITEM-010` 合计 + 环境需求档比较形状"，**不建 `TYP-CW-BAND`/`TYP-WETNESS`、不填 `THERMAL-*` 值、不动 `API-CHR-007`**。⛔`INT-HOSTILITY` `[待立项]`（敌意取值域待重列、"夜袭"已作废）使 `API-ECO-TRAIL` 的**掠食者筛选**只读 `Hostility` `FName` 占位、**不冻结 `TYP-HOSTILITY` 成员**；SC→追踪距离的调制形状照常可交（↑ `第 1.4.1 节` `[已定]`）。⛔`INT-GATHER-METHOD` `[待立项]`（六路径未立项）使 `API-ECO-GATHER` 的 `GatherPath` 用 `FName` 占位、**不冻结路径枚举**；植物采集与尸体处理两条基础链照常可交。另有 ⛔`OPEN-0234`（**基地卫生已由用户裁定取消，本作不采用卫生机制**）⇒ 本组**零"腐坏尸体每晚扣理智"相位档、零每游戏夜结算**；尸体四阶段腐坏计时本身仍交（`INT-SPOILAGE-MODEL` ① `[已定]`，独立于卫生惩罚）。⛔`OPEN-0231`/`0232`（仓储减缓两轴／烘干同轴两值）只卡"尸体**有减缓**"那一条路径——野外 `SlowdownSourceRowId` 为空即无减缓、span 直接取 `CORPSE-SPAN-*` 基准 ⇒ 野外尸体路径可跑；就地分解 `[待定]`（腌制台／风干架／堆肥）留接缝不实现。⛔`OPEN-0221`（区块边长）使种群"按区块管理"的**分母待回填**，形状可定、密度不可算。⛔`OPEN-0222`（季长）使 `SEASON-YIELD-*` 空列、季节产量倍率不可算。⛔`OPEN-0008`（行数据导入执行面）使 `DT_EcoCfg` 各行值留空。缺口关闭后**只填表**，签名与调用方一字不动。
+> ⚠ **准入范围**：本组有三处后果／取值域路径不准入实装——✅已解除〔`ADR-0028`〕`OPEN-0229`（CW/WP 失温四档后果无定义体）使 `API-ECO-THERMAL` 的**后果判定侧**停在 `[设计中]`：只交"消费 `API-ITEM-010` 合计 + 环境需求档比较形状"，**不建 `TYP-CW-BAND`/`TYP-WETNESS`、不填 `THERMAL-*` 值、不动 `API-CHR-007`**。⛔`INT-HOSTILITY` `[待立项]`（敌意取值域待重列、"夜袭"已作废）使 `API-ECO-TRAIL` 的**掠食者筛选**只读 `Hostility` `FName` 占位、**不冻结 `TYP-HOSTILITY` 成员**；SC→追踪距离的调制形状照常可交（↑ `第 1.4.1 节` `[已定]`）。⛔`INT-GATHER-METHOD` `[待立项]`（六路径未立项）使 `API-ECO-GATHER` 的 `GatherPath` 用 `FName` 占位、**不冻结路径枚举**；植物采集与尸体处理两条基础链照常可交。另有 ⛔`OPEN-0234`（**基地卫生已由用户裁定取消，本作不采用卫生机制**）⇒ 本组**零"腐坏尸体每晚扣理智"相位档、零每游戏夜结算**；尸体四阶段腐坏计时本身仍交（`INT-SPOILAGE-MODEL` ① `[已定]`，独立于卫生惩罚）。✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232`（仓储减缓两轴／烘干同轴两值）只卡"尸体**有减缓**"那一条路径——野外 `SlowdownSourceRowId` 为空即无减缓、span 直接取 `CORPSE-SPAN-*` 基准 ⇒ 野外尸体路径可跑；就地分解 `[待定]`（腌制台／风干架／堆肥）留接缝不实现。✅已解除〔`ADR-0028`〕`OPEN-0221`（区块边长）使种群"按区块管理"的**分母待回填**，形状可定、密度不可算。✅已解除〔`ADR-0028`〕`OPEN-0222`（季长）使 `SEASON-YIELD-*` 空列、季节产量倍率不可算。⛔`OPEN-0008`（行数据导入执行面）使 `DT_EcoCfg` 各行值留空。缺口关闭后**只填表**，签名与调用方一字不动。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -24,7 +24,7 @@
 | `INT-HOSTILITY` | `[待立项]`（`OPEN-0210` 降级） | `API-ECO-TRAIL` 的掠食者筛选（读 `TYP-CREATURE-ROW.Hostility` `FName` 占位） | 敌意七类取值域待重列、"夜袭"已随暴露度作废 ⇒ `TYP-HOSTILITY` 保持**零成员**（`61` 第 2.6 节），筛选留接缝、不冻结 |
 | `INT-GATHER-METHOD` | `[待立项]`（`OPEN-0210` 降级） | `API-ECO-GATHER` 的 `GatherPath`（`FName` 占位） | 六路径 `[初值]`、刀具钩子已 ✅（第 1.4.2 节）但路径枚举未立项 ⇒ 不冻结枚举；植物采集 + 尸体处理两条基础链可交 |
 | `INT-QUALITY-TIER` | `[已定]` | `API-ECO-GATHER` 的刀具品质档（复用 `TYP-QUALITY` + `TAB-WEAPONS.DT1~DT3` 行 ID） | 第 1.4.2 节 `OPEN-0041`✅/`OPEN-0195`✅：徒手/DT1/DT2 = 普通、DT3 = 优良（+1 档，唯一提档）；损伤降档与刀具品质档**两条独立结算**，不改掉落数量/概率/单件重/鲜度 |
-| `INT-ZONE-DIFFICULTY` | `[已定]` | `RUN-WORLD-STATE.ExploredChunks`（区块键）+ 种群按区块管理 | 区块难度档由位置查得（`TYP-REGION-DIFFICULTY`，`61` 第 2.1 节），本组**只消费读数、不写区域难度判定**（归 B13 `MOD-DUN`）；区块边长 ⛔`OPEN-0221` |
+| `INT-ZONE-DIFFICULTY` | `[已定]` | `RUN-WORLD-STATE.ExploredChunks`（区块键）+ 种群按区块管理 | 区块难度档由位置查得（`TYP-REGION-DIFFICULTY`，`61` 第 2.1 节），本组**只消费读数、不写区域难度判定**（归 B13 `MOD-DUN`）；区块边长 ✅已解除〔`ADR-0028`〕`OPEN-0221` |
 | `INT-GAME-DAY` | `[已定]` | 尸体 span、补刷周期、枯竭窗口、再生周期一律经 `API-WRL-007` 换绝对模拟秒 | 需求层"天／游戏日"读作游戏内刻度（`ADR-S-0014` D-1 同型）；`AnjiaoSim` 内禁实时秒、禁倒计时字段（`ADR-S-0008` D-5） |
 | `INT-DIE-ROLL` / `INV-01` | `[已定]` | 采集品质概率、掠食者拖拽概率经 `API-CHT-DIE` | 概率段是骰子表达式（`TYP-DICE-EXPR`），本组**零随机数自掷** |
 | `INV-04` | `[已定]` | `API-ECO-DAILY`（S5 对账）+ 种群击杀/补刷计数 | 日结算一周期一处（I-9），S5 **不是**第二条腐坏/补刷结算路径 |
@@ -46,7 +46,7 @@
 #### API-ECO-001 / 003 / 008  `GetChunkPopulation` ｜ `OnCreatureKilled` ｜ `RespawnSettle`  [契约已定]
 - 上游：↑ `需/23-ecology 第 1.7 节`（区块种群、补刷周期、种群上限、过度捕猎枯竭）· ↑ `INT-BODY-SIZE` · ↑ `INT-ZONE-DIFFICULTY` · ↑ `INV-04`
 - 签名：`TYP-POPULATION-READOUT GetChunkPopulation(TYP-CHUNK-KEY ChunkKey)`；`int64 OnCreatureKilled(FName CreatureRowId, TYP-CELL-KEY DeathCell)`；`void RespawnSettle(TYP-CHUNK-KEY ChunkKey, FName CreatureRowId)`
-- 前置条件：`001` 纯查询；`003` 由战斗击杀沿驱动（`MOD-CHT`／`SEQ-*`，B10），`DeathCell` 经 `API-WRL-011` 取得、区块键经 `API-WRL-010` 现算（边长 ⛔`OPEN-0221`）；`008` 是 `EXP-RESPAWN` 里 `Settler = MOD-ECO` 的唯一回调入口，由 `JOB-EXPIRY-TICK` 驱动。种群上限/补刷周期/枯竭窗口/阈值/持续/倍率一律走 `SPAWN-*` 行，**不在代码写死**
+- 前置条件：`001` 纯查询；`003` 由战斗击杀沿驱动（`MOD-CHT`／`SEQ-*`，B10），`DeathCell` 经 `API-WRL-011` 取得、区块键经 `API-WRL-010` 现算（边长 ✅已解除〔`ADR-0028`〕`OPEN-0221`）；`008` 是 `EXP-RESPAWN` 里 `Settler = MOD-ECO` 的唯一回调入口，由 `JOB-EXPIRY-TICK` 驱动。种群上限/补刷周期/枯竭窗口/阈值/持续/倍率一律走 `SPAWN-*` 行，**不在代码写死**
 - 后置条件：`001` 出逐物种 `(当前数, 上限派生, 枯竭派生, 补刷绝对秒)`，上限/枯竭/剩余一律现算不落盘。`003` 依次做：① 尸体生成（`API-ITEM-001 AcquireItem`，尸体内容行由 `CreatureRowId` 派生、映射走内容表）② 尸体腐坏绑定（`API-ITEM-018 BindExpiry`，`SlowdownSourceRowId` 野外为空；`Settler` 由 `MOD-ITEM` 按尸体行类别派生 = `MOD-ECO`，**本组不写 `RUN-SPOILAGE`**）③ 种群 `CurrentCount` −− ④ 枯竭窗口 `WindowKillCount` ++／重锚，`>` 上限 × 阈值即写 `DepletionEndSimSeconds` 并发 `EVT-ECO-002` ⑤ 投／重写 `EXP-RESPAWN`（`RespawnDeadlineSimSeconds`，枯竭期按倍率重写）。`008` 回调：若 `CurrentCount <` 上限则 ++，否则不补刷（达上限不补刷）；补刷后按周期重投下一项
 - 幂等 / 副作用：`001` 幂等纯查询；`003` 非幂等（生成尸体 + 改种群 + 投队列 + 发事件）；`008` 按 `(ChunkKey, CreatureRowId, 到期时刻)` 幂等（同项重复回调只 ++ 一次，靠队列项被消费保证）
 - 失败语义：`SPAWN-*` 行缺失或区块边长缺值 → `SEQ-BOOT` 断言并报 `OPEN-0221`/`OPEN-0008`；`CreatureRowId` 缺行 → Development 断言；**禁止**回退"上限 = 0"或"永不枯竭"
@@ -79,10 +79,10 @@
 
 ### 2.4 索敌与失温面
 
-#### API-ECO-TRAIL / THERMAL  `GetTrailEffect` ｜ `GetThermalDemand`  [契约已定] · **TRAIL 的掠食者筛选 ⛔`INT-HOSTILITY` `[待立项]`** · **THERMAL 的后果判定侧 `[设计中]`**（⛔`OPEN-0229`）
+#### API-ECO-TRAIL / THERMAL  `GetTrailEffect` ｜ `GetThermalDemand`  [契约已定] · **TRAIL 的掠食者筛选 ⛔`INT-HOSTILITY` `[待立项]`** · **THERMAL 的后果判定侧 `[设计中]`**（✅已解除〔`ADR-0028`〕`OPEN-0229`）
 - 上游：↑ `INT-SC-TRAILEFFECT`（数值 24-equip-item 第 2.4 节 / 结算 23-ecology 第 1.4.1 节）· ↑ `需/23-ecology 第 1.4.1 节`（SC 调制、教学链）· ↑ `需/24-equip-item 第 2.2/2.3 节`（CW/WP，需求层无 `INT-*` 条目）· ↑ `ADR-S-0015` D-4
 - 签名：`TYP-TRAIL-EFFECT GetTrailEffect(int64 CharacterInstanceId, FName CreatureRowId)`；`TYP-THERMAL-DEMAND GetThermalDemand(int64 CharacterInstanceId)`
-- 前置条件：两者都是**只读消费**——`TRAIL` 消费 `API-ITEM-009 GetTrailReadout` 的 `ScTotal`（`66` `TYP-TRAIL-READOUT`，B5 已交），`THERMAL` 消费 `API-ITEM-010 GetThermalReadout` 的 `CwTotal`/`WpTotal`（`66` `TYP-THERMAL-READOUT`，B5 已交）；本组不发明任何单件值。`TRAIL` 的掠食者筛选读 `TYP-CREATURE-ROW.Hostility`（`FName` 占位，⛔`INT-HOSTILITY` 待立项、取值域待重列）；SC 调制系数/基准索敌走 `TRAIL-*` 行。`THERMAL` 的环境需求档（群系 + 昼夜 + 天气合成）与失温四档后果一律 ⛔`OPEN-0229`
+- 前置条件：两者都是**只读消费**——`TRAIL` 消费 `API-ITEM-009 GetTrailReadout` 的 `ScTotal`（`66` `TYP-TRAIL-READOUT`，B5 已交），`THERMAL` 消费 `API-ITEM-010 GetThermalReadout` 的 `CwTotal`/`WpTotal`（`66` `TYP-THERMAL-READOUT`，B5 已交）；本组不发明任何单件值。`TRAIL` 的掠食者筛选读 `TYP-CREATURE-ROW.Hostility`（`FName` 占位，⛔`INT-HOSTILITY` 待立项、取值域待重列）；SC 调制系数/基准索敌走 `TRAIL-*` 行。`THERMAL` 的环境需求档（群系 + 昼夜 + 天气合成）与失温四档后果一律 ✅已解除〔`ADR-0028`〕`OPEN-0229`
 - 后置条件：`TRAIL` 出 `(追踪距离 = 基准索敌 ×(1 + ScTotal × 系数), 夜间遭遇修正, 是否掠食者派生)`——**仅主动/夜行敌对掠食者受调制**（筛选待 `INT-HOSTILITY` 立项），温顺/中立/警戒/护崽/群卫不受 SC 影响；教学链"裹生皮→SC 提高→追踪距离提高→当晚被狼群找上门→学鞣革" `[已定]` 不得删；鞣制后 SC 归零、香腺覆盖剂降 SC 并持续一定游戏日（数值 ↑ `INT-SC-TRAILEFFECT`，`OPEN-0175`✅生态口径）。`THERMAL` **只出** `(CwTotal/WpTotal 合计转交, 环境 CwDemand/WpDemand 比较形状)`——**四档后果 ⛔ 不建枚举、不填值、不投递任何后果**（不建状态、不动 `API-CHR-007`、不加 `TYP-*` 成员）
 - 幂等 / 副作用：两者幂等纯查询，无副作用；**读数一律不落盘**
 - 失败语义：`TRAIL-*` 行缺失 → 断言报 `OPEN-0008`；`THERMAL` 的 `CW-*`/`WP-*` 或环境需求档行缺失 → `SEQ-BOOT` 断言并报 `OPEN-0229`，**禁止**按"需求档 = 0"继续跑（那等于宣布永不失温）；`OPEN-0229` 未关闭前 `THERMAL` 后果侧只交比较形状、**不产生任何状态变化**（L3/L7，`GWT-ECO-06`）

@@ -5,7 +5,7 @@
   req_src="需/10-CORE/12-character.md 第 3.5 节"
   provides="SM-HUNGER SM-VIGOR SM-SANITY" consumes="MOD-CHR MOD-WRL"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/32-attributes.md 60-DATA-MODEL/61-enums.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md"
-  blocks="OPEN-0223"
+  blocks="-"
 -->
 
 > 状态：`[契约已定]`（2026-11-10 · B3）。

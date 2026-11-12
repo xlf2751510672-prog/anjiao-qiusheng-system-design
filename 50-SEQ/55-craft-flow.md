@@ -5,7 +5,7 @@
   req_src="需/20-SYSTEM/21-building.md 第 3 节 第 3.5 节 第 4.2.1 节 第 5 节 需/20-SYSTEM/22-food.md 第 5.4 节 需/20-SYSTEM/24-equip-item.md 第 3.4.1 节 第 3.4.2 节"
   provides="SEQ-CRAFT" consumes="MOD-BLD MOD-FOOD MOD-ITEM MOD-INP MOD-CHR MOD-WRL"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/36-magic-facility.md 30-CONTRACT/39-food-craft.md 40-STATE/44-facility-equip-dura.md 50-SEQ/53-daily-tick.md 10-ARCH/13-tick-scheduling.md 60-DATA-MODEL/67-structs-facility.md 95-DECISION/51-ADR/ADR-S-0014-facility-production.md"
-  blocks="OPEN-0008 OPEN-0231 OPEN-0232 OPEN-0233"
+  blocks="OPEN-0008"
 -->
 
 > 状态：`[契约已定]`（2026-11-11 · B8）。**本文件是"玩家发起的一次制作"的顺序唯一权威**：三条尾链（建造／料理／非料理生产）共用同一段前置，分叉只发生在写入步。

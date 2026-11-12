@@ -5,7 +5,7 @@
   req_src="需/40-INTERFACE.md 第三节 需/10-CORE/13-combat.md 第 3.4 节 第 3.4.2 节 需/10-CORE/12-character.md 第 3.1 节"
   provides="TYP-* RUN-*" consumes="MOD-CHT MOD-SAV MOD-ITEM MOD-MGC MOD-FOOD"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/33-dice-damage.md 10-ARCH/16-determinism-rng.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 60-DATA-MODEL/61-enums.md"
-  blocks="OPEN-0224 OPEN-0225 OPEN-0226 OPEN-0227 OPEN-0228"
+  blocks="-"
 -->
 
 > 状态：`[契约已定]`（2026-11-10 · B4）。本文件是 `62-structs.md` 的**同族分册**——`62` 已接近行数预算（`L5`），故自 B4 起按"面"分家：`62` = 时钟／到期／属性与压力，`65` = 骰子／伤害／叠加，后续批次依此新增分册（`66` 容器物品、`67` 设施与食物、`68` 经济势力……逐批立）。**分册之间不重复定义同一节点**，跨面引用一律写节点 ID。
@@ -18,10 +18,10 @@
 |---|---|---|---|---|---|
 | `RUN-RNG-STREAMS` | `USTRUCT`（存档载荷） | 第 2.1 节 | **Y** | `MOD-CHT`（`API-CHT-DIE` 内部进位） | `[契约已定]` |
 | `TYP-DICE-EXPR` / `TYP-DICE-RESULT` | `USTRUCT`（入参／查询值） | 第 2.2 节 | **N** | 调用方构造／服务返回 | `[契约已定]` |
-| `RUN-CHT-VITALS` | `USTRUCT`（存档载荷，Actor 级） | 第 2.3 节 | **Y** | `MOD-CHT`（`API-CHT-005`） | `[契约已定]`（`MaxHp` 侧 ⛔`OPEN-0225`） |
+| `RUN-CHT-VITALS` | `USTRUCT`（存档载荷，Actor 级） | 第 2.3 节 | **Y** | `MOD-CHT`（`API-CHT-005`） | `[契约已定]`（`MaxHp` 侧 ✅已解除〔`ADR-0028`〕`OPEN-0225`） |
 | `RUN-CHT-MITIGATIONS` / `TYP-MITIGATION-ENTRY` | `USTRUCT` + 容器（Actor 级） | 第 2.4 节 | **Y** | `MOD-CHT`（`API-CHT-004`） | `[契约已定]`（减伤条目首版空集，见第 5 节） |
 | `TYP-STACK-CONTRIBUTION` / `TYP-STACK-OUTCOME` | `USTRUCT`（求值入参／结果） | 第 2.5 节 | **N** | 各权威模块构造／`API-CHT-003` 返回 | `[契约已定]`（池成员与数值 ⛔ 归 B5/B8/B11） |
-| 攻击与伤害的意图／结果／事件载荷（六条） | `USTRUCT`（临时） | 第 2.6 节 | **N** | 管线内部 | `[契约已定]`（`API-CHT-006` 的暴击字段 ⛔`OPEN-0224`） |
+| 攻击与伤害的意图／结果／事件载荷（六条） | `USTRUCT`（临时） | 第 2.6 节 | **N** | 管线内部 | `[契约已定]`（`API-CHT-006` 的暴击字段 ✅已解除〔`ADR-0028`〕`OPEN-0224`） |
 | `DT_CombatCfg` | DataTable RowStruct | 第 4 节 | N（随包静态） | 内容表管线 B6 + `MOD-CHT` 读 | `[契约已定]`（形状）；`CRIT-*`／`HP-*` 两组 ⛔ 不准填值 |
 
 ## 2. 定义体（七列格式：字段 / UE 类型 / 单位取值域 / 谁写 / 谁读 / 持久化 / 上游）
@@ -49,7 +49,7 @@
 | | `Advantage` | `TYP-ADVANTAGE` | `NONE`／`ADVANTAGE`／`DISADVANTAGE`（三值，双骰取高/取低） | ↑ `INT-DIE-ROLL` 第③条 |
 | `TYP-DICE-RESULT` | `NaturalDice` | `TArray<int32>` | 逐颗原始点数，长度 = 实际掷出颗数（优势/劣势为 2） | ↑ `INV-01` |
 | | `bHighDieUsed` | `bool` | 优劣势时采用哪一颗的记录位（面板解释与单测断言用） | 同上 |
-| | `NaturalValue` | `int32` | **未加调整值**的采用点数——暴击档判定的唯一输入；`OPEN-0224` 关闭前本字段照旧产出，不参与任何结论 | ⛔ `OPEN-0224` |
+| | `NaturalValue` | `int32` | **未加调整值**的采用点数——暴击档判定的唯一输入；`OPEN-0224` 关闭前本字段照旧产出，不参与任何结论 | ✅已解除〔`ADR-0028`〕`OPEN-0224` |
 | | `Total` | `int32` | `NaturalValue + Modifier` | ↑ `INT-DIE-ROLL` |
 
 - 自然值必须存在：否则将来填暴击档时要回头改签名（`ADR-S-0010` 复判触发 1）。
@@ -109,8 +109,8 @@
 
 | 节点 | UE 名 | 字段 | 出口 |
 |---|---|---|---|
-| `TYP-ATTACK-INTENT` | `FAnjiaoAttackIntent` | `AttackerRowId`、`TargetRowId`（均 `FName` 生物／角色行 ID）、`SourceRowId`（`FName` 武器或法术行）、`AdvantageSources`（`TArray<TYP-ADVANTAGE-SOURCE>`，判定归调用方）、`bForcedCritSource`（"必定暴击"类来源标记，语义 ⛔`OPEN-0224`） | `API-CHT-006` |
-| `TYP-ATTACK-RESOLUTION` | `FAnjiaoAttackResolution` | `bHit`、`Roll`（`TYP-DICE-RESULT`）、`TargetAC`、`bCrit`（**取值依赖 `DT_CombatCfg.CritRule`，本批不准填**）、`Damage`（`TYP-DAMAGE-RESOLVED`） | `API-CHT-006`（⛔`OPEN-0224`） |
+| `TYP-ATTACK-INTENT` | `FAnjiaoAttackIntent` | `AttackerRowId`、`TargetRowId`（均 `FName` 生物／角色行 ID）、`SourceRowId`（`FName` 武器或法术行）、`AdvantageSources`（`TArray<TYP-ADVANTAGE-SOURCE>`，判定归调用方）、`bForcedCritSource`（"必定暴击"类来源标记，语义 ✅已解除〔`ADR-0028`〕`OPEN-0224`） | `API-CHT-006` |
+| `TYP-ATTACK-RESOLUTION` | `FAnjiaoAttackResolution` | `bHit`、`Roll`（`TYP-DICE-RESULT`）、`TargetAC`、`bCrit`（**取值依赖 `DT_CombatCfg.CritRule`，本批不准填**）、`Damage`（`TYP-DAMAGE-RESOLVED`） | `API-CHT-006`（✅已解除〔`ADR-0028`〕`OPEN-0224`） |
 | `TYP-DAMAGE-REQUEST` | `FAnjiaoDamageRequest` | `Expr`（`TYP-DICE-EXPR`）、`Type`（`TYP-DAMAGE-TYPE`）、`AttackerRowId`、`SourceRowId`、`SourceKind`（`TYP-DAMAGE-SOURCE-KIND`：武器／法术／环境／压力连锁）、`FlatBonus`（经 `API-CHT-003` 求值后传入） | `API-CHT-DAMAGE` |
 | `TYP-DAMAGE-RESOLVED` | `FAnjiaoDamageResolved` | `Request` 的身份字段（`FName` 行 ID + `SourceKind`）、`RolledRaw`、`AppliedMultiplierPermille`（派生，即时）、`FlatReduced`、`HpBefore`/`HpAfter`、`Result`（`TYP-DAMAGE-RESULT-KIND`：命中／免疫／被完全减免）、`AtSimSeconds` | `API-CHT-DAMAGE` → `EVT-CHT-001` |
 | `TYP-HP-ZERO-CROSS` | `FAnjiaoHpZeroCrossEvent` | `TargetRowId`（`FName`，同第 2.6 节口径）、`Direction`（跨零／自零恢复，`TYP-HP-CROSS-DIRECTION`）、`AtSimSeconds` | `EVT-CHT-002` |
@@ -136,8 +136,8 @@
 | `Kind` | `TYP-CFG-KIND`（复用 `62` 第 2.11 节的枚举） | `BAND_EDGE`／`PERIOD`／`RATE`／`MULT`／`FLAG`／`CAP` | `[契约已定]` |
 | `Subject` | `FName` | 该行属于哪个骰池／抗性类别／上限项（值为内容行 ID 或本表类别名） | `[契约已定]` |
 | `Numer` / `Denum` | `int32` | 定点分子与分母（倍率、千分比、上限项系数） | ⛔ 见下两组 |
-| `Flag` | `bool` | 仅 `FLAG` 用（例："固定加值是否随暴击翻倍"） | ⛔ `OPEN-0224` |
-| `RangeFrom` / `RangeTo` | `int32` | 仅暴击档用（自然值区间，例基础档 `20`–`20`、勇士 `19`–`20`） | ⛔ `OPEN-0224` |
+| `Flag` | `bool` | 仅 `FLAG` 用（例："固定加值是否随暴击翻倍"） | ✅已解除〔`ADR-0028`〕`OPEN-0224` |
+| `RangeFrom` / `RangeTo` | `int32` | 仅暴击档用（自然值区间，例基础档 `20`–`20`、勇士 `19`–`20`） | ✅已解除〔`ADR-0028`〕`OPEN-0224` |
 | `RoundingMode` | `TYP-ROUNDING-MODE`（复用 `62`） | 求值舍入口径 | `[契约已定]`（形状）；战斗侧首版无 `RATE` 行 |
 | `SourceRef` | `FString` | 逐行写需求层出处（`需/13-combat 第 3.4.2 节` / `↑ INT-DAMAGE-TYPE` / `↑ OPEN-0224`），使"表里为什么是这个数"可机械审计 | `[契约已定]` |
 

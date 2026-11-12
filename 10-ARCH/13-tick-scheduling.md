@@ -79,7 +79,7 @@
 | **`JOB-PHASE-TICK`** | T4 事件驱动 | 进程级 | `EVT-WRL-002`/`003` 到达 | 把"入昼/入夜"分发给已登记订阅方；按 `需/11-world 第 6.2.2 节` 向 `MOD-SAV` 投递存档请求 | — | 不算袭击概率、不扣口粮、不改压力值 | **B2** |
 | **`JOB-DAILY-TICK`** | T3 游戏节拍 | 进程级 | 每游戏日的**日结算锚点**（`DT_GameCalendar` 行 `CAL-ANCHOR-DAILY`，首版＝06:00，见 `ADR-S-0008` D-4） | 严格按 `SEQ-DAILY-TICK` 第 2 节步序调用各模块权威入口 | `EVT-WRL-001` 之后逐步发 | 本体不含规则分支，只做顺序与幂等 | **B2** |
 | **`JOB-EXPIRY-TICK`** | T2 1Hz | 进程级 | 队列最近一项 `deadline <= SimSeconds` | 扫描统一到期队列，逐项调用其**权威模块**入口并广播；同帧处理项数超预算则按 D-1 分摊（`ADR-S-0004`） | 各模块 `EVT-*` | 只判"到没到"，不改别人的值 | **B2**（类别由 B5/**B8**/B9/B11/B12 填） |
-| **`JOB-ACTION-TICK`** | **T1 10Hz** | **World 级**（`UAnjiaoActionGateSubsystem : UTickableWorldSubsystem`，`AnjiaoSim`） | 门控**自持**的 next-due 绝对模拟秒 `<= SimSeconds`（= `RUN-INP-ACTION-GATE.ExecEndSimSeconds`；无进行中动作时置哨兵、空转零成本） | 到点调 **`API-INP-002 EndAction()`** 解锁：清 `ActiveActionRowId` + `ExecEndSimSeconds` 置哨兵 | `EVT-INP-001`（**恰一次**） | **只解锁**：不掷骰、不扣 HP／体力、不判命中、不判战斗态进入/退出（⛔`OPEN-0238`）、**不投 `RUN-EXPIRY-QUEUE`、零新 `EXP-*`**（纯解锁无额外副作用，第 3.1 节分界） | **B10**（`ADR-S-0016` D-5；兑现第 3.2 节 T1 预登记） |
+| **`JOB-ACTION-TICK`** | **T1 10Hz** | **World 级**（`UAnjiaoActionGateSubsystem : UTickableWorldSubsystem`，`AnjiaoSim`） | 门控**自持**的 next-due 绝对模拟秒 `<= SimSeconds`（= `RUN-INP-ACTION-GATE.ExecEndSimSeconds`；无进行中动作时置哨兵、空转零成本） | 到点调 **`API-INP-002 EndAction()`** 解锁：清 `ActiveActionRowId` + `ExecEndSimSeconds` 置哨兵 | `EVT-INP-001`（**恰一次**） | **只解锁**：不掷骰、不扣 HP／体力、不判命中、不判战斗态进入/退出（✅已解除〔`ADR-0028`〕`OPEN-0238`）、**不投 `RUN-EXPIRY-QUEUE`、零新 `EXP-*`**（纯解锁无额外副作用，第 3.1 节分界） | **B10**（`ADR-S-0016` D-5；兑现第 3.2 节 T1 预登记） |
 
 ### 3.1 `JOB-EXPIRY-TICK` 的队列类别（结构先定，规则归各批）
 
@@ -88,7 +88,7 @@
 | `EXP-SPOILAGE` | 腐坏/保质到期 | `MOD-FOOD`（②食材链）+ `MOD-ECO`（①尸体链，B9）+ `MOD-ITEM`（持数据） | `JOB-SPOILAGE-TICK`（`02-REGISTRY` 34 组）——由本 JOB 统一驱动，档位与宿主以本表为准 | B5 **B8** B9 |
 | `EXP-COOLDOWN` | 单法术冷却 | `MOD-MGC` | `JOB-COOLDOWN-TICK`（36 组）——同上；冷却**不是**全局 CD（↑ `INT-SPELL-COOLDOWN`） | B11 |
 | `EXP-BUFF` | 增益/食物效果时限 | `MOD-FOOD` / `MOD-MGC` / `MOD-BLD` 共用 `FORM-STACK-01` 求值 | 新增类别 | B11 |
-| `EXP-RESPAWN` | 区块补刷计时 | `MOD-ECO` | 新增类别；**分母（区块尺寸）⛔`OPEN-0221`** | B9 |
+| `EXP-RESPAWN` | 区块补刷计时 | `MOD-ECO` | 新增类别；**分母（区块尺寸）✅已解除〔`ADR-0028`〕`OPEN-0221`** | B9 |
 | `EXP-BILL` | 周期性账单（保护费等） | `MOD-ECON` | 新增类别；周期一律 `↑` 需求层口径 + `API-WRL-007` 换算 | B12 |
 | **`EXP-BUILD`** | **在建工程落成**（到点有副作用 ⇒ 必须投队列） | **`MOD-BLD`**（回调唯一入口 `API-BLD-005 FinishBuild`） | **新增类别（B8）**；被打断时**重写截止时刻**、不存累计工时（`ADR-S-0014` D-2 推论三） | **B8** |
 | **`EXP-PRODUCTION`** | **非料理生产链的周期完成**（产出入库） | **`MOD-BLD`**（回调唯一入口 `API-BLD-013 CollectProduction`） | **新增类别（B8）**；兑现 §3.2 原登记的「生产链进度推进 T2」，**不发新 `JOB-*` 号**（`ADR-S-0014` D-3）。**料理侧不投队列**：出锅槽的"可取"与"焦糊"都是派生读数（取菜由玩家动作驱动，`30-CONTRACT/39`） | **B8** |

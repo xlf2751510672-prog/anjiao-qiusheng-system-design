@@ -6,7 +6,7 @@
   provides="ADR-S-0011 TYP-SLOT TYP-ITEM-KIND TYP-QUALITY TYP-RARITY TYP-MATERIAL-TIER TYP-DURA-BAND TYP-ENCUMBRANCE-BAND TYP-WEAR-CAUSE TYP-CONSUMABLE-KIND TYP-MAINT-ACTION RUN-ITEM-INSTANCE RUN-INVENTORY RUN-EQUIPPED RUN-SPOILAGE RUN-ITEM-PRESET"
   consumes="MOD-ITEM MOD-CHR MOD-CHT MOD-FOOD MOD-SAV MOD-WRL"
   load_with="00-ENTRY 30-CONTRACT/34-container-item.md 20-MODULE/29-equip-item.md 40-STATE/42-encumbrance.md 40-STATE/47-equip-dura.md 60-DATA-MODEL/66-structs-container.md"
-  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0228 OPEN-0229 OPEN-0230"
+  blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133"
 -->
 
 **状态**：已接受（用户 2026-11-10 批准 B5 施工清单＝授权按本层推荐推进；本 ADR 只定"程序怎么长"，**不新增也不改动任何需求层数值**） ｜ **日期**：2026-11-10 ｜ **决策人**：用户（授权） ｜ **执行**：助手
@@ -79,7 +79,7 @@
 
 - `TYP-SLOT` 十三成员一一对应 ↑ `需/24-equip-item 第 1.1 节` 的代码列；**结构性校验**（同槽不可叠穿、双手武器占两槽、双持需轻量、盾只进副手、远程独立、戒指双槽不可同件两副本）归本模块——这是"物品与槽"的事实，不是数值合算。
 - 换装耗时与"战斗内是否允许"走 `SWAP-*` 行；**动作锁定与输入门控归 B10**，本模块只出"这一换需要多久、当前是否允许"的读数。
-- AC／伤害／属性／抗性／CW／WP／SC 一律以**贡献项或只读读数**交出：AC 来源经 `API-CHR-013`、抗性经 `API-CHT-004`（`EQUIP` 渠道）、属性经 `API-CHR-004`、合算经 `API-CHT-003`。**本模块不求和、不比阈值**（备选 D）。逐件抗性档位值仍归 B8（⛔`OPEN-0226`）。
+- AC／伤害／属性／抗性／CW／WP／SC 一律以**贡献项或只读读数**交出：AC 来源经 `API-CHR-013`、抗性经 `API-CHT-004`（`EQUIP` 渠道）、属性经 `API-CHR-004`、合算经 `API-CHT-003`。**本模块不求和、不比阈值**（备选 D）。逐件抗性档位值仍归 B8（✅已解除〔`ADR-0028`〕`OPEN-0226`）。
 - 穿戴前置不足的后果（AC 额外减、移速降、隐匿必然劣势、重甲不能跑）= 本模块产出的**贡献项 + 标记位**；数值走表，判定与呈现归 B10／B14。
 - 三套装束预设 `RUN-ITEM-PRESET`（三套 × 十三槽的行 ID + `FName` 名字）**落盘**——它是玩家输入，不是派生量；套用只按表累加耗时，**只提示不自动换**（↑ 第 5.3 节），缺口高亮不阻止。
 
@@ -114,12 +114,12 @@
 | `40-STATE/42`（`SM-ENCUMBRANCE`） | 三档派生机、只发跨档沿、占用侧归本批（上限侧仍在 `API-CHR-005`），两侧不各算一遍 |
 | `40-STATE/47`（**新建**，`SM-EQUIP-DURA`） | 五档派生机；`40-STATE/44` 同步收为 `SM-FACILITY-STATE` 独占并保持 `[未开工]`（B8） |
 | `30-CONTRACT/32`（B3） | `API-CHR-005` 的**占用侧**自此有实现；`API-CHR-009` 的超重扣体力自此有合法调用方；`API-CHR-004`／`013` 的装备来源自此有投递方 |
-| `30-CONTRACT/33`（B4） | `API-CHT-003` 的 ITEM 贡献项自此有来源；`API-CHT-004` 的 `EQUIP` 渠道自此有注入方（**逐件档位值仍归 B8**，⛔`OPEN-0226`）；`API-CHT-005` 的治疗侧自此有绷带类调用方 |
+| `30-CONTRACT/33`（B4） | `API-CHT-003` 的 ITEM 贡献项自此有来源；`API-CHT-004` 的 `EQUIP` 渠道自此有注入方（**逐件档位值仍归 B8**，✅已解除〔`ADR-0028`〕`OPEN-0226`）；`API-CHT-005` 的治疗侧自此有绷带类调用方 |
 | `60-DATA-MODEL/61` `/66` | 十条物品枚举（第 2.5 节）与五个 `RUN-ITEM-*` + `DT_ItemCfg`（`ENC-*`／`WEAR-*`／`DURA-BAND-*`／`REPAIR-*`／`MAINT-*`／`STACK-*`／`PROJ-CAP-*`／`SWAP-*`／`SC-*` 九组行） |
 | `60-DATA-MODEL/65` 第 2.6 节 | "实例号待 B10/B13"的指针改为引本号 D-7（战斗侧将来只加一列） |
 | B7 存档 | 五个 `RUN-ITEM-*` 进 `USaveGame` 槽；实例号发号器必须落盘（不落则读档后新件撞号） |
 | B8 设施与生产 | 维修执行、弹药回收产出、仓储腐坏减缓倍率、装备抗性逐件档位、设施侧 `SM-FACILITY-STATE` |
-| B9 生态 | SC 结算（`API-ECO-TRAIL`）消费本模块的 SC 合计读数；CW 的**环境需求档与失温四档后果结算**落此批（⛔`OPEN-0229`，**owner = B9 `MOD-ECO`**，用户 2026-11-11 指派；消费 `API-ITEM-010` 读数、填 `CW-*`／`WP-*` 表行） |
+| B9 生态 | SC 结算（`API-ECO-TRAIL`）消费本模块的 SC 合计读数；CW 的**环境需求档与失温四档后果结算**落此批（✅已解除〔`ADR-0028`〕`OPEN-0229`，**owner = B9 `MOD-ECO`**，用户 2026-11-11 指派；消费 `API-ITEM-010` 读数、填 `CW-*`／`WP-*` 表行） |
 | B10 战斗与输入 | 换装动作锁定、移速比率的**应用点**、投射物消耗的触发点、"损毁件不可攻击"的判定 |
 | B14 UI | 重量条、耐久条与档色、预设缺口高亮、双轴分别显示（工具看次数、武器看百分比） |
 | 需求层 | 本层不代决。第二十批按 L4 新立 `OPEN-0229`／`OPEN-0230`；`OPEN-0010`／`0026`／`0066`／`0133` 沿用既有号只留接缝；三处取证后判定需求层已定、**不登记**（逐件身份／维修设施与工时／品质四档与材质五档系数） |

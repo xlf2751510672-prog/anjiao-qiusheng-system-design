@@ -6,7 +6,7 @@
   provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
   consumes="API-WRL-001 API-WRL-002 API-WRL-008 API-CHT-DAMAGE"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/32-attributes.md 40-STATE/41-primary-pressures.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 10-ARCH/13-tick-scheduling.md 50-SEQ/53-daily-tick.md"
-  blocks="OPEN-0223 OPEN-0227 OPEN-0228"
+  blocks="-"
 -->
 
 > 一句话身份：**全工程唯一的"人"的账本与压力闸门**——六属性、饥饿/体力/理智的当前值由本模块持有；其他模块可以决定"该扣多少"，只有本模块决定"现在是多少、处在第几档、闸门开不开"。
@@ -29,7 +29,7 @@
 | 口粮回复量、缺粮惩罚档的具体数值 | `MOD-FOOD`（**B8**，↑ `需/22-food`；原标 B5 属批次错位，2026-11-11 用户裁定归 B8） | 本模块出现"吃了 X 回 Y"的常量 |
 | 建造/挖矿/伐木等动作的体力消耗值 | `MOD-BLD` / `MOD-ECO`（数值 owner 在需求层对应稿） | 本模块替动作定价，只接受 `Delta` 注入 |
 | 多条修改器怎么合算（叠加/同型压制） | `MOD-CHT` 的叠加求值服务（`30-CONTRACT/33`，B4，↑ `FORM-STACK-01`） | 本模块内写叠加规则或排序字段 |
-| 归零扣 HP、劣势骰、AC 合计与命中 | `API-CHT-DAMAGE` / `MOD-CHT`（↑ `INV-02`；转交时的类型实参 ⛔`OPEN-0228`） | 本模块自算伤害或自求 AC 和 |
+| 归零扣 HP、劣势骰、AC 合计与命中 | `API-CHT-DAMAGE` / `MOD-CHT`（↑ `INV-02`；转交时的类型实参 ✅已解除〔`ADR-0028`〕`OPEN-0228`） | 本模块自算伤害或自求 AC 和 |
 | 低理智刷什么怪、概率与数量 | `MOD-ECO`（B9） | 本模块调随机数或发"刷某怪"事件 |
 | 环位/冷却的推进 | `MOD-MGC`（B11），它只读 `API-CHR-007` 的阻断位 | 本模块存环位状态 |
 | 存档字段的落盘与迁移 | `MOD-SAV`（B7） | 本模块出现写盘调用 |
@@ -47,7 +47,7 @@
 | `API-CHR-006` | 某压力读数：当前值 + 上限 + **派生档** | ↑ `INT-HUNGER` `INT-VIGOR` `INT-SANITY` | 同上 |
 | `API-CHR-007` | **压力闸门唯一出口**（阻断位／降效位集合） | ↑ 三张阈值效果表 | 同上 |
 | `API-CHR-008` | 应用饥饿增量（日代谢／进食／建造共用入口） | ↑ `INT-HUNGER` `INT-HUNGER-RATE` | 同上 |
-| `API-CHR-009` | 扣体力（恢复侧由 `JOB-PRESSURE-TICK` 驱动） | ⛔ `OPEN-0223` | 同上（接缝） |
+| `API-CHR-009` | 扣体力（恢复侧由 `JOB-PRESSURE-TICK` 驱动） | ✅已解除〔`ADR-0028`〕`OPEN-0223` | 同上（接缝） |
 | `API-CHR-010` | 理智贡献值入池（只入列表，不改总值） | ↑ `INT-SANITY` `INT-SANITY-POOL` ⛔ | 同上（接缝） |
 | `API-CHR-011` | 按 `SourceId` 撤销池贡献项（幂等） | ↑ `INT-SANITY-POOL` ⛔ | 同上（接缝） |
 | `API-CHR-012` | 环位"偏高／偏低阶"划分（奇数归偏高） | ↑ `INT-RING-TIER` | 同上 |
@@ -61,7 +61,7 @@
 - **`API-WRL-001`（`SimSeconds`）**：一切节拍的唯一时间源；`ADR-S-0009` D-1 的 next-due 与批量补算都建立在它之上。**禁止**读 `GetRealTimeSeconds` 或帧计数（`40-STATE/41` 第 3 节禁区⑥）。
 - **`API-WRL-002`（日序）**：日增封顶的"当期"归属、`RegainCountedDayIndex` 的对账基准（↑ `INV-05`）。
 - **`API-WRL-008`（快进）**：休息与过夜；本模块的补算代码与之同一段（`GWT-ATTR-05`）。
-- **`API-CHT-DAMAGE`**（B4）：饥饿/理智归零后果只**转交**，本模块不自算（↑ `INV-02`）。⚠ 这条转交的**类型实参 ⛔`OPEN-0228`**——需求层未声明周期性状态扣血算不算"伤害"，故 `CG-DICE` 侧该路径停在 `[设计中]`；本模块照常出 `API-CHR-007` 的归零扣血位，卡的是转交时的实参，不在本层择一。
+- **`API-CHT-DAMAGE`**（B4）：饥饿/理智归零后果只**转交**，本模块不自算（↑ `INV-02`）。⚠ 这条转交的**类型实参 ✅已解除〔`ADR-0028`〕`OPEN-0228`**——需求层未声明周期性状态扣血算不算"伤害"，故 `CG-DICE` 侧该路径停在 `[设计中]`；本模块照常出 `API-CHR-007` 的归零扣血位，卡的是转交时的实参，不在本层择一。
 - **叠加求值服务**（`MOD-CHT`，`30-CONTRACT/33`，**B4 已交 `API-CHT-003`**）：`API-CHR-001` 的后置条件依赖它，↑ `FORM-STACK-01`。B3 当时首版无人注入修改器，故只把入口先行（否则 B8/B11 各自发明）；现在装备（B8）、法术（B11）、料理（B5）**必须注入同一个服务**，本模块不实现任何合算分支。
 - **只读内容表**：`DT_PressureCfg`（阈值行、周期行、倍率行、`RoundingMode`，形状见 `62-structs` 第 2.11 节；数据落地归 B6）。这是本层自有技术配置，不是需求层业务表。
 - **谁消费本模块**不在本文件维护（第二事实源）——查 `03-TRACEABILITY.md` 反向映射。
@@ -85,7 +85,7 @@
 | `RUN-*` | 谁写 | 谁读 | 是否持久化（→ 第四层） | 状态 |
 |---|---|---|---|---|
 | `RUN-CHR-ATTRIBUTES`（基础值、可分配点数、修改器列表） | `MOD-CHR`（唯一，`API-CHR-003`/`004`） | 本模块 `API-CHR-001`/`005`；他模块只能经 `API-*` | **Y**（B7 汇总，B16 落表） | `[契约已定]` |
-| `RUN-CHR-PRESSURES`（三压力当前值、定点余数、池贡献项、周期 next-due、当期封顶已用量与所属日序） | `MOD-CHR`（唯一：写入口 `008`/`009`/`010`/`011`/`DAILY` + `JOB-PRESSURE-TICK`） | 本模块 `API-CHR-006`/`007`/`013`；他模块只能经 `API-*` 或订阅 `EVT-CHR-001` | **Y** | `[契约已定]`（余数宽度与 `RoundingMode` ⛔`OPEN-0223`） |
+| `RUN-CHR-PRESSURES`（三压力当前值、定点余数、池贡献项、周期 next-due、当期封顶已用量与所属日序） | `MOD-CHR`（唯一：写入口 `008`/`009`/`010`/`011`/`DAILY` + `JOB-PRESSURE-TICK`） | 本模块 `API-CHR-006`/`007`/`013`；他模块只能经 `API-*` 或订阅 `EVT-CHR-001` | **Y** | `[契约已定]`（余数宽度与 `RoundingMode` ✅已解除〔`ADR-0028`〕`OPEN-0223`） |
 | 档位／效果位／调整值／负重上限／理智净变化 | **无人写**（每次查 `DT_PressureCfg` + 当前值算出） | 同上 | **N**（`ADR-S-0009` D-2/D-7：能重算的量不落盘） | `[契约已定]` |
 | `RUN-CHR-PRESSURES.RegenAccumulators`（定点分子/分母） | `JOB-PRESSURE-TICK` | 内部进位 | **Y**（不存则读档后恢复节奏漂移） | ⛔ 口径待 `OPEN-0223` |
 

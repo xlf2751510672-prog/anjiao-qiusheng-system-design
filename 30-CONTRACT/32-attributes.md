@@ -6,7 +6,7 @@
   provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-014 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
   consumes="MOD-CHR"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 40-STATE/41-primary-pressures.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 30-CONTRACT/38-progression-dungeon.md"
-  blocks="OPEN-0008 OPEN-0223 OPEN-0227 OPEN-0228"
+  blocks="OPEN-0008"
 -->
 
 > 本文件的定义体是 `API-CHR-*` / `EVT-CHR-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。
@@ -95,7 +95,7 @@
 - 上游：↑ `INT-HUNGER`（上限/阈值）· `INT-HUNGER-RATE`（日代谢）· `需/21-building 第 3.3 节`（建造额外消耗，数值 owner 在该稿）
 - 签名：`int32 ApplyHungerDelta(int32 Delta, FName CauseId)` → 应用后的值
 - 前置条件：`Delta` 必须由**权威数值 owner** 算出（日代谢＝本模块 `API-CHR-DAILY`；进食＝`MOD-FOOD`；建造＝`MOD-BLD`）；`CauseId` 必填以便面板解释
-- 后置条件：结果钳在 `[0, 上限]`（唯一允许的钳制，因需求层把值域本身定死；**上限下调导致的越界不在此自动截断** ⛔`OPEN-0227`，见本条 `⛔` 行与 `API-CHT-005`）；单日总消耗封顶与长休倍率由 `API-CHR-DAILY` 计账，**本函数不重复计**（同一规则算两遍 = 违 `SEQ-DAILY-TICK` I-9）
+- 后置条件：结果钳在 `[0, 上限]`（唯一允许的钳制，因需求层把值域本身定死；**上限下调导致的越界不在此自动截断** ✅已解除〔`ADR-0028`〕`OPEN-0227`，见本条 `⛔` 行与 `API-CHT-005`）；单日总消耗封顶与长休倍率由 `API-CHR-DAILY` 计账，**本函数不重复计**（同一规则算两遍 = 违 `SEQ-DAILY-TICK` I-9）
 - 幂等 / 副作用：非幂等；副作用 = 写 `RUN-CHR-PRESSURES` + 跨档时发 `EVT-CHR-001`
 - 失败语义：`CauseId` 为空 → Development 断言（无法解释的掉值 = 玩家看不懂的扣减）
 - 调用方清单：`API-CHR-DAILY`、`MOD-FOOD`（**B8** 口粮）、`MOD-BLD`（B8 施工消耗）
@@ -185,6 +185,6 @@
 ## 9. 不许出现的写法
 
 - 复述需求层数值（应写 `↑ INT-*`）；给未定项拍值（L3）——本组红线四条：**不得给 `OPEN-0223` 猜一种取整**、**不得给 `INT-SANITY-POOL` 填贡献值**、**不得给 `OPEN-0227` 择"截断"或"不截断"**、**不得给 `OPEN-0228` 填伤害类型实参**（后两条 = 第十九批二次回流，落点见 `CG-DICE` 的 `GWT-CHT-09`）。
-- 在 `API-CHR-*` 内自算 AC 合计、自算伤害或自调随机数（↑ `INV-01`/`INV-02`）：归零扣 HP 只能转 `API-CHT-DAMAGE`（该转交的类型实参 ⛔`OPEN-0228`），低理智刷怪只能由 `MOD-ECO` 订阅事件后自行判。
+- 在 `API-CHR-*` 内自算 AC 合计、自算伤害或自调随机数（↑ `INV-01`/`INV-02`）：归零扣 HP 只能转 `API-CHT-DAMAGE`（该转交的类型实参 ✅已解除〔`ADR-0028`〕`OPEN-0228`），低理智刷怪只能由 `MOD-ECO` 订阅事件后自行判。
 - 写 `UCLASS` 名与宿主细节（归 `20-MODULE/22` 第 4 节）；把"档"或"效果位"存进存档载荷（`ADR-S-0009` D-2/D-7）。
 - 用"今天是否结算过"的布尔位做幂等（读档后不可靠）——幂等键一律 `AnchorSimSeconds`。

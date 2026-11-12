@@ -6,12 +6,12 @@
   provides="API-FOOD-001 API-FOOD-002 API-FOOD-003 API-FOOD-004 API-FOOD-005 API-FOOD-006 API-FOOD-007 API-FOOD-008 API-FOOD-009 API-FOOD-010 API-FOOD-011 API-FOOD-012 API-FOOD-013 API-FOOD-014 API-FOOD-015 API-FOOD-016 API-FOOD-DAILY EVT-FOOD-001 EVT-FOOD-002 EVT-FOOD-003 EVT-FOOD-004"
   consumes="MOD-FOOD"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0014-facility-production.md 60-DATA-MODEL/67-structs-facility.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/63-table-mapping.md 30-CONTRACT/34-container-item.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 50-SEQ/53-daily-tick.md 50-SEQ/55-craft-flow.md"
-  blocks="OPEN-0008 OPEN-0179 OPEN-0223 OPEN-0228 OPEN-0231 OPEN-0232 OPEN-0233"
+  blocks="OPEN-0008 OPEN-0179"
 -->
 
 > 本文件的定义体是 `API-FOOD-*` / `EVT-FOOD-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。号段 `API-FOOD-001~099`／`EVT-FOOD-001~099` **由本批自己声明**（L10），此前本层任何文件不得引用该号段。
 > 状态：`[契约已定]`（2026-11-11 · B8）。口径依据（时间单位读法、腐坏层全派生、生产周期落点、设施实例身份、存档面）在 `ADR-S-0014`，字段名在 `67-structs-facility`，枚举成员在 `61-enums` 第 2.8 节，本文件不重抄。
-> ⚠ **准入范围**：本组**只有一条后果路径不准入实装**——⛔`OPEN-0233`（「疾病」全库零定义体）使 `API-FOOD-010` 的**"饮水风险 → 患病"一条分支**停在 `[设计中]`：该分支**只掷骰、不投递任何后果**（不建状态、不加 `TYP-*` 成员、不动 `API-CHR-007`）。同一条里的**毒素伤害分支照常可交实装**（`TYP-DAMAGE-TYPE.POISON` B4 已存在 ⇒ 与 `OPEN-0228` 的"无类型可填"不同型）。另有 ⛔`OPEN-0231`/`OPEN-0232`（仓储减缓的两轴互斥与烘干架同轴两值 ⇒ 只卡**有仓储减缓**那一条路径，`SlowdownSourceRowId` 为空即无减缓、span 直接取表内基准 ⇒ 无仓储路径可跑）、⛔`OPEN-0228`（归零扣 HP **不在本组**）、⛔`OPEN-0223`（体力恢复取整归 `API-CHR-009`）、⛔`OPEN-0179`（食谱账目，已约定延后）、⛔`OPEN-0008`（行数据导入的执行面）。缺口关闭后**只填表**，签名与调用方一字不动。
+> ⚠ **准入范围**：本组**只有一条后果路径不准入实装**——✅已解除〔`ADR-0028`〕`OPEN-0233`（「疾病」全库零定义体）使 `API-FOOD-010` 的**"饮水风险 → 患病"一条分支**停在 `[设计中]`：该分支**只掷骰、不投递任何后果**（不建状态、不加 `TYP-*` 成员、不动 `API-CHR-007`）。同一条里的**毒素伤害分支照常可交实装**（`TYP-DAMAGE-TYPE.POISON` B4 已存在 ⇒ 与 `OPEN-0228` 的"无类型可填"不同型）。另有 ✅已解除〔`ADR-0028`〕`OPEN-0231`/`OPEN-0232`（仓储减缓的两轴互斥与烘干架同轴两值 ⇒ 只卡**有仓储减缓**那一条路径，`SlowdownSourceRowId` 为空即无减缓、span 直接取表内基准 ⇒ 无仓储路径可跑）、✅已解除〔`ADR-0028`〕`OPEN-0228`（归零扣 HP **不在本组**）、✅已解除〔`ADR-0028`〕`OPEN-0223`（体力恢复取整归 `API-CHR-009`）、⛔`OPEN-0179`（食谱账目，已约定延后）、⛔`OPEN-0008`（行数据导入的执行面）。缺口关闭后**只填表**，签名与调用方一字不动。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -74,7 +74,7 @@
 
 ### 2.2 进食面
 
-#### API-FOOD-009 / 010 / 011  `QuoteIngest` ｜ `IngestItem` ｜ `InterruptIngest`  [契约已定] · **010 的"饮水风险 → 患病"一条后果路径 `[设计中]`**（⛔`OPEN-0233`）
+#### API-FOOD-009 / 010 / 011  `QuoteIngest` ｜ `IngestItem` ｜ `InterruptIngest`  [契约已定] · **010 的"饮水风险 → 患病"一条后果路径 `[设计中]`**（✅已解除〔`ADR-0028`〕`OPEN-0233`）
 - 上游：↑ `需/22-food 第 3.2 节`（三档进食时长、锁定、可打断、打断的食物损失与理智惩罚）· 第 3.3 节（六档生食风险 + 饮水风险）· 第 3.4 节（与三大次生属性的交互）· 第 3.5 节（胃容量软限制）· ↑ `INV-01` `INV-02`
 - 签名：`TYP-INGEST-QUOTE QuoteIngest(int64 InstanceId)`；`TYP-INGEST-OUTCOME IngestItem(int64 InstanceId)`；`TYP-INGEST-INTERRUPT InterruptIngest()`
 - 前置条件：`009` 纯报价（时长档、预计恢复、风险档、是否触发撑胀），**动作锁定与输入门控归 B10**；`010` 要求 `009` 的报价仍成立、且 `014` 的层**不是腐败**、且无"污物"标签
@@ -122,7 +122,7 @@
 - 上游：↑ `需/12-character 第 3.5.1 节`（饥饿阈值表与逐档后果）· ↑ `需/22-food 第 3.1 节`（日代谢速率、昼夜分账、长休倍率、单日封顶）· ↑ `INT-HUNGER-RATE`
 - 签名：`TYP-HUNGER-BAND-EFFECTS GetHungerBandContributions(TYP-PRESSURE-BAND Band)`；`TYP-METABOLISM-PARAMS GetDailyMetabolism()`
 - 前置条件：**两条都是纯函数**；档成员一律用 B3 的 `TYP-PRESSURE-BAND`（**本组不建第二套饥饿档枚举**）；逐档值走 `DT_FoodCfg` 的 `HUNGER-EFFECT-*` 行组，日代谢四参数走 `METAB-*` 行组
-- 后置条件：`015` 出**三类**贡献项——① 体力恢复倍率（千分比定点 → `API-CHR-009`）② 理智连锁（`TYP-SANITY-CONTRIBUTION`：池 = 生理、模式 = `SUSTAINED`、`SourceId = HUNGER-BAND` → `API-CHR-010`）③ 环位闸门位（→ `MOD-MGC`，B11）。**归零扣 HP 不在本组**——它属 `MOD-CHR` 的 `API-CHR-007` 归零位 → `MOD-CHT`（⛔`OPEN-0228`）。`016` 出**四个参数**（基础日代谢量、昼夜分账比、长休倍率、单日封顶值）交 `API-CHR-DAILY` 应用与计账，**本组不算当日总量**（I-9）
+- 后置条件：`015` 出**三类**贡献项——① 体力恢复倍率（千分比定点 → `API-CHR-009`）② 理智连锁（`TYP-SANITY-CONTRIBUTION`：池 = 生理、模式 = `SUSTAINED`、`SourceId = HUNGER-BAND` → `API-CHR-010`）③ 环位闸门位（→ `MOD-MGC`，B11）。**归零扣 HP 不在本组**——它属 `MOD-CHR` 的 `API-CHR-007` 归零位 → `MOD-CHT`（✅已解除〔`ADR-0028`〕`OPEN-0228`）。`016` 出**四个参数**（基础日代谢量、昼夜分账比、长休倍率、单日封顶值）交 `API-CHR-DAILY` 应用与计账，**本组不算当日总量**（I-9）
 - 幂等 / 副作用：幂等，纯查询，无副作用；**读数一律不落盘**
 - 失败语义：`HUNGER-EFFECT-*`／`METAB-*` 行缺失或档区间不连续 → `SEQ-BOOT` 断言并报号；**禁止**回退"无惩罚"或"代谢为 0"
 - 调用方清单：`015` ← `JOB-PRESSURE-TICK`（B3）与 `MOD-CHR`——**档变化时由 `MOD-FOOD` 订阅 `EVT-CHR-001` 在饥饿档沿重注入／撤销，不得轮询**；`016` ← `API-CHR-DAILY`（S4，唯一）

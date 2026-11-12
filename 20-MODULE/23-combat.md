@@ -6,7 +6,7 @@
   provides="API-CHT-DIE API-CHT-DAMAGE API-CHT-001 API-CHT-002 API-CHT-003 API-CHT-004 API-CHT-005 API-CHT-006 EVT-CHT-001 EVT-CHT-002 TYP-DAMAGE-TYPE TYP-RNG-DOMAIN RUN-CHT-VITALS RUN-CHT-MITIGATIONS RUN-RNG-STREAMS"
   consumes="API-CHR-001 API-CHR-007 API-CHR-013 API-WRL-001 API-INP-004"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/33-dice-damage.md 30-CONTRACT/40-input-action.md 50-SEQ/54-attack-resolve.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 10-ARCH/16-determinism-rng.md 60-DATA-MODEL/65-structs-combat.md"
-  blocks="OPEN-0024 OPEN-0224 OPEN-0225 OPEN-0226 OPEN-0227 OPEN-0228"
+  blocks="OPEN-0024"
 -->
 
 > 一句话身份：**全工程唯一的"随机数从哪来、伤害怎么算、加值怎么合"三家合一的服务**——别的模块可以决定"该掷什么骰、该注入什么修正、该扣多少血"，只有本模块决定"点数的结果、倍率的合成、HP 的终值"。
@@ -30,8 +30,8 @@
 | 武器／法术／怪物的伤害骰面数、加值、倍率具体数值 | 需求层各内容稿（`36b-weapons`／`31-spells-*`／`23-ecology`），运行时经各自 owner 模块读出 | 本模块出现某个武器的伤害常量或某个法术的倍率 |
 | 命中之后"打中了会怎样"（仇恨、惊动、专注中断、理智扣项） | `MOD-ECO`／`MOD-MGC`／`MOD-CHR`，它们订阅 `EVT-CHT-001` | 本模块发事件后替别人改状态 |
 | 站定不足／动作锁定／攻击期不可移动的判定 | **B10 已交**：`MOD-INP` 门控侧（`API-INP-001`／`004`／`006`，`30-CONTRACT/40`、`SM-ACTION-LOCK`）；成立边界仍 ⛔`OPEN-0024` | 本模块读玩家移动状态自己决定"是否劣势" |
-| **"损毁件不可攻击"的判定** | **B10 改派**：门控**准入**侧 `API-INP-001`（读 `API-ITEM-012`）——`API-CHT-006` 整条 ⛔`OPEN-0224` 不准入实装，判定放本模块会连带被卡（`34` 第 98 行同批同步） | 本模块在命中解析里查耐久档 |
-| HP 上限公式的**语义**（含"力量加成"项） | 需求层 `需/12-character 第 3.1 节` + `需/15-class 第 2 节`（本模块只求值，⛔`OPEN-0225`） | 本模块给力量加成拍一个式子 |
+| **"损毁件不可攻击"的判定** | **B10 改派**：门控**准入**侧 `API-INP-001`（读 `API-ITEM-012`）——`API-CHT-006` 整条 ✅已解除〔`ADR-0028`〕`OPEN-0224` 不准入实装，判定放本模块会连带被卡（`34` 第 98 行同批同步） | 本模块在命中解析里查耐久档 |
+| HP 上限公式的**语义**（含"力量加成"项） | 需求层 `需/12-character 第 3.1 节` + `需/15-class 第 2 节`（本模块只求值，✅已解除〔`ADR-0028`〕`OPEN-0225`） | 本模块给力量加成拍一个式子 |
 | 环位、冷却、法术位消耗、施法距离 | `MOD-MGC`（B11，↑ `INT-SPELL-DC` 只借本模块的骰子与求值） | 本模块持法术状态 |
 | 掉落概率、刷怪数量、地牢生成 | `MOD-DUN`／`MOD-ECO`（↑ `INT-DIE-ROLL` 第④条把概率粒度明确排除在接口外） | 本模块解释"该掉什么" |
 | 死亡／重伤的后果与流程 | ↑ `需/11-world 第 6.1 节`（归零即直接死亡、无濒死机制）＋该节三层容错已定；**流程**归 **B13** 消费方（`SEQ-EXTRACT`；B10 复核改派，`ADR-S-0016` D-3 推论二） | 本模块发"角色死亡"结论（只发跨零沿） |
@@ -47,15 +47,15 @@
 | `API-CHT-002` | 熟练加值三档查表（玩家与怪物同一实现） | ↑ `INT-PROFICIENCY` | 同上 |
 | `API-CHT-003` | **叠加求值服务**（无状态纯函数，全库唯一实现） | ↑ `FORM-STACK-01` | 同上 |
 | `API-CHT-004` | 抗性／易伤注入与撤销（含两级决胜键；食物渠道拒绝） | ↑ `INT-DAMAGE-TYPE` | 同上 |
-| `API-CHT-005` | HP 有符号 apply（扣减侧唯一调用方是管线） | ↑ `INT-DAMAGE-PIPELINE` 第①条 | 同上（上限侧 ⛔`OPEN-0225`） |
-| `API-CHT-006` | 攻击骰解析（命中 + 伤害骰 + 暴击档） | ⛔ `OPEN-0224` | 同上（**不准入实装**） |
+| `API-CHT-005` | HP 有符号 apply（扣减侧唯一调用方是管线） | ↑ `INT-DAMAGE-PIPELINE` 第①条 | 同上（上限侧 ✅已解除〔`ADR-0028`〕`OPEN-0225`） |
+| `API-CHT-006` | 攻击骰解析（命中 + 伤害骰 + 暴击档） | ✅已解除〔`ADR-0028`〕`OPEN-0224` | 同上（**不准入实装**） |
 | `EVT-CHT-001` | 伤害结算完成（载荷带逐份解释，不落盘） | ↑ `INT-DAMAGE-PIPELINE` 第①条末步 | `30-CONTRACT/33` 第 3 节 |
 | `EVT-CHT-002` | HP 跨零沿（**只发沿，不发死亡结论**） | — | 同上 |
 
 ## 3. 消费的 EVT-* / 上游依赖
 
 - **`API-CHR-013`**（B3）：AC 的**加值来源**（护甲／盾／敏捷是否适用／其他加值明细）→ 本模块 `API-CHT-001` 合计。两侧都不求第二份和（`GWT-CHT-08`）。
-- **`API-CHR-007`**（B3 压力闸门）：本模块**读**"体力归零强制劣势位""理智低施法禁止位"等，绝不自比阈值（↑ `SEQ-DAILY-TICK` I-10）；归零的"每 N 秒扣 X HP"后果按 B3 约定转 `API-CHT-DAMAGE`，数值 owner 在 `需/12-character 第 3.5 节`。⚠ **这条转交的类型实参 ⛔`OPEN-0228`**——需求层未声明周期性状态扣血是否属于"伤害"，故本路径停在 `[设计中]`；缺值时 `API-CHT-DAMAGE` 断言并报号，不在本层填。
+- **`API-CHR-007`**（B3 压力闸门）：本模块**读**"体力归零强制劣势位""理智低施法禁止位"等，绝不自比阈值（↑ `SEQ-DAILY-TICK` I-10）；归零的"每 N 秒扣 X HP"后果按 B3 约定转 `API-CHT-DAMAGE`，数值 owner 在 `需/12-character 第 3.5 节`。⚠ **这条转交的类型实参 ✅已解除〔`ADR-0028`〕`OPEN-0228`**——需求层未声明周期性状态扣血是否属于"伤害"，故本路径停在 `[设计中]`；缺值时 `API-CHT-DAMAGE` 断言并报号，不在本层填。
 - **`API-CHR-001`/`002`**（B3）：属性实时值与调整值——本模块只用，不算；修改器合算回流到本模块的 `API-CHT-003`（B3 的 D-4 外包约定自此闭合）。
 - **`API-INP-004 CollectAdvantageSources`（B10）**：优劣势的**来源位**由门控出（站定不足 ⇒ `TYP-ADVANTAGE-SOURCE.STAND_SHORT`），经 `TYP-ATTACK-INTENT.AdvantageSources` 传入 `API-CHT-006`。**本模块不判站定、不读移动状态**；抵消规则（同时有优势与劣势 ⇒ 正常掷一个 d20）唯一在 `API-CHT-DIE`（↑ `需/13-combat 第 2.3.6 节`）。
 - **`API-CLS-004 GetProficiencyBonus`（B10）是转调方，不是第二处实现**：熟练加值的唯一实现仍是本模块 `API-CHT-002`（`ADR-S-0016` D-8 推论三）；`MOD-CLS` 内 grep 加值公式 = 0（`GWT-CLS-M3`）。
@@ -82,7 +82,7 @@
 
 | `RUN-*` | 谁写 | 谁读 | 是否持久化（→ 第四层） | 状态 |
 |---|---|---|---|---|
-| `RUN-CHT-VITALS`（每实体 `CurrentHp`） | `MOD-CHT`（唯一：`API-CHT-005`，扣减侧只经 `API-CHT-DAMAGE`） | `API-CHT-006`／管线、`MOD-UI`、`MOD-SAV` | **Y**（B7 汇总，B16 落表） | `[契约已定]`（`MaxHp` 侧 ⛔`OPEN-0225`） |
+| `RUN-CHT-VITALS`（每实体 `CurrentHp`） | `MOD-CHT`（唯一：`API-CHT-005`，扣减侧只经 `API-CHT-DAMAGE`） | `API-CHT-006`／管线、`MOD-UI`、`MOD-SAV` | **Y**（B7 汇总，B16 落表） | `[契约已定]`（`MaxHp` 侧 ✅已解除〔`ADR-0028`〕`OPEN-0225`） |
 | `RUN-CHT-MITIGATIONS`（抗性／易伤／固定减伤注入集合 + 两级决胜键） | `MOD-CHT`（唯一：`API-CHT-004`） | `API-CHT-DAMAGE`；他模块只能经注入入口 | **Y** | `[契约已定]`（减伤条目首版空集，见第 8 节） |
 | `RUN-RNG-STREAMS`（`BaseSeed` + 每域 `DrawsUsed`） | `MOD-CHT`（`API-CHT-DIE` 内部进位） | 服务自身、`MOD-SAV` | **Y**（不落则读档重放旧序列，`ARC-RNG` 1.5） | `[契约已定]` |
 | `MaxHp`、AC 总量、命中结果、倍率合成值、倒下标记 | **无人写**（每次现算：注入集合 + 内容表 + `API-CHT-003`） | 经 `API-*` 查询 | **N**（`ADR-S-0010` D-7；`GWT-CHT-08` 的 grep 项） | `[契约已定]` |
@@ -102,7 +102,7 @@
 ## 7. 接缝与状态机 / 时序落点
 
 - **状态机**：本批**不立 `SM-*`**——↑ `需/11-world 第 6.1 节`「HP 归零即直接死亡，无濒死机制」已定，HP 面因此只有"跨零沿"（`EVT-CHT-002`），没有档位机。若将来需求层增设 HP 档位，形态照 `40-STATE/41` 的派生档位机（态不落盘）。
-- **时序**：`SEQ-ATTACK`（`50-SEQ/54`，**B10 已转正**）是本组契约的头号消费方——本模块在该链里只被调到两处：A4 的 `API-CHT-006`（**整条仍 ⛔`OPEN-0224` 不准入实装**）与它内部转交的 `API-CHT-DAMAGE`；**该链不第二次调用管线**（↑ `91-GLOSSARY` 第二章）。职业能力「回气」另经 F4／F5 调 `API-CHT-DIE` 与 `API-CHT-005` 的**治疗侧**。`SEQ-DAILY-TICK` 不含本批步骤。
+- **时序**：`SEQ-ATTACK`（`50-SEQ/54`，**B10 已转正**）是本组契约的头号消费方——本模块在该链里只被调到两处：A4 的 `API-CHT-006`（**整条仍 ✅已解除〔`ADR-0028`〕`OPEN-0224` 不准入实装**）与它内部转交的 `API-CHT-DAMAGE`；**该链不第二次调用管线**（↑ `91-GLOSSARY` 第二章）。职业能力「回气」另经 F4／F5 调 `API-CHT-DIE` 与 `API-CHT-005` 的**治疗侧**。`SEQ-DAILY-TICK` 不含本批步骤。
 - **架构**：`ARC-RNG`（随机流水四条）；`ARC-TOPOLOGY` D-2/D-4；`ARC-OWNERSHIP` D-1/D-5；`ARC-TICK` D-4（不许自行起节拍）。
 - **口径决策**：`ADR-S-0010`（D-1 分域／D-2 同步链／D-3 HP 面／D-4 求值单点／D-5 决胜键／D-6 暴击接缝／D-7 存储面）；与 `ADR-S-0008`/`ADR-S-0009` 同构。
 - **下游指针**：存档字段与迁移 → `MOD-SAV`（B7）；`DT_CombatCfg` 数据落地 → B6；飘字／面板／明细 → `MOD-UI`（B14）；怪物与地牢内容 → B9/B12/B13。
