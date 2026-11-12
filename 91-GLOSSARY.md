@@ -1,4 +1,4 @@
-<!--HEAD id="DOC-GLOSSARY" kind="rules" status="框架已定" max_lines="130"
+<!--HEAD id="DOC-GLOSSARY" kind="rules" status="框架已定" max_lines="140"
   upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE INT-WEIGHT-CAP INT-DURA-MODEL INT-SPOILAGE-MODEL INT-QUALITY-TIER INT-SAVE INT-DRIVE INT-TIER INT-CRAFT-MULT INV-07"
   req_src="需/02-GLOSSARY.md 需/10-CORE/11-world.md 第 6.2.4 节"
   provides="-" consumes="-"
@@ -86,6 +86,8 @@
 | **意图通路（`EVT-UI-*`）** | 表现层 → 模拟层的**单向**意图事件：`MOD-UI` 把玩家操作译成 `EVT-UI-001~005`（动作/地牢/死亡选择/存档/换装），模拟层权威订阅后**转调既有写入口**（`ADR-S-0021` D-2）；载荷只带"要做哪件事 + 目标是谁"，零秒数/零判定结论/零派生数值 | 不是"UI 直调写入口"（那违 `ADR-S-0003` D-2 零写入口）；不是状态变更事件（意图只表达"想做"，能否做成由写入口准入决定）；`MOD-UI` 零 `API-UI-*`、provides 只有 `EVT-UI-*` + `RUN-SETTINGS` |
 | **设置面（`RUN-SETTINGS`）** | 机器本地偏好：`SettingsVersion`/`MasterVolume`/`KeyOverrides`/`UiPrefs` 三组容器，**独立文件、独立小版本号、不进迁移链**（`ADR-S-0003` D-5／`ADR-S-0021` D-6）；writer `MOD-UI`，损坏重建为出厂值（`50-SEQ/51`）；具体项 ⛔`OPEN-0253`/`OPEN-0248` | 不是进度面（难度属 `RUN-SAVE-HEADER.Difficulty`，B7 D-8，**不进设置面**）；不是 `RUN-INP-ACTION-GATE`（键位映射是本地偏好、不是进度事实，两类不混面）；不是存档槽（跨存档共用） |
 | **战斗态完整判据（B14）** | `API-INP-005` 按 `INT-COMBAT-STATE`（`ADR-0028` 第 16 条）写实：**三锚点进入**（① 攻击门控自察 ② 受击 ③ 索敌，②③经 `API-INP-007 ReportCombatAnchor` 直调）+ **最后锚点后脱战秒数**（值走 `COMBAT-*` 行）；锚点事实 `LastCombatAnchorSimSeconds`/`CombatEntryAnchorSimSeconds` 落盘（`SEC-INP` 7→8），态本身派生不落盘（`ADR-S-0021` D-4） | 不是 B10 的"下界口径"（那只覆盖攻击执行期间，已作废留痕）；门控**零订阅**（锚点直调，不订阅 `EVT-CHT-001`/`EVT-ECO-003`）；「敌对」筛选 ⛔`INT-HOSTILITY` 占位（取值域未立项）；脱战秒数 `[初值]` 待校准 |
+| **生命骰已用数（`HitDiceSpent`）** | HD 的**已用颗数**落盘（`RUN-CHR-ATTRIBUTES`，writer `MOD-CHR` 经 `API-CHR-016`）；**总数 = 等级、剩余 = 总数 − 已用，全派生**；短休消耗一颗、长休清零；恢复值 = **固定值 + 体质调整值、不掷骰**（↑ `需/15-class:42`）⇒ 与回气治疗骰不同型（`ADR-S-0022` D-5） | 不是"HD 总数落盘"（总数派生自等级，落盘即第二事实源）；不是可回滚的临时量（短休花掉后读档必须仍是花掉的，否则可刷 HP）；**不另立存档面**（随 #3 `SEC-CHR-ATTR`，同 `GoldBalance` 手法，8→9） |
+| **五条基础链全绿（第二层收口）** | 需求层「可运行」判据：①进游戏（`SEQ-BOOT`/`SEQ-LOAD`）②建角色（`SEQ-CHAR-CREATE`）③采集（`API-ECO-GATHER`→`API-INP-001`→`API-ITEM-001`）④战斗（`SEQ-ATTACK` 全链）⑤存档（`SEQ-SAVE-WRITE` + 完整战斗闸门）——五条**契约齐备且可机械校验**（`GWT-FIVE-CHAINS-01/02`，落 `50-SEQ/52` 第 5.2 节） | **≠ 已实装、≠ 能玩**：`[已实现]` 由 Windows 侧回填、`[已验证]` 由用户验收（L7）；行值仍留空（⛔`OPEN-0008` 等）⇒ 判的是"技术契约支撑完整"，不是"可玩版本" |
 
 | **定价单函数（`API-ECON-001 QuotePrice`）** | 买/卖/黑市三口径由 `TYP-PRICE-KIND` 入参区分、**同一函数**；好感折扣（友善 ×0.6）与限购约束**只作用正规渠道**，黑市不受好感约束——作用域判别在函数内一处完成（`ADR-S-0018` D-1） | 不是三个定价函数（分函数会让好感折扣漏进黑市）；占位名 `API-ECON-PRICE` 已兑现为 `001`（原行留痕） |
 | **好感档 ≠ 戒备期（两轴分立）** | 好感档 `RelationTier`（int32 0–4，关系轴，任务 +1/拒许可 −1）↔ 戒备期 `bAlertActive`（欠费轴，拒缴置真/缴清清零）；概率表"戒备期"读后者、"敌视且 F3"读前者（`ADR-S-0018` D-2） | **不是同一个枚举**（合成即丢一轴：可好感中立但欠费戒备）；好感档**不建枚举**（int32 + 表行，同 B10 等级先例） |

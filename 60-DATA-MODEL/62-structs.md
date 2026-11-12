@@ -158,8 +158,11 @@
 | `Modifiers` | `TArray<TYP-ABILITY-MODIFIER>` | 注入式修改器集合，**本结构不含叠加规则** | `MOD-CHR`（经 `API-CHR-004`，实际调用方是装备/法术/料理） | `MOD-CHT` 的叠加求值服务（↑ `FORM-STACK-01`，定义在 `30-CONTRACT/33`，B4） | **Y** | ↑ `FORM-STACK-01` |
 | `GoldBalance` | `double` | 金币余额（≥0，只进求和；**B12 补**，`ADR-S-0018` D-6）；金币是角色资源（↑ `需/12-character 第 3.1.2d 节` 初始 20 金、`需/11-world 第 6.2.3 节` 死亡扣 20%）⇒ 归角色账本，**不在 `MOD-ECON`**；迁移补 **0**（初始 20 金由创建链 B15 注入） | `MOD-CHR`（**唯一 writer**，经 `API-CHR-015 ApplyGoldDelta`；`MOD-ECON` 交易/缴费、B13 死亡惩罚都经它请求） | `MOD-ECON`（交易/缴费读余额）、`MOD-UI`（金币显示） | **Y** | ↑ `INT-PRICE` · `需/12-character 第 3.1.2d 节` · `ADR-S-0018` D-6 |
 
-- 判定：`BaseScores` 之外不得出现"某属性当前值"的字段；调整值只有 `API-CHR-002` 一个出口（↑ 需求层"公式一律读实时值"）。**金币唯一写入口 = `API-CHR-015`**（全工程 grep `GoldBalance` 赋值点 = 1 处，`GWT-ECON-08`）。
-- **不存**：调整值、实时值、负重上限、AC 合计——全派生（`GWT-ATTR-09`）。
+| `HitDiceSpent` | `int32` | **生命骰已用颗数**（≥0，**B15 补**，`ADR-S-0022` D-5）；↑ `需/13-combat 第 2.3.8 节`「HD 数量 = 等级、短休消耗、长休全部回满」`[已定]` ⇒ **已用数是事实、落盘**；**HD 总数与剩余全派生**（总数 = `API-CLS-001` 的 `Level`、剩余 = 总数 − 已用）；迁移补 **0**（声明零值 = 一颗没用过，**不得**按等级反推） | `MOD-CHR`（**唯一 writer**，经 `API-CHR-016 SpendHitDie`/`ResetHitDice`；唯一调用方 `SEQ-REST`） | `API-CHR-016`（剩余判定）、`MOD-UI`（HD 显示） | **Y** | ↑ `需/13-combat 第 2.3.8 节` · `需/15-class:42`（不掷骰取固定值）· `ADR-S-0022` D-5 |
+
+- 判定：`BaseScores` 之外不得出现"某属性当前值"的字段；调整值只有 `API-CHR-002` 一个出口（↑ 需求层"公式一律读实时值"）。**金币唯一写入口 = `API-CHR-015`**（全工程 grep `GoldBalance` 赋值点 = 1 处，`GWT-ECON-08`）；**生命骰唯一写入口 = `API-CHR-016`**（grep `HitDiceSpent` 赋值点 = 1 处）。
+- **不存**：调整值、实时值、负重上限、AC 合计、**HD 总数/剩余**——全派生（`GWT-ATTR-09`）。
+- **存档面**：`HitDiceSpent` 随 #3 `SEC-CHR-ATTR`（同 B12 `GoldBalance` 手法，**不另立一面**）；`schema_version` **8→9** + `Migrate_v8_to_v9` 补 0（`10-ARCH/15` 第 2.4 节，`ADR-S-0022` D-5）。
 
 #### TYP-ABILITY-MODIFIER  `FAnjiaoAbilityModifier`  [契约已定]
 | 字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
@@ -210,6 +213,7 @@
 | `TYP-RING-TIER-SPLIT` | `FAnjiaoRingTierSplit` | `MaxSlotLevel`、`HighFrom`/`HighTo`、`LowFrom`/`LowTo`（`int32`，由 ↑ `INT-RING-TIER` 的式子算出） | `API-CHR-012` |
 | `TYP-PRESSURE-BAND-CHANGED` | `FAnjiaoPressureBandChangedEvent` | `Pressure`、`PrevBand`、`NewBand`、`AtSimSeconds`（绝对时刻） | `EVT-CHR-001` |
 | `TYP-REST-SETTLED` | `FAnjiaoRestSettledEvent` | `RestKind`（`TYP-REST-KIND`）、`ArrivedSimSeconds`（= `API-WRL-008` 的返回值） | `EVT-CHR-002` |
+| `TYP-HIT-DIE-OUTCOME` | `FAnjiaoHitDieOutcome` | `bSpent`（是否成功消耗）、`HitDiceRemaining`（派生 = 等级 − 已用）、`HpRestored`（本次恢复量 = 固定值 + 体质调整值，**不掷骰**）（**B15 补**） | `API-CHR-016`（`ADR-S-0022` D-5） |
 
 - 纪律：查询值结构**一律不落盘**（含 `Band`/效果的载荷一旦被塞进 `RUN-*` 即 `GWT-ATTR-09` 违例）；事件载荷只带**身份 + 绝对时刻**，不带"该怎么反应"。
 - `TYP-VOLUME-TRACK` 首版唯一取值 `NOT_IMPLEMENTED`（**不是 0 也不是 false**——那会被读成"体积轨已实现且容量为零"）；加第二个取值须等 `OPEN-0133` 关闭。

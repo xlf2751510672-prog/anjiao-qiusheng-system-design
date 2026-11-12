@@ -113,7 +113,7 @@
 |---|---|---|---|---|---|
 | 1 | `SEC-CLOCK` | `RUN-GAME-CLOCK`（`62` 第 2.1 节） | `MOD-WRL` | B2 | 只存 `SimSeconds`；日序／相位／季全派生 |
 | 2 | `SEC-EXPIRY` | `RUN-EXPIRY-QUEUE` + `RUN-EXPIRY-ENTRY`（`62` 第 2.6 节） | `MOD-WRL`（条目由各权威模块投递） | B2 | 绝对截止时刻，无倒计时字段 |
-| 3 | `SEC-CHR-ATTR` | `RUN-CHR-ATTRIBUTES`（`62` 第 2.8 节） | `MOD-CHR` | B3 | 基础值 + 可分配点 + 修改器列表 |
+| 3 | `SEC-CHR-ATTR` | `RUN-CHR-ATTRIBUTES`（`62` 第 2.8 节） | `MOD-CHR` | B3（**B12 加 `GoldBalance`／B15 加 `HitDiceSpent`**） | 基础值 + 可分配点 + 修改器列表；**B12 加金币余额**（`ADR-S-0018` D-6）；**B15 加生命骰已用数 `HitDiceSpent`**（↑ `需/13-combat 第 2.3.8 节` HD 短休消耗/长休回满，`ADR-S-0022` D-5，`schema_version` 8→9）；**HD 总数/剩余派生不落盘** |
 | 4 | `SEC-CHR-PRESSURE` | `RUN-CHR-PRESSURES`（`62` 第 2.9 节） | `MOD-CHR` | B3 | ✅已解除〔`ADR-0028`〕`OPEN-0223` 只影响 `RegenAccumulators` 的分子宽度 |
 | 5 | `SEC-RNG` | `RUN-RNG-STREAMS`（`65` 第 2.1 节） | `MOD-CHT` | B4 | 新增随机域 ⇒ 迁移补 `DrawsUsed = 0`，不重放 |
 | 6 | `SEC-VITALS` | `RUN-CHT-VITALS`（`65` 第 2.3 节，**逐实体一份**） | `MOD-CHT` | B4 | 只存 `CurrentHp`；✅已解除〔`ADR-0028`〕`OPEN-0225`/`0227` 只影响越界校验 |
@@ -182,7 +182,9 @@
 
 | `Migrate_v7_to_v8` | **B14** | ① 补 **#17 `SEC-INP`**（`RUN-INP-ACTION-GATE`）的两战斗态锚点字段：`LastCombatAnchorSimSeconds` 补**哨兵 −1**（无锚点 ⇒ 读档后态派生为 `OUT_OF_COMBAT`）、`CombatEntryAnchorSimSeconds` 补**哨兵 −1**（无进入锚点）② **无新发号器**（门控 World 级单例、动作以行 ID 寻址，`ADR-S-0021` D-4）③ 把 header 与 **#17 一处冗余 `SchemaVersion` 副本**（`69` 第 2.2 节）写成 8，返回 `OK`。**红线**：**不得**从 `DT_ActionCfg.COMBAT-*` 的行数据反推任何锚点时刻（"用内容表补进度面"＝凭空造一次战斗）；**不得**给两锚点补非 −1 的值（−1 是唯一声明哨兵，`ADR-S-0013` D-5）；**不得**在本级写 `CooldownEndByAction`（冷却段实现归后续批次，`OPEN-0237` 已决但本批不写）；**`RUN-SETTINGS` 不在本级**（独立文件、独立小版本、不进迁移链，`ADR-S-0003` D-5） |
 
-- **当前构建版本 = 8**（B14 起）。旧档（v1）读入后是一个**没有任何设施的基地**、旧档（v2）读入后是一个**没有任何已探索区块与野生种群的世界**、旧档（v3）读入后是一个**1 级 0 经验、未选职业与风格、能力一次没用过、门控空闲**的角色、旧档（v4）读入后是一个**满法术位、无记忆法术、无专注、无增益**的角色、旧档（v5）读入后是一个**两阵营中立、零欠费、无账单、零金币**的世界、旧档（v6）读入后是一个**无远征、无保险涨价、无任何唯一性标记**的世界、旧档（v7）读入后是一个**战斗态锚点为空（非战斗）**的世界——这是正确的：v1~v7 存档分别产生于建造/生态/成长门控/法术/经济/地牢/战斗态完整判据交付之前。**"未选职业""无记忆法术""中立零金币""无远征无唯一标记""非战斗"不是坏档**：`ClassRowId` 空（`69` 第 2.1 节）、`MemorizedSpellRowIds` 空（`70` 第 2.1 节）、`RelationTier=2`/`GoldBalance=0`（`71`/`62`）、`bActive=false`/`AcquiredUniqueRowIds` 空（`72` 第 2.1/2.3 节）、`LastCombatAnchorSimSeconds=−1`（`69` 第 2.2 节）都是声明过的合法取值（创建链 `SEQ-CHAR-CREATE` 归 B15、记忆窗口 ✅`OPEN-0243` 已决、初始金币由创建链注入），`API-CLS-001`/`API-MGC-003`/`API-ECON-003`/`API-DUN-002`/`API-INP-005` 照常返回读数、不断言。
+| `Migrate_v8_to_v9` | **B15** | ① 补 **#3 `SEC-CHR-ATTR`**（`RUN-CHR-ATTRIBUTES`）的 `HitDiceSpent`：补 **0**（声明零值 = 一颗没用过，`ADR-S-0013` D-5）② **无新发号器**（生命骰以角色为宿主、总数派生自等级，`ADR-S-0022` D-5）③ 把 header 与 **#3 一处冗余 `SchemaVersion` 副本**（`62` 第 2.8 节）写成 9，返回 `OK`。**红线**：**不得**按等级反推已用颗数（"用等级补进度面"＝凭空消耗玩家的 HD）；**不得**给 `HitDiceSpent` 补非 0 值；**HD 总数不入档**（派生 = `API-CLS-001` 的 `Level`）；**金币不在本级**（`GoldBalance` 自 v6 已在，初始 20 金由创建链注入、不在迁移里造） |
+
+- **当前构建版本 = 9**（B15 起）。旧档（v1）读入后是一个**没有任何设施的基地**、旧档（v2）读入后是一个**没有任何已探索区块与野生种群的世界**、旧档（v3）读入后是一个**1 级 0 经验、未选职业与风格、能力一次没用过、门控空闲**的角色、旧档（v4）读入后是一个**满法术位、无记忆法术、无专注、无增益**的角色、旧档（v5）读入后是一个**两阵营中立、零欠费、无账单、零金币**的世界、旧档（v6）读入后是一个**无远征、无保险涨价、无任何唯一性标记**的世界、旧档（v7）读入后是一个**战斗态锚点为空（非战斗）**的世界、旧档（v8）读入后是一个**生命骰一颗没用过**的角色——这是正确的：v1~v8 存档分别产生于建造/生态/成长门控/法术/经济/地牢/战斗态完整判据/生命骰交付之前。**"未选职业""无记忆法术""中立零金币""无远征无唯一标记""非战斗""HD 未消耗"不是坏档**：`ClassRowId` 空（`69` 第 2.1 节）、`MemorizedSpellRowIds` 空（`70` 第 2.1 节）、`RelationTier=2`/`GoldBalance=0`（`71`/`62`）、`bActive=false`/`AcquiredUniqueRowIds` 空（`72` 第 2.1/2.3 节）、`LastCombatAnchorSimSeconds=−1`/`HitDiceSpent=0`（`69` 第 2.2 节／`62` 第 2.8 节）都是声明过的合法取值（创建链 `SEQ-CHAR-CREATE` **B15 已交**、记忆窗口 ✅`OPEN-0243` 已决、初始金币由创建链注入），`API-CLS-001`/`API-MGC-003`/`API-ECON-003`/`API-DUN-002`/`API-INP-005`/`API-CHR-016` 照常返回读数、不断言。
 - 后续每批新增持久化字段 ⇒ 本表加一行 + 递增当前构建版本（D-3）；**只进不退**（`ADR-S-0013` D-1）。
 
 ## 3. 契约定义体（`API-SAV-*`｜格式同 `30-CONTRACT/34`：签名／前置／后置／幂等／失败／调用方）

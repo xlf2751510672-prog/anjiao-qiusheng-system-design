@@ -3,7 +3,7 @@
 <!--HEAD id="RUN-SETTINGS" kind="model" status="设计中" max_lines="300"
   upstream="INT-SAVE INT-ACTION-SPEED INT-SLOT INT-COMBAT-STATE 可运行必需"
   req_src="需/10-CORE/11-world.md 第 6.2.1 节 第 6.2.2 节 第 6.2.3 节 需/40-INTERFACE.md INT-SAVE 需/20-SYSTEM/24-equip-item.md 第 5.2 节（需求层无 UI／输入系统稿）"
-  provides="RUN-SETTINGS TYP-SETTINGS-KEY-OVERRIDE TYP-UI-ACTION-INTENT TYP-UI-DUNGEON-INTENT TYP-UI-DEATH-INTENT TYP-UI-SAVE-INTENT TYP-UI-SWAP-INTENT TYP-UI-DUNGEON-KIND TYP-UI-SAVE-KIND"
+  provides="RUN-SETTINGS TYP-SETTINGS-KEY-OVERRIDE TYP-UI-ACTION-INTENT TYP-UI-DUNGEON-INTENT TYP-UI-DEATH-INTENT TYP-UI-SAVE-INTENT TYP-UI-SWAP-INTENT TYP-UI-CREATE-INTENT TYP-UI-REST-INTENT TYP-UI-ALLOCATE-INTENT TYP-UI-DUNGEON-KIND TYP-UI-SAVE-KIND TYP-UI-CREATE-KIND"
   consumes="MOD-UI MOD-INP MOD-DUN MOD-SAV MOD-ITEM"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/41-ui-intent.md 20-MODULE/32-ui.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/69-structs-progression-input.md 10-ARCH/15-save-pipeline.md 50-SEQ/51-boot-load.md 95-DECISION/51-ADR/ADR-S-0003-ui-input-boundary.md 95-DECISION/51-ADR/ADR-S-0021-ui-input-collector.md 95-DECISION/51-ADR/ADR-S-0013-save-versioning.md"
   blocks="OPEN-0248 OPEN-0249 OPEN-0253"
@@ -52,6 +52,9 @@
 | `TYP-UI-DEATH-INTENT` | 死亡选择意图（`EVT-UI-003`） | `TYP-DEATH-CHOICE Choice`（复用 `61` 第 2.13 节三成员）；**零惩罚金额** | `MOD-UI` | `MOD-DUN`（`SEQ-EXTRACT`）→ `API-DUN-004` |
 | `TYP-UI-SAVE-INTENT` | 存档意图（`EVT-UI-004`） | `TYP-UI-SAVE-KIND Kind`、`FString DisplayName`（仅 `SAVE_MANUAL`）、`int32 SlotId`（仅 `LOAD_SLOT`） | `MOD-UI` | `MOD-SAV` → `API-SAV-003`/`004` |
 | `TYP-UI-SWAP-INTENT` | 换装意图（`EVT-UI-005`） | `TYP-SLOT Slot`（复用 `61` 第 2.5 节）、`int64 InstanceId`、`bool bUnequip` | `MOD-UI` | `MOD-ITEM` → `API-ITEM-020` → `API-INP-001` → `API-ITEM-007`/`008` |
+| `TYP-UI-CREATE-INTENT` | 创建意图（`EVT-UI-006`，**B15**） | `TYP-UI-CREATE-KIND Kind`、`TMap<TYP-ABILITY, int32> BaseScores`（点购结果）、`FName ClassRowId`、`TArray<FName> ProficiencyRowIds`、`FName FightingStyleRowId`、`TYP-DIFFICULTY Difficulty`；**零点购消耗值、零 HP/AC 预览** | `MOD-UI` | `AnjiaoGame` → `SEQ-CHAR-CREATE`（各面经既有写入口） |
+| `TYP-UI-REST-INTENT` | 休息意图（`EVT-UI-007`，**B15**） | `TYP-REST-KIND RestKind`（复用 `61` 第 2.2 节）、`bool bSpendHitDie`（仅短休）；**零时长、零恢复量** | `MOD-UI` | `MOD-CHR` → `SEQ-REST`（快进 + `API-CHR-016`/`API-CLS-011`/`API-MGC-005`） |
+| `TYP-UI-ALLOCATE-INTENT` | 加点意图（`EVT-UI-008`，**B15**） | `TYP-ABILITY Attr`、`int32 NewScore`；**零调整值、零剩余点预算** | `MOD-UI` | `MOD-CHR` → `API-CHR-003` |
 
 > **意图载荷纪律**（`ADR-S-0021` D-2）：只带"要做哪件事 + 目标是谁"，**零秒数、零判定结论、零派生数值**（保费/惩罚金额/剩余比例由各权威 `EVT-*` 回流）；`FString` 只用于玩家自定义槽名（`DisplayName`），其余身份一律 `FName` 行 ID + `int64` 实例号 + 既有枚举。
 
@@ -71,7 +74,16 @@
 - 谁写：`MOD-UI`；谁读：`MOD-SAV`；持久化：**N**
 - 禁止：加 `AUTO`（自动存档由 `MOD-SAV` 触发点驱动，不经 UI 意图，`ARC-SAVEPIPELINE` D-5）；把 `TYP-SAVE-TRIGGER` 混入本枚举（那是存档触发种类，轴不同，R7）
 
-> **复用既有枚举**：`TYP-DEATH-CHOICE`（`61` 第 2.13 节，B13）／`TYP-SLOT`（`61` 第 2.5 节，B5）——本批**只引用不新建**。**不建** `TYP-UI-PANEL`／`TYP-SETTING-ITEM`（界面清单与设置项 ⛔`OPEN-0249`/`OPEN-0253` 未立项，冻结即抢跑，L3）。**先攻零枚举**（⛔`OPEN-0235` ✅）。
+> **复用既有枚举**：`TYP-DEATH-CHOICE`（`61` 第 2.13 节，B13）／`TYP-SLOT`（`61` 第 2.5 节，B5）／**`TYP-REST-KIND`（`61` 第 2.2 节，B3）／`TYP-ABILITY`（`61` 第 2.2 节，B3）／`TYP-DIFFICULTY`（`61` 第 2.10 节，B10）**——本批**只引用不新建**。
+
+#### TYP-UI-CREATE-KIND  `EAnjiaoUiCreateKind`  [契约已定]（**B15 新增**）
+- UE 类型：`UENUM(BlueprintType) : uint8`
+- 成员（**两类**）：`NEW_GAME`（主菜单开新档，进创建界面）、`SUBMIT_CREATE`（五步选定提交，启动 `SEQ-CHAR-CREATE`）
+- 取值域语义：创建界面两类意图（↑ `需/12-character 第 3.1.2d 节`）；转调 `AnjiaoGame` → `SEQ-CHAR-CREATE`（`50-SEQ/52`）
+- 谁写：`MOD-UI`；谁读：`AnjiaoGame` 装配根；持久化：**N**（临时载荷）
+- 禁止：加 `REROLL`／`RANDOM`（创建期**零随机**，`SEQ-CHAR-CREATE` I-C2）；把种族切成成员（仅人类纯白板、**零字段**，I-C6）
+
+> **不建** `TYP-UI-PANEL`／`TYP-SETTING-ITEM`（界面清单与设置项 ⛔`OPEN-0249`/`OPEN-0253` 未立项，冻结即抢跑，L3）。**先攻零枚举**（⛔`OPEN-0235` ✅）。
 
 ## 3. 不许出现的写法
 

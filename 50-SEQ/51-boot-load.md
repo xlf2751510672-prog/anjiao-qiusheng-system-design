@@ -10,7 +10,7 @@
 
 > 状态：`[契约已定]`（2026-11-11 · B7）。三条时序同住一文件，因为它们**共享同一个一致点定义**：`SEQ-BOOT` 决定"程序能开始跑"，`SEQ-LOAD` 决定"状态从哪来"，`SEQ-SAVE-WRITE` 决定"状态到哪去"——拆成三份就会各写一遍"什么时候算一致"。
 > 本文件**不含任何规则与数值**（同 `53-daily-tick` 的纪律）：每步"做什么"由 `10-ARCH/14`（快照与断言）、`10-ARCH/15`（存档管线与 `API-SAV-*`）、`ADR-S-0013`（版本与迁移）决定，本处只锁**谁在什么时候被调用**与**为什么不能换序**。
-> ⚠ 接缝：`SEQ-LOAD` 的 L6 回填面清单里，**两个待交面**（`SEC-UNIQUE`/`SEC-DUN`，B13）**本批零字段**（`10-ARCH/15` 第 2.2 节），L6 对它们只登记"未交"、不断言其缺席（L3）。原 B7 列的"七个待交面"已逐批交清：`SEC-FACILITY`（B8 #13）/`SEC-FOOD`（B8 #14）/`SEC-WORLD`（B9 #15）/`SEC-CLS`（B10 #16）/`SEC-INP`（B10 #17）/`SEC-MGC`（B11 #18）/`SEC-ECON`（B12 #19），均转入第 2.1 节已交清单按字段面回填。
+> ⚠ **待交面已清零**（B13 交 `SEC-UNIQUE` #20／`SEC-DUN` #21）：`SEQ-LOAD` 的 L6 回填按 `10-ARCH/15` 第 2.1 节**已交 21 面**逐面回填，不再有"未交面只登记不断言"的情形（原 B7 列的七个待交面已逐批交清：`SEC-FACILITY` B8 #13／`SEC-FOOD` B8 #14／`SEC-WORLD` B9 #15／`SEC-CLS` B10 #16／`SEC-INP` B10 #17／`SEC-MGC` B11 #18／`SEC-ECON` B12 #19／`SEC-UNIQUE` B13 #20／`SEC-DUN` B13 #21）。**B14/B15 只加字段不新增面**（`SEC-INP` 两锚点字段 7→8、`SEC-CHR-ATTR` 生命骰 8→9），当前构建版本 = **9**。
 
 ## 1. 参与方（只写 `MOD-*` / `API-*` / `EVT-*`）
 
@@ -26,7 +26,7 @@
 | # | 调用 | 归属 | 产出 / 可断言 | 上游 |
 |---|---|---|---|---|
 | **B1** | 创建进程级宿主（`GameInstanceSubsystem` 白名单三件 + `MOD-SAV`） | `AnjiaoGame` | 宿主数 ≤ 白名单，超出即断言 | ↑ `ARC-OWNERSHIP` D-2 |
-| **B2** | 载入全部 `DT_*`（七类业务表 + `DT_AssetBinding` + **十一张**技术配置表，清单以 `60-DATA-MODEL/63` 第 30 行为准）→ `RUN-CONTENT-SNAPSHOT` 一次成型 | 数据管线 | 快照不可变；此后无第二次加载 | ↑ `ADR-S-0012` D-1/D-2 · `ARC-DATAPIPELINE` D-3 |
+| **B2** | 载入全部 `DT_*`（七类业务表 + `DT_AssetBinding` + **十二张**技术配置表，清单以 `60-DATA-MODEL/63` 第 30 行为准）→ `RUN-CONTENT-SNAPSHOT` 一次成型 | 数据管线 | 快照不可变；此后无第二次加载 | ↑ `ADR-S-0012` D-1/D-2 · `ARC-DATAPIPELINE` D-3 |
 | **B3** | 断言①：每张表 RowStruct 字段集 = `63` 第 2 节映射结果（多=幽灵列，少=漏派生） | 数据管线 | 命中 ≠ 0 即失败并报字段名，**不回落默认值** | ↑ `ARC-DATAPIPELINE` D-4 |
 | **B4** | 断言②：每行首列行 ID 非空、唯一、改名后不复用 | 数据管线 | 同上 | ↑ 需求层 R3 |
 | **B5** | 断言③：`API-*` 所需表行存在；`⛔` 组列缺值 → **报对应 `OPEN-*` 号** | 数据管线 | 报号清单可见（Development 面板），不得静默参与结算 | ↑ `ADR-S-0012` D-1；✅已解除〔`ADR-0028`〕`OPEN-0221` `0222` `0223` `0225` `0226` `0227` `0230` |
@@ -37,7 +37,7 @@
 
 - **B2 必须先于 B6**：面清单自检要按字段名比对，而字段名的合法性来自 B3 的映射断言；反过来做等于拿未校验的形状去校验存档。
 - **B6~B8 必须在 B9 之前**：主菜单的"继续"按钮可用性依赖槽列表；先出菜单再读索引 = 按钮状态闪烁一次（且会诱使实现者在菜单里补一次读盘）。
-- **新游戏不走本链的后半**：新档由 `MOD-SAV` 在 B9 之后按 `10-ARCH/15` 的初始面构造，`RUN-GAME-CLOCK.SimSeconds = 0`、`BaseSeed` 注入（↑ `ADR-S-0010`）。
+- **新游戏不走本链的后半**：新档由 **`SEQ-CHAR-CREATE`（`50-SEQ/52`，B15 已交）** 在 B9 之后构造——`RUN-GAME-CLOCK.SimSeconds = 0`、`BaseSeed` 注入（↑ `ADR-S-0010`）、五步选定与各面经既有写入口注入、末步生成角色 Pawn 并首次写盘（`ADR-S-0022` D-1/D-2）。
 
 ### 2.2 `SEQ-LOAD`（玩家选槽 → 入世界；三段固定，`ARC-SAVEPIPELINE` D-9）
 
@@ -67,7 +67,7 @@
 |---|---|---|---|---|
 | **W1** | `API-SAV-001 RequestSave(Trigger, Key)` 入队（队列在 `MOD-SAV` 进程级宿主内） | 投递方 | 请求带幂等键；同键重复投递 ⇒ 只保留一条 | ↑ `ARC-SAVEPIPELINE` D-5 |
 | **W2** | 去重：同刻双触发（拂晓 `PHASE_CHANGE` + `DAILY_ANCHOR`，首版锚点 06:00 = 拂晓）⇒ 键相等 ⇒ 合并为一次写、一次槽轮转 | `MOD-SAV` | 一次拂晓只写一个槽 | ↑ `ADR-S-0008` D-4 · `GWT-SAV-01` |
-| **W3** | 闸门：`API-SAV-007 CanSaveNow()`；战斗中 ⇒ 手动拒绝、自动**挂起**（不丢弃） | `MOD-SAV` | 读数来源 = **`API-INP-005`（B10 已交）**；读数缺失 ⇒ 保守拒绝 + Development 断言。⚠ 首版只覆盖"门控持锁且动作属攻击类"下界（✅已解除〔`ADR-0028`〕`OPEN-0238`） | ↑ `INT-SAVE` 硬规则① · `ARC-SAVEPIPELINE` D-7 · `GWT-SAV-11` |
+| **W3** | 闸门：`API-SAV-007 CanSaveNow()`；战斗中 ⇒ 手动拒绝、自动**挂起**（不丢弃） | `MOD-SAV` | 读数来源 = **`API-INP-005`（B10 交、B14 写实完整判据）**；读数缺失 ⇒ 保守拒绝 + Development 断言。✅ **覆盖面完整**（三锚点进入 + 最后锚点后脱战，`ADR-S-0021` D-4；原"首版只覆盖下界"报告项已关闭） | ↑ `INT-SAVE` 硬规则① · `ARC-SAVEPIPELINE` D-7 · `GWT-SAV-11` |
 | **W4** | 时机等待：只在**帧边界且没有任何 `SEQ-*` 链在执行中**才继续；链内到达的请求挂起至链尾 | `MOD-SAV` | 链内 `Flush` 调用点 = 0 | ↑ `SEQ-DAILY-TICK` I-7 · `ARC-SAVEPIPELINE` D-5 |
 | **W5** | `API-SAV-002 Flush()`：汇总各面（只读快照式取数，**不写任何 `RUN-*`**）→ 写 `RUN-SAVE-HEADER`（`schema_version` = 当前） | `MOD-SAV` | 载荷类型图无 `AActor` 派生类型、无派生量字段名 | ↑ `ARC-OWNERSHIP` D-3 · `GWT-SAV-07` |
 | **W6** | 原子落盘：temp → rename；旧文件转该槽 `.bak`（每槽一份）；轮转指针写 `RUN-SAVE-INDEX` | `MOD-SAV` | 写失败 ⇒ 原槽与 `.bak` 均不动 + `EVT-SAV-002` | ↑ `ADR-S-0006` D-5 · `ADR-S-0013` D-5 |

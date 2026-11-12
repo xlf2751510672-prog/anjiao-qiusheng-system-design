@@ -109,14 +109,14 @@
 
 | 节点 | UE 名 | 字段 | 出口 |
 |---|---|---|---|
-| `TYP-ATTACK-INTENT` | `FAnjiaoAttackIntent` | `AttackerRowId`、`TargetRowId`（均 `FName` 生物／角色行 ID）、`SourceRowId`（`FName` 武器或法术行）、`AdvantageSources`（`TArray<TYP-ADVANTAGE-SOURCE>`，判定归调用方）、`bForcedCritSource`（"必定暴击"类来源标记，语义 ✅已解除〔`ADR-0028`〕`OPEN-0224`） | `API-CHT-006` |
-| `TYP-ATTACK-RESOLUTION` | `FAnjiaoAttackResolution` | `bHit`、`Roll`（`TYP-DICE-RESULT`）、`TargetAC`、`bCrit`（**取值依赖 `DT_CombatCfg.CritRule`，本批不准填**）、`Damage`（`TYP-DAMAGE-RESOLVED`） | `API-CHT-006`（✅已解除〔`ADR-0028`〕`OPEN-0224`） |
+| `TYP-ATTACK-INTENT` | `FAnjiaoAttackIntent` | `AttackerRowId`、`TargetRowId`（均 `FName` 生物／角色行 ID）、**`AttackerInstanceId`／`TargetInstanceId`（`int64`，B15 加两列，兑现本节原"将来只加一列"预留）**、`SourceRowId`（`FName` 武器或法术行）、`AdvantageSources`（`TArray<TYP-ADVANTAGE-SOURCE>`，判定归调用方）、`bForcedCritSource`（"必定暴击"类来源标记，**仍须过命中判定**，↑ `ADR-0028` 第 4 条） | `API-CHT-006` |
+| `TYP-ATTACK-RESOLUTION` | `FAnjiaoAttackResolution` | `bHit`、`Roll`（`TYP-DICE-RESULT`）、`TargetAC`、`bCrit`（**按 `DT_CombatCfg.CRIT-*` 行判定，判据已决、行值 ⛔`OPEN-0008`**）、`Damage`（`TYP-DAMAGE-RESOLVED`） | `API-CHT-006`（**B15 转正**，`OPEN-0224` ✅已关闭） |
 | `TYP-DAMAGE-REQUEST` | `FAnjiaoDamageRequest` | `Expr`（`TYP-DICE-EXPR`）、`Type`（`TYP-DAMAGE-TYPE`）、`AttackerRowId`、`SourceRowId`、`SourceKind`（`TYP-DAMAGE-SOURCE-KIND`：武器／法术／环境／压力连锁）、`FlatBonus`（经 `API-CHT-003` 求值后传入） | `API-CHT-DAMAGE` |
 | `TYP-DAMAGE-RESOLVED` | `FAnjiaoDamageResolved` | `Request` 的身份字段（`FName` 行 ID + `SourceKind`）、`RolledRaw`、`AppliedMultiplierPermille`（派生，即时）、`FlatReduced`、`HpBefore`/`HpAfter`、`Result`（`TYP-DAMAGE-RESULT-KIND`：命中／免疫／被完全减免）、`AtSimSeconds` | `API-CHT-DAMAGE` → `EVT-CHT-001` |
 | `TYP-HP-ZERO-CROSS` | `FAnjiaoHpZeroCrossEvent` | `TargetRowId`（`FName`，同第 2.6 节口径）、`Direction`（跨零／自零恢复，`TYP-HP-CROSS-DIRECTION`）、`AtSimSeconds` | `EVT-CHT-002` |
 
 - 纪律同 `62` 第 2.10 节：查询值与事件载荷**一律不落盘**；载荷只带**身份 + 数值 + 绝对时刻**，不带"该怎么反应"。
-- ⛔ **同一内容行的多实例区分**（例：三只同狼行 ID 的怪各自血量）：**逐实例**这一事实需求层已定 —— ↑ `需/11-world 第 6.2.1 节`（装备按 `equip_id` + 实例属性、品质与耐久逐件存）＋ ↑ `需/23-ecology 第 1.3.1 节`（1 个实体 = 1 只）。缺的只是**本层的工程形状**：载荷暂以 `FName` 行 ID 表达身份。**该形状已于 B5 定形**（`ADR-S-0011` D-7 · `66-structs-container` 第 2.1 节）：实例号 = `int64` 单调递增、World 级发号、发号器随存档落盘，**不用数组下标、不用指针**；战斗侧载荷将来只加一列 `InstanceId`，签名与调用方不动（原"待 B10/B13 出 `ADR-S`"的指针由本批接管，理由＝背包／穿戴／腐坏三面都必须按实例寻址，等不到 B10）。
+- **同一内容行的多实例区分**（例：三只同狼行 ID 的怪各自血量）：**逐实例**这一事实需求层已定 —— ↑ `需/11-world 第 6.2.1 节`（装备按 `equip_id` + 实例属性、品质与耐久逐件存）＋ ↑ `需/23-ecology 第 1.3.1 节`（1 个实体 = 1 只）。**工程形状已于 B5 定形**（`ADR-S-0011` D-7 · `66-structs-container` 第 2.1 节）：实例号 = `int64` 单调递增、World 级发号、发号器随存档落盘，**不用数组下标、不用指针**。**B15 已兑现加列**（`ADR-S-0022` D-6）：`TYP-ATTACK-INTENT` 加 `AttackerInstanceId`／`TargetInstanceId` 两列，与 `OPEN-0224` 裁决同批做（原"将来只加一列、签名与调用方不动"的预留就此落地；既有成员与调用方一字未动）。
 - ⛔ **`OPEN-0228`**：`TYP-DAMAGE-REQUEST.Type` 对"周期性状态扣血"（饥饿归零那类）该填什么，需求层未表态。注意 `TYP-DAMAGE-SOURCE-KIND` 里的"压力连锁"是**来源分类**、不参与减免判定，不能拿它当伤害类型代偿；`INT-DAMAGE-TYPE` 的现有成员里也没有对应档。本层**不新增枚举成员、不猜口径**，`MOD-CHR` → `API-CHT-DAMAGE` 的这条调用路径停在 `[设计中]`，缺值即断言报号（`30-CONTRACT/33` 的 `GWT-CHT-09`）。
 - `EVT-CHT-001` 带 `HpBefore`/`HpAfter` 是**呈现需要**（飘字与战报），不构成第二事实源——它不进存档。
 

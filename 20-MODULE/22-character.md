@@ -3,7 +3,7 @@
 <!--HEAD id="MOD-CHR" kind="module" status="契约已定" max_lines="300"
   upstream="INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-SANITY-POOL INT-AC INT-RING-TIER FORM-STACK-01 INV-02 INV-05 可运行必需"
   req_src="需/10-CORE/12-character.md 需/40-INTERFACE.md 第二节"
-  provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
+  provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-014 API-CHR-015 API-CHR-016 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
   consumes="API-WRL-001 API-WRL-002 API-WRL-008 API-CHT-DAMAGE"
   load_with="00-ENTRY 01-MODULE-MAP 02-CONTRACT-REGISTRY 30-CONTRACT/32-attributes.md 40-STATE/41-primary-pressures.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 10-ARCH/13-tick-scheduling.md 50-SEQ/53-daily-tick.md"
   blocks="-"
@@ -54,6 +54,7 @@
 | `API-CHR-013` | AC 的**加值来源**（不求和） | ↑ `INT-AC` | 同上 |
 | `API-CHR-014` | 请求加可分配点（`MOD-CLS` 升级时调，writer 仍本模块） | ↑ `需/12-character 第 3.1.2b 节` | 同上（B10 补） |
 | `API-CHR-015` | **金币唯一写入口**（交易/缴费/死亡惩罚经它请求） | ↑ `INT-PRICE` | 同上（B12 补） |
+| `API-CHR-016` | **生命骰唯一写入口**（短休消耗一颗／长休全部回满；固定值不掷骰） | ↑ `需/13-combat 第 2.3.8 节` | 同上（B15 补） |
 | `API-CHR-DAILY` | 日代谢与日增封顶清零（`SEQ-DAILY-TICK` S4） | ↑ `INT-HUNGER-RATE` `INV-05` | 同上 |
 | `EVT-CHR-001` | 压力跨档（**只发沿**） | ↑ 三张阈值表 | `30-CONTRACT/32` 第 3 节 |
 | `EVT-CHR-002` | 休息结算完成（载荷只带种类与绝对时刻） | ↑ `INT-SAVE`（存档时机） | 同上 |
@@ -110,7 +111,8 @@
 - **架构**：`ARC-TICK`（`10-ARCH/13`）第 3.2 节登记 `JOB-PRESSURE-TICK`；`ARC-OWNERSHIP` D-2/D-5；`ARC-TOPOLOGY` D-4。
 - **口径决策**：`ADR-S-0009`（D-1 节拍 / D-2 派生 / D-3 池 / D-4 求值外包 / D-5 定点 / D-6 表集中 / D-7 存档面）、`ADR-S-0008`（时钟与绝对截止时刻形态）。
 - **下游指针**：叠加求值与伤害 → `MOD-CHT`（B4）；存档字段与迁移 → `MOD-SAV`（B7）；`DT_PressureCfg` 数据落地 → B6；压力条与图标 → `MOD-UI`（B14）。
-- **创建与成长**：`SEQ-CHAR-CREATE`（**B15**，B10 改派）、`MOD-CLS` 成长节点（**B10 已交**，`20-MODULE/25`）——升级加可分配点走 **`API-CHR-014`**（B10 在 `30-CONTRACT/32` 补的请求入口，writer 仍是本模块，`ADR-S-0016` D-4）；玩家分配走 `API-CHR-003`。本模块不定义创建流程。
+- **创建与成长**：`SEQ-CHAR-CREATE`（**B15 已交**，`50-SEQ/52`）、`MOD-CLS` 成长节点（**B10 已交**，`20-MODULE/25`）——升级加可分配点走 **`API-CHR-014`**（B10 在 `30-CONTRACT/32` 补的请求入口，writer 仍是本模块，`ADR-S-0016` D-4）；玩家分配走 `API-CHR-003`（经 `EVT-UI-008` 意图，B15）。本模块不定义创建流程。
+- **休息链（B15 已交）**：`SEQ-REST`（`50-SEQ/57`）——本模块是**休息入口与 `EVT-CHR-002` 发布点**：经 `API-WRL-008` 快进（短休/长休跨夜）、睡眠期代谢 ×0.5 在补算内应用、生命骰经 `API-CHR-016`（短休消耗/长休回满）；长休完成后按序直调 `API-CLS-011(LONG)` 与 `API-MGC-005` 长休批量，**增益/专注清空沿用 `MOD-MGC` 对 `EVT-CHR-002` 的既有订阅**（不直调，`ADR-S-0022` D-3）。
 
 ## 8. 缺口登记（需求层未 `[已定]` 处，本层只留接缝）
 

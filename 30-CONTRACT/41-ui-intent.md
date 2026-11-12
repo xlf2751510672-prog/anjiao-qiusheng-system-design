@@ -3,7 +3,7 @@
 <!--HEAD id="CG-UI" kind="contract" status="契约已定" max_lines="200"
   upstream="INT-SAVE INT-ACTION-SPEED INT-SLOT INT-COMBAT-STATE 可运行必需"
   req_src="需/40-INTERFACE.md INT-SAVE INT-ACTION-SPEED 需/10-CORE/11-world.md 第 6.2.2 节 第 6.2.3 节 需/20-SYSTEM/24-equip-item.md 第 5.2 节（需求层无 UI／输入系统稿）"
-  provides="EVT-UI-001 EVT-UI-002 EVT-UI-003 EVT-UI-004 EVT-UI-005"
+  provides="EVT-UI-001 EVT-UI-002 EVT-UI-003 EVT-UI-004 EVT-UI-005 EVT-UI-006 EVT-UI-007 EVT-UI-008"
   consumes="MOD-UI MOD-INP MOD-DUN MOD-SAV MOD-ITEM"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 20-MODULE/32-ui.md 20-MODULE/33-input.md 30-CONTRACT/40-input-action.md 30-CONTRACT/38-progression-dungeon.md 30-CONTRACT/34-container-item.md 10-ARCH/15-save-pipeline.md 60-DATA-MODEL/73-structs-ui-settings.md 60-DATA-MODEL/61-enums.md 95-DECISION/51-ADR/ADR-S-0003-ui-input-boundary.md 95-DECISION/51-ADR/ADR-S-0021-ui-input-collector.md"
   blocks="OPEN-0249 OPEN-0253"
@@ -73,6 +73,33 @@
 - 失败语义：结构性校验不过/`bAllowedInCombat=false` 且战斗态 ⇒ 拒绝 + 理由行 ID，**零写表**；战斗态读 `API-INP-005`（完整判据已交，`ADR-S-0021` D-4）
 - ⛔ 缺口：装备栏布局 ⛔`OPEN-0249`；换装耗时行值 ⛔`OPEN-0008`
 
+### EVT-UI-006  `OnCreateIntent`  [契约已定]（**B15 新增**）
+- 上游：↑ `需/12-character 第 3.1.2d 节`（创建五步）· `INT-SAVE` · `ADR-S-0022` D-1/D-4
+- 载荷：`TYP-UI-CREATE-INTENT`（`TYP-UI-CREATE-KIND Kind`〔`NEW_GAME`/`SUBMIT_CREATE`，本批切两成员〕 + `TMap<TYP-ABILITY, int32> BaseScores`〔点购结果〕 + `FName ClassRowId` + `TArray<FName> ProficiencyRowIds` + `FName FightingStyleRowId` + `TYP-DIFFICULTY Difficulty`；**零点购消耗值、零 HP/AC 预览**）
+- 发布方：`MOD-UI`（主菜单"新游戏" / 建角色界面提交）
+- 订阅方与转调：`AnjiaoGame` 装配根 → 启动 `SEQ-CHAR-CREATE`（`50-SEQ/52` C1~C8）→ 各面经既有写入口（`API-CHR-003`/`015`、`API-CLS-005`/`010`、`API-ITEM-001`、`API-CHT-005`）
+- 幂等 / 副作用：非幂等；副作用 = 创建链各步（写面/Pawn 生成/写盘在各自权威，不在本组）
+- 失败语义：点购超预算/越界、选定行不属可选集 ⇒ 各写入口拒绝 + 零写入，UI 停在该步；**UI 不自算点购消耗、不自算 HP/AC**（只读 `API-CHR-*`/`API-CHT-001` 预览）
+- ⛔ 缺口：建角色界面布局 ⛔`OPEN-0249`；**引导流程 ⛔`OPEN-0251`**（本批不实现）；点购表/起始装备行值 ⛔`OPEN-0008`
+
+### EVT-UI-007  `OnRestIntent`  [契约已定]（**B15 新增**）
+- 上游：↑ `需/13-combat 第 2.3.8 节`（短休/长休）· `ADR-S-0022` D-3/D-4
+- 载荷：`TYP-UI-REST-INTENT`（`TYP-REST-KIND RestKind`〔复用 `61` 第 2.2 节 `SHORT`/`LONG`〕 + `bool bSpendHitDie`〔仅短休，是否消耗一颗生命骰〕；**零时长、零恢复量**）
+- 发布方：`MOD-UI`（休息界面短休/长休按钮）
+- 订阅方与转调：`MOD-CHR` 休息入口 → 启动 `SEQ-REST`（`50-SEQ/57` S1~S6 / L1~L9）→ `API-WRL-008` 快进 + `API-CHR-016`/`API-CLS-011`/`API-MGC-005`
+- 幂等 / 副作用：非幂等；副作用 = 休息链各步（时钟推进/恢复/清零在各自权威，不在本组）
+- 失败语义：战斗态/无帐篷睡袋 ⇒ `SEQ-REST` 拒绝 + 零副作用（**不静默降级为短休**）；生命骰剩余不足 ⇒ `API-CHR-016` 拒绝；**UI 不自判能否长休**（只读 `API-INP-005`/`API-MGC-008` + 设施存在性）
+- ⛔ 缺口：休息界面布局 ⛔`OPEN-0249`；休息时长/恢复量行值 ⛔`OPEN-0008`
+
+### EVT-UI-008  `OnAllocatePointIntent`  [契约已定]（**B15 新增**）
+- 上游：↑ `需/12-character 第 3.1.2b 节`（成长节点自由分配）· `ADR-S-0022` D-4
+- 载荷：`TYP-UI-ALLOCATE-INTENT`（`TYP-ABILITY Attr` + `int32 NewScore`；**零调整值、零剩余点预算**）
+- 发布方：`MOD-UI`（升级加点界面）
+- 订阅方与转调：`MOD-CHR` → `API-CHR-003 SetBaseAbilityScore`（**唯一基础值写入口**；可分配余额由 `API-CHR-014` 在升级时请求增加，writer 仍 `MOD-CHR`）
+- 幂等 / 副作用：非幂等；副作用 = 写 `BaseScores` + 消费 `DistributablePoints`（在 `API-CHR-003`，不在本组）
+- 失败语义：余额不足/越界 ⇒ 拒绝 + 零写入；**UI 不自算调整值与上限**（只读 `API-CHR-001`/`002`/`006`）
+- ⛔ 缺口：加点界面布局 ⛔`OPEN-0249`；加点量行值 ⛔`OPEN-0008`
+
 ## 3. 本组事件汇总（发布纪律）
 
 | EVT-* | 载荷 | 发布方 | 订阅方（转调） |
@@ -82,13 +109,16 @@
 | `EVT-UI-003` | `TYP-UI-DEATH-INTENT` | `MOD-UI` | `MOD-DUN`（`SEQ-EXTRACT`）→ `API-DUN-004` |
 | `EVT-UI-004` | `TYP-UI-SAVE-INTENT` | `MOD-UI` | `MOD-SAV` → `API-SAV-003`/`004` |
 | `EVT-UI-005` | `TYP-UI-SWAP-INTENT` | `MOD-UI` | `MOD-ITEM` → `API-ITEM-020` → `API-INP-001` → `API-ITEM-007`/`008` |
+| `EVT-UI-006` | `TYP-UI-CREATE-INTENT` | `MOD-UI` | `AnjiaoGame` → `SEQ-CHAR-CREATE`（各面经既有写入口） |
+| `EVT-UI-007` | `TYP-UI-REST-INTENT` | `MOD-UI` | `MOD-CHR` → `SEQ-REST`（快进 + `API-CHR-016`/`API-CLS-011`/`API-MGC-005`） |
+| `EVT-UI-008` | `TYP-UI-ALLOCATE-INTENT` | `MOD-UI` | `MOD-CHR` → `API-CHR-003` |
 
-> **发布纪律**：① 载荷只带"要做哪件事 + 目标是谁"，**不带判定结论与派生数值**（保费/惩罚金额/剩余比例一律由各权威 `EVT-*` 回流）。② 意图**不落盘**（`73` 第 2 节，临时载荷）。③ 快进期间 UI 不产生意图（快进是模拟层时钟推进，无玩家点击）⇒ 本组与快进等价无交互。④ **不新造第二条状态变更通路**：UI 改状态的唯一路径就是这五条意图 → 既有写入口，grep `MOD-UI` 内对 `RUN-*` 的写 = 0（`GWT-UI-01`）。
+> **发布纪律**：① 载荷只带"要做哪件事 + 目标是谁"，**不带判定结论与派生数值**（保费/惩罚金额/剩余比例/点购消耗/HP 预览一律由各权威 `EVT-*` 或只读读数回流）。② 意图**不落盘**（`73` 第 2 节，临时载荷）。③ 快进期间 UI 不产生意图（快进是模拟层时钟推进，无玩家点击）⇒ 本组与快进等价无交互。④ **不新造第二条状态变更通路**：UI 改状态的唯一路径就是这**八条**意图 → 既有写入口/权威时序，grep `MOD-UI` 内对 `RUN-*` 的写 = 0（`GWT-UI-01`）。⑤ **创建/休息/加点三条（B15）转调的是权威时序**（`SEQ-CHAR-CREATE`/`SEQ-REST`）而非直接写面——时序再经各 writer 写入口，UI 不越级。
 
 ## 8. 可验收断言（GWT-UI-*，交实装转自动化测试）
 
-- **GWT-UI-01**（纯只读、零反向调用）：Given 全工程，When grep ① `MOD-UI` 内对任一 `RUN-*` 的赋值点 ② `MOD-UI` 内 `SpawnActor|DestroyActor` ③ `AnjiaoSim` 内对 `MOD-UI`/UMG 的调用 ④ `MOD-UI` 内"是否战斗中"的判据，Then 四者命中均 = **0**；UI 改状态只经 `EVT-UI-001~005` → 既有写入口（`ADR-S-0003` D-2）。
-- **GWT-UI-02**（意图载荷零数值）：Given 五条意图载荷，When 检查字段类型图，Then 不含秒数/保费/惩罚金额/剩余比例/判定结论类字段；只含 `FName` 行 ID + `int64` 实例号 + 既有枚举 + 槽名/槽 ID（`ADR-S-0021` D-2）。
+- **GWT-UI-01**（纯只读、零反向调用）：Given 全工程，When grep ① `MOD-UI` 内对任一 `RUN-*` 的赋值点 ② `MOD-UI` 内 `SpawnActor|DestroyActor` ③ `AnjiaoSim` 内对 `MOD-UI`/UMG 的调用 ④ `MOD-UI` 内"是否战斗中"的判据，Then 四者命中均 = **0**；UI 改状态只经 `EVT-UI-001~008` → 既有写入口/权威时序（`ADR-S-0003` D-2）。
+- **GWT-UI-02**（意图载荷零数值）：Given 八条意图载荷，When 检查字段类型图，Then 不含秒数/保费/惩罚金额/剩余比例/点购消耗/HP 预览/判定结论类字段；只含 `FName` 行 ID + `int64` 实例号 + 既有枚举 + 槽名/槽 ID + 玩家选定的属性值（`ADR-S-0021` D-2／`ADR-S-0022` D-4）。
 - **GWT-UI-03**（HUD 四项可读）：Given 一次游戏运行，When 读 HUD，Then 三压力（`API-CHR-006`）/负重（`API-ITEM-005`）/时间（`API-WRL-001`/`003`）/伤害数字（`EVT-CHT-001`）四项均有只读来源且与权威读数一致；UI 不自算任一项（`ADR-S-0021` D-1）。
 - **GWT-UI-04**（地牢面板只读 + 意图回模拟层）：Given 地牢面板，When grep 其数据来源，Then 只读 `EVT-DUN-001~003`/`API-DUN-002`；保险报价经 `EVT-UI-002`→`API-DUN-008`、三选一经 `EVT-UI-003`→`API-DUN-004`，UI 不自算保费/不判死亡（B13 交下口径）。
 - **GWT-UI-05**（存档按钮单来源）：Given 存档按钮，When grep 其亮灭判据，Then 只取决于 `API-SAV-007 CanSaveNow()`；`MOD-UI` 内脱战计时器/"最近 N 秒没攻击"判定命中 = 0（`ADR-S-0003` D-2 推论四）。

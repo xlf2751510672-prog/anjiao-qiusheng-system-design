@@ -1,16 +1,16 @@
 # 契约组：属性与三大压力契约组
 
-<!--HEAD id="CG-ATTR" kind="contract" status="契约已定" max_lines="210"
+<!--HEAD id="CG-ATTR" kind="contract" status="契约已定" max_lines="220"
   upstream="INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-AC INT-RING-TIER INT-SANITY-POOL INV-02 INV-05 FORM-STACK-01 可运行必需"
   req_src="需/40-INTERFACE.md 第二节 需/10-CORE/12-character.md 第 3.1 节 第 3.5 节"
-  provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-014 API-CHR-015 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
+  provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-014 API-CHR-015 API-CHR-016 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
   consumes="MOD-CHR"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 40-STATE/41-primary-pressures.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 30-CONTRACT/38-progression-dungeon.md"
   blocks="OPEN-0008"
 -->
 
 > 本文件的定义体是 `API-CHR-*` / `EVT-CHR-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。
-> 状态：`[契约已定]`（2026-11-10 · B3）。口径依据（next-due 批量补算、档位不落盘、取整走表列）在 `ADR-S-0009`，节拍档与幂等在 `ARC-TICK`，本文件不重抄。`blocks` 三项**都不卡整条**：`OPEN-0223` 只卡 `API-CHR-009` 的恢复侧取整、`OPEN-0227` 只卡"上限下调越界时的处置"（第十九批二次回流）、`OPEN-0228` 只卡 `API-CHR-007` 归零扣血位转交 `API-CHT-DAMAGE` 时的**类型实参**（同批；本组仍照常出位，卡的是 `CG-DICE` 侧那一条调用路径）；其余 14 条可交实装。两处需求层未定（`INT-SANITY-POOL`、体积轨）以接缝形态出现在各条 `⛔` 行。**B10 补一条（2026-11-12）**：`API-CHR-014 GrantDistributablePoints` —— `ADR-S-0016` D-4 把 `DistributablePoints` 的唯一 writer 收窄为 `MOD-CHR`、`MOD-CLS` 升级时只**请求**加点，故本组补该入口（号段 `API-CHR-001~099` 内顺延，B3 原 13 条一字未动）。
+> 状态：`[契约已定]`（2026-11-10 · B3）。口径依据（next-due 批量补算、档位不落盘、取整走表列）在 `ADR-S-0009`，节拍档与幂等在 `ARC-TICK`，本文件不重抄。`blocks` 三项**都不卡整条**：`OPEN-0223` 只卡 `API-CHR-009` 的恢复侧取整、`OPEN-0227` 只卡"上限下调越界时的处置"（第十九批二次回流）、`OPEN-0228` 只卡 `API-CHR-007` 归零扣血位转交 `API-CHT-DAMAGE` 时的**类型实参**（同批；本组仍照常出位，卡的是 `CG-DICE` 侧那一条调用路径）；其余 14 条可交实装。两处需求层未定（`INT-SANITY-POOL`、体积轨）以接缝形态出现在各条 `⛔` 行。**B10 补一条（2026-11-12）**：`API-CHR-014 GrantDistributablePoints` —— `ADR-S-0016` D-4 把 `DistributablePoints` 的唯一 writer 收窄为 `MOD-CHR`、`MOD-CLS` 升级时只**请求**加点，故本组补该入口（号段 `API-CHR-001~099` 内顺延，B3 原 13 条一字未动）。**B15 补一条（2026-11-13）**：`API-CHR-016 SpendHitDie`／`ResetHitDice` —— 生命骰已用数的唯一写入口（↑ `需/13-combat 第 2.3.8 节`「HD 数量 = 等级、短休消耗、长休全部回满」`[已定]`，但全库原无落盘位）；`HitDiceSpent` 随 #3 `SEC-CHR-ATTR` 落盘、`schema_version` **8→9**（`ADR-S-0022` D-5）。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -34,7 +34,7 @@
 ### API-CHR-001  `GetAbilityScore(Attr)`  [契约已定]
 - 上游：↑ `INT-ATTR-MOD`（值域）
 - 签名：`int32 GetAbilityScore(EAnjiaoAbility Attr) const`
-- 前置条件：角色已完成创建时序（`SEQ-CHAR-CREATE`，B14）
+- 前置条件：角色已完成创建时序（`SEQ-CHAR-CREATE`，**B15**；原写 B14 属批次指针错写，B15 纠正——B10 已把创建链改派 B15，`ADR-S-0016` D-3 推论二）
 - 后置条件：**实时值** = 基础值经 ↑ `FORM-STACK-01` 求值后的结果（`ADR-S-0009` D-4）
 - 幂等 / 副作用：幂等，无副作用
 - 失败语义：`Attr` 非六属性成员 → 调用方编码错误，Development 断言失败
@@ -58,7 +58,7 @@
 - 后置条件：成长点先进"可分配余额"字段再由玩家落到基础值（↑ 需求层"+2 点自由分配、不自动成长"）；004 **只入列表，不判定叠加方式**——求值一律交 `MOD-CHT` 的叠加服务（`30-CONTRACT/33`，B4）
 - 幂等 / 副作用：004 幂等（同 `SourceId` 不产生第二条）；副作用 = 写 `RUN-CHR-ATTRIBUTES` + 必要时发 `EVT-CHR-001`
 - 失败语义：非法调用方 → 断言失败（防任意系统随手改属性）；`bRemove` 且 `SourceId` 不存在 → 记警告不报错（撤销须可重放）
-- 调用方清单：`SEQ-CHAR-CREATE`（B14）、`MOD-CLS`（成长）、`MOD-ITEM`（装备）、`MOD-MGC`（法术/buff）、`MOD-FOOD`（料理）——**004 首版无人调用，接口先行**：需求层已定"公式一律读实时值"，缺入口则 B8/B11 只能各自发明
+- 调用方清单：`SEQ-CHAR-CREATE`（**B15**，原写 B14 属批次指针错写、B15 纠正）、`MOD-CLS`（成长）、`MOD-ITEM`（装备）、`MOD-MGC`（法术/buff）、`MOD-FOOD`（料理）——**004 首版无人调用，接口先行**：需求层已定"公式一律读实时值"，缺入口则 B8/B11 只能各自发明
 - ⛔ 缺口：多来源属性加值的**逐条数值** ↑ 各 owner 批次（B8/B11），本组不填
 
 ### API-CHR-005  `GetCarryCapacityKg()`  [契约已定]
@@ -160,6 +160,16 @@
 - 失败语义：`CauseId` 未登记 ⇒ Development 断言 + 零写入；扣减致负 ⇒ 断言报号（调用方须先验余额），**不静默钳 0 掩盖透支**
 - 调用方清单：**`MOD-ECON`**（`API-ECON-002` 交易、`API-ECON-004` 缴费）、**B13** 死亡惩罚（简单模式扣 20%）、**B15** 创建链（初始 20 金注入）；`MOD-ECON` 自己不持金币字段（`ADR-S-0018` D-6）
 - ⛔ 缺口：-（初始值与死亡比例 ↑ 需求层，本组不填数）
+
+### API-CHR-016  `SpendHitDie()` ｜ `ResetHitDice()`  [契约已定]（**B15 补一条：生命骰唯一写入口**）
+- 上游：↑ `需/13-combat 第 2.3.8 节`（HD 数量 = 等级、短休消耗、长休全部回满）· ↑ `需/15-class:42`（生命骰**不掷骰**取固定值）· `INV-02` · `ADR-S-0022` D-5
+- 签名：`TYP-HIT-DIE-OUTCOME SpendHitDie()`；`void ResetHitDice()`
+- 前置条件：`SpendHitDie` 剩余 > 0（剩余 = `API-CLS-001` 的 `Level` − `HitDiceSpent`，**现算**）；调用方是 `SEQ-REST` 短休段（`50-SEQ/57` S4）；`ResetHitDice` 只由长休段调（L5）
+- 后置条件：`SpendHitDie` 写 `HitDiceSpent` **+= 1** → 恢复值 = **固定值（经 `API-CLS-003 HpFixedPerLevel`）+ 体质调整值（经 `API-CHR-002`）** → 经 `API-CHT-005` **治疗侧**投递（不经伤害管线）；`ResetHitDice` 置 `HitDiceSpent = 0`。**HD 总数不落盘**（派生 = 等级）
+- 幂等 / 副作用：`SpendHitDie` **非幂等**（每次消耗一颗 + 回一次 HP）；`ResetHitDice` **幂等**（已 0 则短路）；副作用 = 写 `HitDiceSpent` + 经 `API-CHT-005` 改 HP
+- 失败语义：剩余不足 ⇒ 返回失败 + **零副作用**（不扣颗数、不回 HP）；`DT_ClassCfg` 每级固定值行缺失 ⇒ 断言报号（⛔`OPEN-0008`），**禁止**回退默认值；**本入口零随机**（生命骰取固定值，与回气治疗骰经 `API-CHT-DIE` 不同型）
+- 调用方清单：`SEQ-REST`（`50-SEQ/57`，短休 S4 / 长休 L5，**唯一调用方**）；`MOD-UI` 只读剩余（不直调写入口）
+- ⛔ 缺口：每级固定值行值 ⛔`OPEN-0008`；**存档面**：`HitDiceSpent` 随 #3 `SEC-CHR-ATTR`（`62` 第 2.8 节），`schema_version` **8→9** + `Migrate_v8_to_v9` 补 0（声明零值，**不得**按等级反推已用数）
 
 ### API-CHR-DAILY  `DailySettlement(AnchorSimSeconds)`  [契约已定]
 - 上游：↑ `INT-HUNGER-RATE` `INT-HUNGER` `INV-05` `INT-SAVE`；调用点 = `SEQ-DAILY-TICK` **S4**

@@ -23,7 +23,7 @@
 | `INT-CHUNK` | ✅**已定**（需求层 `ADR-0028` 第 1 条）`[已定 · 边长初值待校准]` | `API-WRL-010` + `FAnjiaoChunkKey` + `CAL-SPACE-CHUNK` 行 | ~~⛔ 无上游接口~~ **已立项**（`OPEN-0221` ✅）：边长唯一来源 `CAL-SPACE-CHUNK.CellsPerEdge` ↑ `INT-CHUNK`，**本层不复述值**（L1）；键形状与取整规则原样不动 |
 | **季长**（口径在 ↑ `需/23-ecology 第 1.8 节`，非独立 `INT-*`） | ✅**已定**（需求层 `ADR-0028` 第 2 条）`[已定 · 季长初值待校准]` | `API-WRL-005` + `EVT-WRL-004` + `CAL-SEASON-*` 行 | ~~⛔ 需求层未定义~~ **已定义**（`OPEN-0222` ✅）：季长走 `CAL-SEASON-*` ↑ 该节；`TYP-SEASON` 仍禁加 `UNKNOWN` 成员 |
 
-### `30-CONTRACT/32-attributes.md` — 归属 `MOD-CHR` ｜ API-CHR-001~099 ｜ EVT-CHR-001~099 ｜ `status=[契约已定]`（B3）
+### `30-CONTRACT/32-attributes.md` — 归属 `MOD-CHR` ｜ API-CHR-001~099（已用 001~016 + `API-CHR-DAILY`）｜ EVT-CHR-001~099（已用 001~002）｜ `status=[契约已定]`（B3；**B10 补 014、B12 补 015、B15 补 016 生命骰**）
 
 | 上游 INT-* | 需求层状态 | 本层形态（具体号） | 备注 |
 |---|---|---|---|
@@ -37,7 +37,7 @@
 | `FORM-STACK-01` | `[已定]` | `API-CHR-004` 只注入／撤销 | 叠加求值服务归 `MOD-CHT`（`30-CONTRACT/33`，B4）；本组零叠加规则 |
 | **体力恢复取整**（口径在 ↑ `需/12-character 第 3.5.2 节`「取整口径：定点累加」） | ✅**已定**（需求层 `ADR-0028` 第 3 条）`[已定]` | `API-CHR-009` 恢复侧 + `DT_PressureCfg.RoundingMode` + `TYP-ROUNDING-MODE` | ~~⛔ 需求层 `[待定]`~~ **已定＝定点累加**（`OPEN-0223` ✅）：`RoundingMode` 取定点累加档，`RegenAccumulators` 字段形状与存档面**一字不动**（B7 已确认不改字段面） |
 
-### `30-CONTRACT/33-dice-damage.md` — 归属 `MOD-CHT` ｜ API-CHT-001~099 ｜ EVT-CHT-001~099 ｜ `status=[契约已定]`（B4）
+### `30-CONTRACT/33-dice-damage.md` — 归属 `MOD-CHT` ｜ API-CHT-001~099 ｜ EVT-CHT-001~099 ｜ `status=[契约已定]`（B4；**B15 `API-CHT-006` 按 `OPEN-0224` 已决转正 ⇒ 八条全数可交实装**）
 
 | 上游 | 需求层状态 | 本层形态（具体号） | 备注 |
 |---|---|---|---|
@@ -184,7 +184,7 @@
 | ~~⛔ **制作域账目**~~ ✅已决 | 需求库第三十一批 `ADR-0030` D-11 | 本组无节点占位 | `OPEN-0179` ✅已收敛（七块 205 条）；数据管线按"表为准"，待拍板项清零 |
 | ⛔ **体力恢复的取整口径** | 需求层 `[待定]` · B3 已立 | `API-FOOD-015`/`010` 交出的千分比与整型量**不自行取整** | `OPEN-0223`；取整只在 `MOD-CHR` 一处按 `DT_PressureCfg.RoundingMode` 落 |
 
-### `30-CONTRACT/41-ui-intent.md` — 归属 `MOD-UI` ｜ EVT-UI-001~099（已用 001~005）｜ `status=[契约已定]`（**B14 新建**，号段本批自声明，L10）
+### `30-CONTRACT/41-ui-intent.md` — 归属 `MOD-UI` ｜ EVT-UI-001~099（已用 001~008）｜ `status=[契约已定]`（**B14 新建**，号段本批自声明，L10；**B15 补 006~008 创建/休息/加点意图**）
 
 > **本组零 `API-UI-*`**（`MOD-UI` 纯只读、零写入口，`ADR-S-0003` D-2／`ADR-S-0021` D-2）；provides 只有五条意图事件。意图是表现层 → 模拟层的**单向**通路，订阅方转调既有写入口，本组不新建任何写入口。
 
@@ -238,10 +238,11 @@
 | `JOB-CLOCK-ADVANCE` `JOB-PHASE-TICK` `JOB-DAILY-TICK` `JOB-EXPIRY-TICK` `JOB-PRESSURE-TICK` `JOB-ACTION-TICK` **`JOB-RAID-ROLL`** + 帧预算五档 | `10-ARCH/13-tick-scheduling.md`（B2 已 `[契约已定]`；`JOB-PRESSURE-TICK` 由 B3 登记于第 3.2 节；**B4/B5/B8 各零新 `JOB-*`**——B5 只填 `EXP-SPOILAGE`，B8 新增 `EXP-BUILD`／`EXP-PRODUCTION`；**B10 新增 `JOB-ACTION-TICK`（T1、World 级）＝第六个、零新 `EXP-*`**；**B11 零新 `JOB-*`、新增 `EXP-RECOVERY` 第八类**；**B12 新增 `JOB-RAID-ROLL`（T3 相位档、进程级、每游戏夜判）＝本层第七个 `JOB-*`、零新 `EXP-*`**（账单复用 `EXP-BILL` 并写实；🧊 第三十一批冻结停跑），§3.2 预登记的「征税/洗劫队判定 T3」同批改留痕指向 §3 第七行；**B13 零新 `JOB-*`、零新 `EXP-*`**（地牢无周期节拍：生成/掉落/死亡全事件驱动，涨价窗口用绝对截止秒现算不投到期项，`ADR-S-0020`）；**B14 零新 `JOB-*`、零新 `EXP-*`**（UI 刷新事件驱动、采集/移动组件不进任务行、战斗态完整判据由锚点直调 + 现算派生，`ADR-S-0021` D-3/D-4），`ARC-TICK` D-1~D-9 一字未改，`ADR-S-0018` D-3） | `INT-GAME-DAY` `INT-ACTION-SPEED` `INT-SPELL-COOLDOWN` `INT-FACTION-DIPLOMACY` `ADR-S-0004` `ADR-S-0008` `ADR-S-0009` `ADR-S-0011` `ADR-S-0014` `ADR-S-0016` `ADR-S-0017` `ADR-S-0018` `ADR-S-0021` |
 | `SEQ-DAILY-TICK` 日结算步序 | `50-SEQ/53-daily-tick.md`（B2 已定；S4 `API-CHR-DAILY` 已由 B3 写实，**S8 `API-SAV-DAILY` 已由 B7 写实**，**S2 `API-FOOD-DAILY`／S3 `API-BLD-DAILY`／S6 `API-BLD-DAILY-ASSESS` 已由 B8 写实**，**S5 `API-ECO-DAILY` 已由 B9 写实**，**S7 `API-ECON-DAILY` 已由 B12 写实**——**B5 不占步**，其周期项全数走到期队列；袭击每游戏夜判走 `JOB-RAID-ROLL` 相位档、不在本链） | `INT-DAAILY-BALANCE` `INV-04` |
 | `API-SAV-001~010` + `API-SAV-DAILY` + `EVT-SAV-001/002` 存档管线 | `10-ARCH/15-save-pipeline.md` 第 3 节（**B7 已 `[契约已定]`＝定义体在此，不在 31~38 任一契约组**；号段 `API-SAV-001~099`／`EVT-SAV-001~099` 由 B7 自己声明（L10），`MOD-SAV` 卡只指回本行） | `INT-SAVE` `INV-07` `INV-08` `ADR-S-0006` `ADR-S-0013` |
-| `RUN-SAVE-HEADER` `RUN-SAVE-INDEX` `RUN-SETTINGS` + **存档面清单（manifest）** + **迁移级登记** | `10-ARCH/15-save-pipeline.md` 第 2 节（B7 已定；**2.1 已交 21 面**＝B2~B5 的十二面 + **B8 #13/#14** + **B9 #15**（一面两节点）+ **B10 #16/#17**（两面共用一次递增）+ **B11 #18**（一面两节点）+ **B12 #19 `SEC-ECON`**（🧊 冻结保留）+ **B13 #20 `SEC-UNIQUE`**（一面两 writer）／**#21 `SEC-DUN`**（一面两节点），**2.2 待交面清零**；**B14 #17 `SEC-INP` 加两战斗态锚点字段**（`LastCombatAnchorSimSeconds`／`CombatEntryAnchorSimSeconds`，`ADR-S-0021` D-4）；**2.4 迁移级登记**：当前构建版本 = **8**，`Migrate_v1_to_v2`～`v6_to_v7` 均只补空集与初值，**`Migrate_v7_to_v8`（B14）补两锚点哨兵 −1，无新发号器、不反推配置表**；面级版本冗余副本 **18 处**（B14 不新增面、只加字段）；**`RUN-SETTINGS` B14 已定字段形状**（`73` 第 2.1 节，独立文件、独立小版本、不进迁移链，具体项 ⛔`OPEN-0253`/`OPEN-0248`）；清单是第四层 B16 的唯一输入面，新面三件套缺一即 `SEQ-BOOT` 断言） | `INT-SAVE` `INV-07` `ADR-S-0006` `ADR-S-0012` `ADR-S-0013` `ADR-S-0014` `ADR-S-0015` `ADR-S-0016` `ADR-S-0017` `ADR-S-0018` `ADR-S-0020` `ADR-S-0021` |
+| `RUN-SAVE-HEADER` `RUN-SAVE-INDEX` `RUN-SETTINGS` + **存档面清单（manifest）** + **迁移级登记** | `10-ARCH/15-save-pipeline.md` 第 2 节（B7 已定；**2.1 已交 21 面**＝B2~B5 的十二面 + **B8 #13/#14** + **B9 #15**（一面两节点）+ **B10 #16/#17**（两面共用一次递增）+ **B11 #18**（一面两节点）+ **B12 #19 `SEC-ECON`**（🧊 冻结保留）+ **B13 #20 `SEC-UNIQUE`**（一面两 writer）／**#21 `SEC-DUN`**（一面两节点），**2.2 待交面清零**；**B14 #17 `SEC-INP` 加两战斗态锚点字段**（`LastCombatAnchorSimSeconds`／`CombatEntryAnchorSimSeconds`，`ADR-S-0021` D-4）；**B15 #3 `SEC-CHR-ATTR` 加 `HitDiceSpent`**（生命骰已用数，`ADR-S-0022` D-5）；**2.4 迁移级登记**：当前构建版本 = **9**，`Migrate_v1_to_v2`～`v7_to_v8` 均只补空集与初值，**`Migrate_v8_to_v9`（B15）补 `HitDiceSpent = 0`，无新发号器、不按等级反推**；面级版本冗余副本 **18 处**（B14/B15 均只加字段不新增面）；**`RUN-SETTINGS` B14 已定字段形状**（`73` 第 2.1 节，独立文件、独立小版本、不进迁移链，具体项 ⛔`OPEN-0253`/`OPEN-0248`）；清单是第四层 B16 的唯一输入面，新面三件套缺一即 `SEQ-BOOT` 断言） | `INT-SAVE` `INV-07` `ADR-S-0006` `ADR-S-0012` `ADR-S-0013` `ADR-S-0014` `ADR-S-0015` `ADR-S-0016` `ADR-S-0017` `ADR-S-0018` `ADR-S-0020` `ADR-S-0021` `ADR-S-0022` |
 | `ARC-RNG` 随机性架构（分域流 + 种子三级来源 + 拒绝采样） | `10-ARCH/16-determinism-rng.md`（B4 已 `[契约已定]`；唯一入口的**契约正文**仍在 `30-CONTRACT/33`） | `INT-DIE-ROLL` `INT-SAVE` `ADR-S-0010` |
-| `SEQ-BOOT` `SEQ-LOAD` `SEQ-SAVE-WRITE` / `SEQ-CHAR-CREATE` | `50-SEQ/51-boot-load.md`（**前三条 B7 已 `[契约已定]`**：启动期快照成型与三条断言＋面清单自检、读档三段十二步、写盘七步＝全工程唯一 `Flush` 点；启动断言的技术配置表数由 B13 回填为**十二张**）｜`SEQ-CHAR-CREATE` 仍 `[未开工]`（**归 B15**，B10 复核改派：战斗环与成长面不含角色创建与 Pawn 生成，原写"归 B10"留痕不删） | 五条基础链 · `INT-SAVE` `INV-07` `ADR-S-0012` `ADR-S-0013` |
-| `SEQ-ATTACK` 命中流程步序 | `50-SEQ/54-attack-resolve.md`（**B10 已交、整条 `[设计中]`**：主路径 A1~A8 与失败支 F1~F6 可交，**`API-CHT-006` 整条 ✅已解除〔`ADR-0028`〕`OPEN-0224`** ⇒ 暴击与大失误合成一步只留接缝；✅已解除〔`ADR-0028`〕`OPEN-0237` ⇒ 无冷却段；✅已解除〔`ADR-0028`〕`OPEN-0238` ⇒ 不判战斗态进入/退出。全库唯一随机入口 `API-CHT-DIE`、唯一伤害入口 `API-CHT-DAMAGE`、击杀沿只调一次 `API-ECO-003`、投射物消耗只调一次 `API-ITEM-017`） | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-PROJECTILE` `INV-01` `INV-02` `ADR-S-0016` |
+| `SEQ-BOOT` `SEQ-LOAD` `SEQ-SAVE-WRITE` / `SEQ-CHAR-CREATE` | `50-SEQ/51-boot-load.md`（**前三条 B7 已 `[契约已定]`**：启动期快照成型与三条断言＋面清单自检、读档三段十二步、写盘七步＝全工程唯一 `Flush` 点；启动断言的技术配置表数**十二张**）｜**`SEQ-CHAR-CREATE` B15 已转正**（`50-SEQ/52`：创建五步 C1~C8 + 初始面注入 + 角色 Pawn 生成 + **五条基础链贯通判据**；原"归 B10/未开工"留痕不删，`ADR-S-0022` D-1/D-2/D-7） | 五条基础链 · `INT-SAVE` `INV-07` `ADR-S-0012` `ADR-S-0013` `ADR-S-0022` |
+| `SEQ-REST` 休息结算步序 | `50-SEQ/57-rest-flow.md`（**B15 新建**：短休 S1~S6／长休 L1~L9；恢复经 `API-WRL-008` 快进 + `JOB-PRESSURE-TICK` 补算、**零新 `JOB-*`/`EXP-*`**；长休按序直调 `API-CLS-011(LONG)` 与 `API-MGC-005` 长休批量，**增益/专注清空沿用既有 `EVT-CHR-002` 订阅**；生命骰经 `API-CHR-016`） | `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-SPELL-SLOT` `INT-SAVE` `INV-02` `ADR-S-0009` `ADR-S-0022` |
+| `SEQ-ATTACK` 命中流程步序 | `50-SEQ/54-attack-resolve.md`（**B15 整链转正**：`API-CHT-006` 按 `OPEN-0224` 已决写实〔五条合成、「大失误」作废〕⇒ A1~A8 与 F1~F6 全链可交；`TYP-ATTACK-INTENT` 加实例号两列；`CRIT-*` 行值仍 ⛔`OPEN-0008`；战斗态完整判据 B14 已交。全库唯一随机入口 `API-CHT-DIE`、唯一伤害入口 `API-CHT-DAMAGE`、击杀沿只调一次 `API-ECO-003`、投射物消耗只调一次 `API-ITEM-017`） | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-PROJECTILE` `INV-01` `INV-02` `ADR-S-0016` `ADR-S-0022` |
 
 ## 三、注册表自检（每次改完跑）
 

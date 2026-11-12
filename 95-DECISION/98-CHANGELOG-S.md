@@ -1,4 +1,4 @@
-<!--HEAD id="DOC-CHANGELOG-S" kind="map" status="框架已定" max_lines="460"
+<!--HEAD id="DOC-CHANGELOG-S" kind="map" status="框架已定" max_lines="480"
   upstream="INT-SAVE"
   req_src="需/50-DECISION/53-CHANGELOG.md"
   provides="-" consumes="-"
@@ -6,6 +6,21 @@
 -->
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
+
+## 2026-11-13 · 本层第三十四批（B15 进游戏链贯通：创建链 + 休息链 + 命中链转正 ⇒ 五条基础链全绿、第二层收口）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **契约批 + 收口批**：`SEQ-CHAR-CREATE` 整卡转正 + 新建 `SEQ-REST` + **命中链按 `OPEN-0224` 已决转正** ⇒ **五条基础链全绿、第二层收口**。**零 `⛔` 填值**（创建/休息/暴击均已决写实，行值仍留空）、**零新 `JOB-*`/`EXP-*`**、**零新增 `INT-*`**、**零 L4 回流**（引导 ⛔`OPEN-0251` 需求库第三十一批已立号）；`schema_version` **8→9**（`SEC-CHR-ATTR` 加 `HitDiceSpent`）。 |
+| **上游锚点** | `INT-ATTR-MOD` `INT-WEIGHT-CAP` `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-SAVE` `INT-LEVEL-CAP` `INT-PROFICIENCY` `INT-SPELL-SLOT` `INT-CONCENTRATION` `INT-BUFF-SLOT` `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `INT-AC` `INT-GAME-DAY` `INV-01` `INV-02` `INV-07`；需求库 `12-character 第 3.1.2d/3.5.1/3.5.2 节`、`13-combat 第 2.3.7/2.3.8 节`、`15-class 第 5.1/5.4 节`、`11-world 第 6.1/6.2.1/6.2.3 节`、`14-magic 第 4.4 节`；✅`OPEN-0224`（暴击五条）已决转正、✅`OPEN-0242`（长休全环位）已决接 caller |
+| **新建 2 份** | ① `50-SEQ/57-rest-flow.md`（`SEQ-REST`：短休 S1~S6／长休 L1~L9；恢复经 `API-WRL-008` 快进 + `JOB-PRESSURE-TICK` 补算、**零新节拍**；长休跨夜 + 代谢 ×0.5 + HD 全回 + 能力清零 + 全环位绕阈值；**增益/专注清空沿用既有 `EVT-CHR-002` 订阅**；`GWT-REST-01~07`）② `95-DECISION/51-ADR/ADR-S-0022-char-create-five-chains.md`（D-1 创建五步与初始面注入 / D-2 Pawn 生成权威 / D-3 休息链与清零分工 / D-4 UI 三条意图 / D-5 生命骰落盘 8→9 / D-6 命中链按已决转正 / D-7 五链判据与第二层收口；否决 A~G） |
+| **核心交付 4 份** | ③ `50-SEQ/52` 整卡转正（`SEQ-CHAR-CREATE` C1~C8：建 World → 属性点购 → 种族〔仅人类**零字段**〕→ 职业 → 技能熟练+战斗风格 → 起始装备与金币 → 初始状态与派生量 → 难度落 header + **角色 Pawn 生成** + 首次写盘；**第 5.2 节 = 五条基础链贯通判据**；`GWT-CREATE-01~06` + `GWT-FIVE-CHAINS-01/02`）④ `30-CONTRACT/33` `API-CHT-006` 转 `[契约已定]`（五条暴击合成、「大失误」作废；`CRIT-*` 行值仍 ⛔`OPEN-0008`）⑤ `50-SEQ/54` `SEQ-ATTACK` **整链转正**（A1~A8 + F1~F6 全数可交）⑥ `30-CONTRACT/32` 新增 `API-CHR-016 SpendHitDie`/`ResetHitDice`（生命骰唯一写入口，**固定值不掷骰**）+ `62` 加 `HitDiceSpent` + `TYP-HIT-DIE-OUTCOME` |
+| **口径同步 6 份** | ⑦ `10-ARCH/15` `SEC-CHR-ATTR` #3 加字段三件套（**8→9** + `Migrate_v8_to_v9` 补 0，**不按等级反推**）⑧ `60-DATA-MODEL/65` `TYP-ATTACK-INTENT` 加 `AttackerInstanceId`/`TargetInstanceId`（兑现 B10 预留）⑨ `30-CONTRACT/41` 补 `EVT-UI-006~008`（创建/休息/加点）+ `73` 三条载荷 + `TYP-UI-CREATE-KIND` ⑩ `38` `API-CLS-011` caller 写实（`SEQ-REST` S5/L6）⑪ `36` `API-MGC-005` 长休批量 caller 写实（`SEQ-REST` L7）⑫ `22`/`32` 模块卡同步 + `51` 陈旧表述校正（十二张表/待交面清零/W3 完整判据/新游戏指向创建链）+ `32` 两处创建链批次指针纠正（B14→B15） |
+| **治理面 8 份** | `02-REGISTRY`（32/33/41 组标题 + 存档面版本 9 + `SEQ-CHAR-CREATE`/`SEQ-ATTACK` 转正 + 新增 `SEQ-REST` 行）· `01-MODULE-MAP`（`MOD-SAV` 版本 9 + B15 收口摘要）· `04-BACKLOG`（B15 行 + 第四章指针转第三层四路线）· `00-ENTRY`（B15 完成 + 五链全绿 + 时序清单）· `05-HANDOFF`（快照 + 第三层四路线 + 话术）· `97-OPEN-S`（`ADR-S-0022` 行 + 第三十四批同步段）· `91-GLOSSARY`（生命骰已用数/五链全绿两词条）· 本文件 · `03-TRACEABILITY`（脚本重生成 = **91 节点／130 条反向映射**） |
+| **需求库侧** | **零规则改动**（创建五步/休息口径/暴击五条均已决，本层只写实）；**零 L4 回流**（未发现新缺口；生命骰落盘位属**已定规则的本层工程缺口**、不是规则缺口，故不立号）；需求库计数 214 不变 |
+| **机械校验（L9）** | `python3 tools/check.py` **退出码 0**（91 份文件 / 需求层活接口 57 全覆盖 / **零提示**）；L5 预算按先例上调两份（`30-CONTRACT/32` 210→220、`91-GLOSSARY` 130→140）；一处 L1-NUM 提示经核实为**步号 `C6` 与「金币」相邻的误匹配**，改写措辞消除（语义未变） |
+| **追溯回执（L8）** | 本次触碰上游 = `INT-ATTR-MOD`/`INT-WEIGHT-CAP`/`INT-HUNGER`/`INT-VIGOR`/`INT-SANITY`/`INT-SAVE`/`INT-LEVEL-CAP`/`INT-PROFICIENCY`/`INT-SPELL-SLOT`/`INT-CONCENTRATION`/`INT-BUFF-SLOT`/`INT-DIE-ROLL`/`INT-DAMAGE-PIPELINE`/`INT-AC`/`INT-GAME-DAY`/`INV-01`/`INV-02`/`INV-07` + `OPEN-0224`/`0242`/`0251`/`0008`/`0016`/`0019`。按 `03-TRACEABILITY` 反向索引逐个复查：创建链落点（`52`/`32`/`38`/`34`/`41`/`73`/`15`）已同步；休息链落点（`57`/`32`/`38`/`36`/`31`/`62`）已交；命中链落点（`33`/`54`/`65`）已转正；生命骰落点（`32`/`62`/`15` #3 + `Migrate_v8_to_v9`）已交；五链判据落点（`52` 第 5.2 节）已立。**已检查全部触碰上游的落点，需同步者均已同步** |
+| **未做（如实记录）** | ① **第三层尚未开工**（B16 第四层派生 / B17 资产替换 / B18 Windows 落地 / 内容导入批次，四条路线待挑）；② 引导内容 ⛔`OPEN-0251`、U 组其余四号 ⛔`OPEN-0248`/`0249`/`0250`/`0253` 仍 `[待系统设计]`；③ **行值全部留空**（⛔`OPEN-0008`/`OPEN-0016`/`OPEN-0019` 等）⇒ "契约齐备"**≠ 已实装 ≠ 能玩**（`[已实现]` 由 Windows 侧回填、`[已验证]` 由用户验收）；④ **冷却段写入**（`OPEN-0237` 已决）与 **`TYP-DAMAGE-TYPE` 第 14 类「内部衰竭」**（`OPEN-0228` 已决）留实装期同批补；⑤ **B15 系统层提交待用户确认后 push** |
 
 ## 2026-11-13 · 本层第三十三批（B14 UI/HUD 最小反馈 + MOD-INP 采集侧：十四模块全数转正 + 战斗态完整判据 + 设置面独立 + 意图通路）
 
