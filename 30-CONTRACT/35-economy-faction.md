@@ -9,6 +9,8 @@
   blocks="OPEN-0008 OPEN-0032 OPEN-0052 OPEN-0071 OPEN-0135 OPEN-0137 OPEN-0138 OPEN-0140 OPEN-0244 OPEN-0245 OPEN-0246 OPEN-0247"
 -->
 
+> 🧊 **第三十一批冻结（2026-11-13 · 需求库 `ADR-0030` D-8 · 本层 `ADR-S-0019`）**：用户裁定**暂时全面取消 NPC 阵营收税/袭击，阵营固定中立**，好感/限购/任务一并冻结。**本组冻结面**：`API-ECON-003`（关系读数）/`004`（缴保护费）/`005`（任务奖励）/`006`（袭击读数）/`007`（问询）/`API-ECON-DAILY` 的账单·欠费·问询·限购分支、§3 `JOB-RAID-ROLL` 执行体、`EVT-ECON-001/002/003`、`SM-SETTLEMENT-RELATION`、`RUN-ECON-RELATION` 关系面、`DT_EconCfg` 的 `BILL-*`/`RELATION-*`/`RAID-*`/`QUOTA-*`/`QUEST-*`/`SCALE-*` 行组。**保留面**：`API-ECON-001 QuotePrice`（去好感折扣/限购分支）/`002 ExecuteTrade`（去限购计数）/`EVT-ECON-004`、黑市、金币 `API-CHR-015`、`PRICE-*`/`FACTION-*` 行组。**冻结＝条目级停 `[设计中]`、原文 R10 留痕不删、签名与号段不动**；恢复须需求层另走 ADR + 本层复判（`ADR-S-0018` 复判触发 1–4 改为「冻结恢复触发」）。下方原 B12 正文保留作历史快照。
+>
 > 本文件的定义体是 `API-ECON-*` / `EVT-ECON-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。号段 `API-ECON-001~099`／`EVT-ECON-001~099` **由本批（B12）自己声明**（L10）。
 > **状态：`[契约已定]`**（2026-11-12 · B12）——本批写实转正（原 `[未开工]` 骨架留痕不删，R10）。口径依据（定价单函数三口径、好感落盘事实与派生轴、袭击相位档唯一掷骰、后果只转交、`SEC-ECON` 面、金币归 CHR）在 `ADR-S-0018`，字段名在 `71-structs-economy`，枚举在 `61-enums` 第 2.12 节，本文件不重抄。
 > **占位名兑现**：`02-REGISTRY` 与 `63`/`91` 原预留的 `API-ECON-PRICE`（"三口径同函数"）⇒ 兑现为 **`API-ECON-001 QuotePrice`**（原行留痕、号不回收，同 B10 `API-CLS-XP` 手法）。
@@ -38,8 +40,9 @@
 
 ## 2. 定义体
 
-### API-ECON-001  `QuotePrice`  [契约已定]（**唯一定价服务，三口径同函数**）
+### API-ECON-001  `QuotePrice`  [契约已定]（**唯一定价服务，三口径同函数**；🧊 好感折扣/限购分支冻结）
 - 上游：↑ `INT-PRICE` `INT-PRICE-BUY` `INT-PRICE-SELL` · `需/25-economy 第 3/5 节`
+> 🧊 第三十一批（需求库 D-8）：**保留**买/卖/黑市三口径定价；**好感折扣（友善 ×0.6）与限购约束分支冻结**——阵营固定中立 ×1.0，`RELATION-*`/`QUOTA-*` 行不消费，`bQuotaExceeded` 恒 false。签名不变。
 - 签名：`TYP-PRICE-QUOTE QuotePrice(FName ItemRowId, TYP-PRICE-KIND Kind, TYP-MERCHANT-KIND MerchantKind, FName FactionRowId, int32 Quantity) const`
 - 前置条件：`ItemRowId` 是内容表实存行（基准价值读 `63` 第 2.1 节 `BaseValueGold`）；`MerchantKind` 与 `Kind` 合法组合（黑市口径只配 `BLACK_MARKET` 商人）；**纯查询、零扣料、零金币变动**
 - 后置条件：返回逐件单价与总价；**作用域单点**——好感折扣（友善档买价 ×0.6，查 `RELATION-*` 行）与限购约束**只作用正规渠道**（`REGISTERED`/`SETTLEMENT`/`RESTAURANT`），`BLACK_MARKET` 不受好感约束（↑ `需/25-economy 第 5 节`）；买入折率（魅力斜率 + 下限）/卖出折半/黑市折价一律查 `PRICE-*` 行；卖出超限标记 `bQuotaExceeded`（F3 限购，查 `QUOTA-*` 行 + `QuotaUsed`）
@@ -48,8 +51,9 @@
 - 调用方清单：`MOD-UI`（交易预览）、`API-ECON-002`（执行前复核）
 - ⛔ 缺口：`OPEN-0032`（卖价适用范围，按"仅注册商人"保守实现标 ⛔）；`OPEN-0071`（枯竭浮动，`DRIFT-*` 空列）；`OPEN-0052`（餐馆溢价，`PREMIUM-*` 空列）；`OPEN-0008`（行值）
 
-### API-ECON-002  `ExecuteTrade`  [契约已定]
+### API-ECON-002  `ExecuteTrade`  [契约已定]（🧊 限购计数分支冻结）
 - 上游：↑ `INT-PRICE` `INT-BLACK-MARKET` · `需/25-economy 第 3/4/5 节` · `需/21-building 第 3.6.5 节`（限购）
+> 🧊 第三十一批（需求库 D-8）：**保留**买入入包/卖出移除/黑市被骗骰/金币转交；**F3 限购计数 `QuotaUsed++` 与超限转黑市分支冻结**（限购取消）。签名不变。
 - 签名：`TYP-TRADE-OUTCOME ExecuteTrade(FName ItemRowId, TYP-PRICE-KIND Kind, TYP-MERCHANT-KIND MerchantKind, FName FactionRowId, int32 Quantity, int64 InstanceId)`
 - 前置条件：`API-ECON-001` 报价仍成立；买入须金币足额（读 `API-CHR-015` 余额读数）；卖出须 `InstanceId` 实存且件数足；**黑市奇物只卖不直买**（↑ `OPEN-0171` ✅）
 - 后置条件：买入 = 经 `API-CHR-015` 扣金币 + 经 `API-ITEM-001 AcquireItem` 入包；卖出 = 经 `API-ITEM-002 RemoveItem` 移除 + 经 `API-CHR-015` 加金币 + 正规渠道 F3 限购计数 `QuotaUsed++`（超限部分转黑市口径）；**黑市被骗**经 `API-CHT-DIE`（`SAMPLING` 域，概率查 `PRICE-*` 行）掷一次，命中则金币两失（`bScammed=true`）；发 `EVT-ECON-004`
@@ -58,7 +62,8 @@
 - 调用方清单：`MOD-UI`（交易确认）、聚落贡品台/黑市交易桌设施交互（B8 设施侧转交）
 - ⛔ 缺口：`OPEN-0032`（卖价范围）；`OPEN-0246`（限购窗口刷新停 `[设计中]`，但**计数与超限转黑市可交**）；`OPEN-0008`（行值）
 
-### API-ECON-003  `GetRelationReadout`  [契约已定]
+### API-ECON-003  `GetRelationReadout`  🧊[设计中·冻结]（需求库第三十一批 `ADR-0030` D-8，好感固定中立）
+> 🧊 冻结：好感/欠费/账单/戒备/限购/袭击读数随阵营机制冻结；阵营固定中立 ×1.0，本接口停 `[设计中]`、零调用方。原文留痕。
 - 上游：↑ `INT-FACTION-DIPLOMACY` · `需/21-building 第 3.6.2/3.6.4 节`
 - 签名：`TYP-RELATION-READOUT GetRelationReadout(FName FactionRowId) const`
 - 前置条件：只读；F 档输入面已由 S6 产出（`API-BLD-DAILY-ASSESS`）
@@ -68,7 +73,8 @@
 - 调用方清单：`MOD-UI`（关系面板）、`JOB-RAID-ROLL`（守卫）、`API-ECON-001`（好感折扣）
 - ⛔ 缺口：`OPEN-0244`（归属判定式，F 档归属只读"已登记"）
 
-### API-ECON-004  `PayProtection`  [契约已定]
+### API-ECON-004  `PayProtection`  🧊[设计中·冻结]（需求库第三十一批 `ADR-0030` D-8，收税取消）
+> 🧊 冻结：保护费/收税全面取消，本接口停 `[设计中]`、零调用方。原文留痕。
 - 上游：↑ `INT-FACTION-DIPLOMACY` · `需/21-building 第 3.6.3 节`（金币 + 实物、延期 1 期）
 - 签名：`TYP-BILL-OUTCOME PayProtection(FName FactionRowId, TArray<TYP-ITEM-AMOUNT> GoodsOffered)`
 - 前置条件：当期账单存在（`BillDeadlineSimSeconds` 非哨兵）；金币足额（读 CHR 余额）；实物须该阵营范围内产出（↑ `需/21-building 第 3.6.3 节`，等价加工料折算查 `BILL-*` 行）；**不允许部分缴纳后再补**
@@ -78,7 +84,8 @@
 - 调用方清单：聚落贡品台设施交互（B8 设施侧转交）、`MOD-UI`
 - ⛔ 缺口：`OPEN-0135`（保护费数值，`BILL-*` 行值 ⛔`OPEN-0008`）
 
-### API-ECON-005  `ApplyFactionTaskReward`  [契约已定]（**任务系统接缝，本批零调用方**）
+### API-ECON-005  `ApplyFactionTaskReward`  🧊[设计中·冻结]（需求库第三十一批 `ADR-0030` D-8，阵营任务取消）
+> 🧊 冻结：阵营任务系统全面取消（原 `OPEN-0247` 接缝失去宿主），本接口停 `[设计中]`、零调用方。原文留痕。
 - 上游：↑ `INT-FACTION-DIPLOMACY` · `需/21-building 第 3.6.4 节`（任务 +1 档或当期减半）· `需/11-world 第 1.5.5 节`
 - 签名：`bool ApplyFactionTaskReward(FName FactionRowId, FName TaskRowId, FName RewardKindRowId)`
 - 前置条件：`TaskRowId` 已接取（`TaskKeys` 含该键）；`RewardKindRowId` ∈ `QUEST-REWARD-*` 行（+1 档／当期减半二选一，玩家交付时选；**不建枚举**，行 ID 承载，`ADR-S-0018` D-8）
@@ -88,7 +95,8 @@
 - 调用方清单：**本批零调用方**（任务接取/进度归需求层补定义体后接）
 - ⛔ 缺口：`OPEN-0247`（任务系统全库零定义体）
 
-### API-ECON-006  `GetRaidReadout`  [契约已定]
+### API-ECON-006  `GetRaidReadout`  🧊[设计中·冻结]（需求库第三十一批 `ADR-0030` D-8，袭击取消）
+> 🧊 冻结：袭击机制全面取消（原 `OPEN-0244`/`0245` 接缝失去宿主），本接口停 `[设计中]`、零调用方。原文留痕。
 - 上游：↑ `INT-FACTION-DIPLOMACY` · `需/21-building 第 3.6.4/3.6.5 节`
 - 签名：`TYP-RAID-READOUT GetRaidReadout(FName FactionRowId) const`
 - 前置条件：只读；F 档与归属已判定
@@ -98,7 +106,8 @@
 - 调用方清单：`MOD-UI`（威胁预警）、`JOB-RAID-ROLL`（判定前读）
 - ⛔ 缺口：`OPEN-0244`（归属判定式）；`OPEN-0245`（级别映射）
 
-### API-ECON-007  `ResolveInquiry`  [契约已定]
+### API-ECON-007  `ResolveInquiry`  🧊[设计中·冻结]（需求库第三十一批 `ADR-0030` D-8，跨档问询取消）
+> 🧊 冻结：跨档问询随收税/好感冻结，本接口停 `[设计中]`、零调用方。原文留痕。
 - 上游：↑ `INT-FACTION-DIPLOMACY` · `需/21-building 第 3.6.7 节`（跨档问询：登记缴费/承诺规模上限/拒绝）
 - 签名：`bool ResolveInquiry(FName FactionRowId, FName InquiryRowId, FName ChoiceRowId)`
 - 前置条件：问询已由 S7 触发（`InquiryDoneKeys` 不含该键）；F0→F1 与 F2→F3 各一次；`ChoiceRowId` ∈ `INQUIRY-CHOICE-*` 行（登记缴费/承诺规模上限/拒绝，**不建枚举**，行 ID 承载）
@@ -108,7 +117,8 @@
 - 调用方清单：聚落使者交互（B8 设施侧/表现层转交）、`MOD-UI`
 - ⛔ 缺口：-
 
-### API-ECON-DAILY  `DailySettlement(AnchorSimSeconds)`（= **S7**）  [契约已定]
+### API-ECON-DAILY  `DailySettlement(AnchorSimSeconds)`（= **S7**）  🧊[设计中·冻结]（需求库第三十一批 `ADR-0030` D-8）
+> 🧊 冻结：S7 的账单到期/欠费推进/问询触发/限购窗口刷新四分支随阵营机制冻结，本接口停 `[设计中]`；`SEQ-DAILY-TICK` S7 步同批冻结（`50-SEQ/53`）。原文留痕。
 - 上游：↑ `INT-FACTION-DIPLOMACY` `INT-PRICE` · `50-SEQ/53` S7 · `需/21-building 第 3.6.2/3.6.3/3.6.7 节`
 - 签名：`TYP-ECON-DAILY-OUTCOME DailySettlement(int64 AnchorSimSeconds)`
 - 前置条件：S0~S6 已按 `53` 跑完（**S6 先于 S7**：F 档在 S6 才最终确定）；幂等键 = S0 的 `AnchorSimSeconds`
@@ -118,8 +128,10 @@
 - 调用方清单：`JOB-DAILY-TICK`（唯一，经 `53` 步序）
 - ⛔ 缺口：`OPEN-0246`（限购窗口刷新分支）；`OPEN-0135`/`OPEN-0008`（行值）
 
-## 3. 袭击判定（`JOB-RAID-ROLL`，T3 相位档）
+## 3. 袭击判定（`JOB-RAID-ROLL`，T3 相位档）🧊[冻结]（需求库第三十一批 `ADR-0030` D-8，袭击全面取消）
 
+> 🧊 **整节冻结**：`JOB-RAID-ROLL` 停 `[设计中]`、零触发（`10-ARCH/13` 任务表第七行同批冻结）；`EVT-ECON-003` 不再发布；袭击队 Actor 生成（原归 B13）取消。原文留痕，恢复须另走 ADR。
+>
 > **本节是 `JOB-RAID-ROLL` 的执行体契约**（档位/宿主登记在 `10-ARCH/13` §3 任务表第七行，本文件不重抄）。每游戏夜判一次（订阅 `EVT-WRL-003` 黄昏沿），**不在日结算链内**（`SEQ-DAILY-TICK` I-9）。
 
 - **守卫**（全部可判定，缺一不判）：① F 档 ∈ {F2, F3}（读 S6 结论）② 基地归属该阵营（⛔`OPEN-0244` 判定式留接缝，只读"已登记归属"）③ 欠费 ∨ 戒备期（`ArrearsPeriods>0 ∨ bAlertActive`）④ 非无保护区域（极寒/地牢不判，↑ `需/11-world 第 1.5.1 节`）。
@@ -132,9 +144,9 @@
 
 | `EVT-*` | 载荷（`TYP-*`，禁止塞裸数值） | 发布方 | 主要订阅方 |
 |---|---|---|---|
-| `EVT-ECON-001` `OnRelationChanged` | `TYP-RELATION-CHANGED`（阵营行 ID + 前后好感档 + 原因行 ID + 绝对时刻） | `MOD-ECON`（`API-ECON-005`/`007`，唯一发布点） | `MOD-UI`（关系面板）、`MOD-BLD`（F 档重判输入） |
-| `EVT-ECON-002` `OnBillGenerated` | `TYP-BILL-GENERATED`（阵营行 ID + 账单截止绝对秒 + 出账/结清标记 + 绝对时刻） | `MOD-ECON`（`API-ECON-DAILY`/`004`） | `MOD-UI`（账单提示）、`MOD-SAV`（诊断导出，不存载荷） |
-| `EVT-ECON-003` `OnRaidRolled` | `TYP-RAID-ROLLED`（阵营行 ID + 命中布尔 + 候选级 + 绝对时刻；**不带后果结算**） | `MOD-ECON`（`JOB-RAID-ROLL`，唯一发布点） | `MOD-BLD`（砸毁转交）、`MOD-ITEM`（抢掠转交）、`MOD-UI`、B13（袭击队生成） |
+| `EVT-ECON-001` `OnRelationChanged` 🧊冻结 | `TYP-RELATION-CHANGED`（阵营行 ID + 前后好感档 + 原因行 ID + 绝对时刻） | 🧊 冻结：好感固定中立，`API-ECON-005`/`007` 停，本沿不再发布（需求库第三十一批 D-8） | `MOD-UI`、`MOD-BLD`（原订阅，冻结期不消费） |
+| `EVT-ECON-002` `OnBillGenerated` 🧊冻结 | `TYP-BILL-GENERATED`（阵营行 ID + 账单截止绝对秒 + 出账/结清标记 + 绝对时刻） | 🧊 冻结：收税取消，`API-ECON-DAILY`/`004` 停，本沿不再发布 | `MOD-UI`、`MOD-SAV`（冻结期不消费） |
+| `EVT-ECON-003` `OnRaidRolled` 🧊冻结 | `TYP-RAID-ROLLED`（阵营行 ID + 命中布尔 + 候选级 + 绝对时刻；**不带后果结算**） | 🧊 冻结：袭击取消，`JOB-RAID-ROLL` 停，本沿不再发布；B13 袭击队生成取消 | `MOD-BLD`、`MOD-ITEM`、`MOD-UI`、B13（冻结期不消费） |
 | `EVT-ECON-004` `OnTradeCompleted` | `TYP-TRADE-COMPLETED`（物品行 ID + 口径 + 金币增量 + 被骗布尔 + 绝对时刻） | `MOD-ECON`（`API-ECON-002`） | `MOD-UI`（交易反馈）、`MOD-SAV`（诊断导出，不存载荷） |
 
 **发布纪律**：① **只发事实沿**（好感变化/账单出账结清/袭击命中/交易完成），不发每帧进度；订阅方禁止轮询关系面自己做沿检测。② 载荷只带**身份 + 绝对时刻**，不带"该怎么反应"与派生倍率。③ 快进期间多次出账/命中 → **逐项各发一条**。④ 载荷**一律不落盘**（`71` 第 2.2 节）。

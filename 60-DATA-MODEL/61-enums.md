@@ -411,7 +411,8 @@
 - 持久化：**N**（调用参数）
 - 禁止：① 与 `TYP-PRICE-KIND` 互填（商人类型 ≠ 定价口径，黑市商人只配黑市口径）；② 加第五类（需求层只四类）
 
-#### TYP-RAID-TIER  `EAnjiaoRaidTier`  [契约已定]
+#### TYP-RAID-TIER  `EAnjiaoRaidTier`  🧊[冻结]（需求库第三十一批 `ADR-0030` D-8，袭击取消）
+> 🧊 冻结：袭击机制全面取消，本枚举三成员保留留痕、零消费（`TYP-PRICE-KIND`/`TYP-MERCHANT-KIND` 保留）；恢复须另走 ADR（`ADR-S-0019`）。
 - UE 类型：`UENUM(BlueprintType) : uint8`
 - 成员（**三级**）：`ALERT`（警戒队）、`TAX`（征税队）、`PILLAGE`（洗劫队）
 - 取值域语义：↑ `需/21-building 第 3.6.5 节`（三级编成）；**级别↔触发映射 ⛔`OPEN-0245`**（两稿冲突，不卡成员集）

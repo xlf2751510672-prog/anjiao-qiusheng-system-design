@@ -18,9 +18,9 @@
 
 | 上游 | 需求层状态 | 本组节点 | 实现归属 / 备注 |
 |---|---|---|---|
-| `INT-SPELL-SLOT` | `[已定 · 校准待定]` | `RUN-SPELL-SLOTS` + `API-MGC-003`/`004`/`005`/`006`（扣/还/读数） | **存"已用"派生剩余**（`ADR-S-0017` D-1）；逐环上限查 `DT_MgcCfg.SLOT-CAP-*`；**建造侧不占法术位**（`OPEN-0075` ✅已决，定义归 `14-magic`）；恢复调度 ⛔`OPEN-0242` |
+| `INT-SPELL-SLOT` | `[已定 · 校准待定]` | `RUN-SPELL-SLOTS` + `API-MGC-003`/`004`/`005`/`006`（扣/还/读数） | **存"已用"派生剩余**（`ADR-S-0017` D-1）；逐环上限查 `DT_MgcCfg.SLOT-CAP-*`；**建造侧不占法术位**（`OPEN-0075` ✅已决，定义归 `14-magic`）；恢复调度 ✅`OPEN-0242` 已决（需求库第三十一批 D-2：串行低→高＋长休全环位） |
 | `INT-SPELL-DC` | `[已定]` | `API-MGC-001 SpellSaveDC` / `002 SpellAttackBonus`（**纯函数**） | DC = 8+熟练+施法调整值；熟练转调 `API-CHT-002`、施法属性经 `API-CHR-001`/`002`、类别读 `API-CLS-009`（`MOD-CLS` 不反向依赖，`ADR-S-0016` D-8） |
-| `INT-CONCENTRATION` | `[已定]` | `SM-CONCENTRATION`（`40-STATE/46`）+ `API-MGC-008`/`011` | 同时仅一个、新专注替换、死亡清空；受击中断首版只交**单次 ≥30% 下界**（⛔`OPEN-0241` 窗口） |
+| `INT-CONCENTRATION` | `[已定]` | `SM-CONCENTRATION`（`40-STATE/46`）+ `API-MGC-008`/`011` | 同时仅一个、新专注替换、死亡清空；受击中断**单次 ≥20% MaxHp 即触发**（✅`OPEN-0241` 已决，需求库第三十一批 D-1：30%→20%、单次不累计；~~原单次 ≥30% 下界~~ 作废留痕） |
 | `INT-SPELL-COOLDOWN` | `[已定]` | `API-MGC-009`/`010` + **`EXP-COOLDOWN`**（留痕：原 `JOB-COOLDOWN-TICK` 号不改派） | 戏法全局 2s／单法术独立 20s／反应类各自 20s 无动作速度；加速只缩冷却、施放时定值（`ADR-S-0017` D-2）；**零新 `JOB-*`** |
 | `INT-HALF-CASTER` | `[已定]` | `API-MGC-003`（半施法者逐环减半四舍五入、最高 3 环） | 入参「全施法者同等级数量」由本批从 `SLOT-CAP-*` 表提供；`API-CLS-009` 签名不动 |
 | `INT-BUFF-SLOT` | `[已定]` | `RUN-BUFF-SLOTS` + `API-MGC-012`~`015`（**唯一入料口**） | 三独立来源槽（料理/药剂/灵药）+ 法术增益列表；合算唯一 `API-CHT-003`；`MOD-FOOD`/`MOD-ITEM` 零槽字段（`GWT-FOOD-10`） |
@@ -81,25 +81,26 @@
 - 调用方清单：`API-MGC-010`（施法）；`SPELL_SLOT` 驱动设施激活经施法入口间接调
 - ⛔ 缺口：-
 
-#### API-MGC-005 / 006  `SettleSlotRecovery` ｜ `RequestSlotRecovery`  [契约已定]（**恢复完成唯一入口**；调度 ⛔`OPEN-0242`）
-- 上游：↑ `INT-SPELL-SLOT` · `需/12-character 第 3.5.1 节`（每 N 环耗 2×N 饥饿、5×N 秒）· `INT-RING-TIER`
+#### API-MGC-005 / 006  `SettleSlotRecovery` ｜ `RequestSlotRecovery`  [契约已定]（**恢复完成唯一入口**；调度 ✅`OPEN-0242` 已决）
+- 上游：↑ `INT-SPELL-SLOT` · `需/12-character 第 3.5.1 节`（每 N 环耗 2×N 饥饿、5×N 秒）· `INT-RING-TIER` · `需/14-magic 第 4.4 节`（需求库第三十一批 `ADR-0030` D-2：**串行按环位从低到高**；长休一次性回满全部环位、绕过阈值）
+> ✅ `OPEN-0242` 已决（需求库第三十一批 D-2）：多请求**串行、按环位从低到高**排队；**长休批量回满全部环位**（绕过饥饿/理智阈值，长休特例）。本层补调度闸门与长休批量入口（长休 caller 归 B15），签名不动。
 - 签名：`TYP-SLOT-RECOVERY-OUTCOME SettleSlotRecovery(int32 Ring)`（`EXP-RECOVERY` 回调）；`bool RequestSlotRecovery(int32 Ring)`（显式请求）
 - 前置条件：`006` 查 `API-CHR-007` 闸门位（`RingRecoveryBlock`：饥饿<50 全阻／理智<80 阻偏高阶／<20 全阻，偏高/偏低阶经 `API-CHR-012`）+ 剩余 < 上限；`005` 只准由 `JOB-EXPIRY-TICK` 的 `EXP-RECOVERY` 回调调用
 - 后置条件：`006` = 经 `API-CHR-008` 扣 2×N 饥饿（原子，不足即拒）+ 投一项 `EXP-RECOVERY`（截止 now+5×N）；`005` = `SpentSlots[Ring]--` + 发 `EVT-MGC-004`。**恢复非自动**（↑ `需/13-combat:269`）⇒ 显式请求口径
 - 幂等 / 副作用：`005` 按队列项消费幂等；`006` 非幂等（扣饥饿 + 投队列）
-- 失败语义：闸门阻断/剩余已满/饥饿不足 → `006` 返回 false + 无副作用；`005` 被非回调方调用 → 断言。**多请求并行/排队顺序、长休"部分环位"批量恢复 ⛔`OPEN-0242` 不实现**（本批各请求独立事务）
-- 调用方清单：`006` ← `MOD-UI`（恢复按钮）/施法编排；`005` ← `JOB-EXPIRY-TICK`（唯一）；长休批量 caller 归 B15（⛔`OPEN-0242`）
-- ⛔ 缺口：`OPEN-0242`（调度与长休数量）/`OPEN-0008`（成本行值）
+- 失败语义：闸门阻断/剩余已满/饥饿不足 → `006` 返回 false + 无副作用；`005` 被非回调方调用 → 断言。**多请求串行按环位从低到高**（✅`OPEN-0242` 已决，需求库第三十一批 D-2）；长休批量回满全部环位（绕过阈值）
+- 调用方清单：`006` ← `MOD-UI`（恢复按钮）/施法编排；`005` ← `JOB-EXPIRY-TICK`（唯一）；长休批量 caller 归 B15（✅`OPEN-0242` 已决）
+- ⛔ 缺口：`OPEN-0008`（成本行值）；~~`OPEN-0242`（调度与长休数量）~~ ✅已决（需求库第三十一批 D-2）
 
-#### API-MGC-007  `SetMemorizedSpells`  [契约已定]（**容量校验可交；选取窗口 ⛔`OPEN-0243`，本批零调用方**）
-- 上游：↑ `需/14-magic 第 4.1 节`（记忆法术位 = 等级+施法调整值+4，取整下限）
+#### API-MGC-007  `SetMemorizedSpells`  [契约已定]（**容量校验可交；选取窗口 ✅`OPEN-0243` 已决＝随时可换**）
+- 上游：↑ `需/14-magic 第 4.1 节`（记忆法术位 = 等级+施法调整值+4，取整下限；需求库第三十一批 `ADR-0030` D-3：**随时可换**，非战斗态、未维持专注时容量内自由更换）
 - 签名：`bool SetMemorizedSpells(TConstArrayView<FName> SpellRowIds)`
-- 前置条件：集合大小 ≤ 记忆容量（派生）；每项是 `DT_Spells` 已登记行且属本职业 `class_list`；**选取/更换窗口守卫 ⛔`OPEN-0243` 未实现**
+- 前置条件：集合大小 ≤ 记忆容量（派生）；每项是 `DT_Spells` 已登记行且属本职业 `class_list`；**窗口守卫＝非战斗态 ∧ 未维持专注**（✅`OPEN-0243` 已决，读 `API-INP-005`/`API-MGC-008`；战斗态/专注中拒绝）
 - 后置条件：整批写 `MemorizedSpellRowIds`（**原子**，任一非法即整批拒绝）；只存选择、不存容量
 - 幂等 / 副作用：非幂等（写选择集）；同集合重复调用短路
-- 失败语义：超容量/含非法行 → 返回 false + 断言 + 零写入；**窗口未定前本批不接调用方**（初始记忆与更换时机等 `OPEN-0243`）
-- 调用方清单：**本批零调用方**（B15 创建链/B14 更换入口待 `OPEN-0243` 关闭后接）
-- ⛔ 缺口：`OPEN-0243`（选取/更换窗口）
+- 失败语义：超容量/含非法行/战斗态/专注维持中 → 返回 false + 断言 + 零写入（✅`OPEN-0243` 已决＝随时可换，非战斗未专注时自由更换）
+- 调用方清单：B15 创建链（初选）/B14 更换入口（✅`OPEN-0243` 已决，可接）
+- ⛔ 缺口：~~`OPEN-0243`（选取/更换窗口）~~ ✅已决（需求库第三十一批 D-3＝随时可换）
 
 ### 2.2 施法与专注面
 
@@ -314,7 +315,7 @@
 - **GWT-MGC-03**（派生量不落盘 + 存已用）：Given 全工程，When grep `RUN-SPELL-SLOTS`/`RUN-BUFF-SLOTS` 中名为 `CapByRing|RemainingByRing|MemorizeCap|ConcentrationState|CooldownRemaining|BuffRemaining` 的字段，Then 命中 = 0；法术位持久化只有 `SpentSlots`（已用）+ `MemorizedSpellRowIds` + `ConcentrationSpellRowId`；迁移补空 `TMap` 即满法术位（不反推配置表）。
 - **GWT-MGC-04**（叠加单点 + 增益唯一入料口）：Given 全工程，When grep `MOD-MGC`/`MOD-FOOD`/`MOD-ITEM` 内的"池内取最高/池间相加/比率连乘"实现，Then 命中 = 0（唯一 `API-CHT-003`）；When grep `MOD-FOOD`/`MOD-ITEM` 内对 `RUN-BUFF-SLOTS` 的赋值点，Then 命中 = 0（只经 `API-MGC-012` 转交）；Given 吃无增益料理，When 调 `API-MGC-012` 空请求，Then 当前 buff 不变。
 - **GWT-MGC-05**（无裸数值 + 零新 JOB）：Given 本组 MGC 正文、`20-MODULE/24` 与 `MOD-MGC` 实现，When grep 冷却/恢复成本/专注阈值/增益数值类字面量（不含 `[技术值]` 与行 ID），Then 命中 = 0；When grep `MOD-MGC` 内 `JOB-`/`FTimerHandle|SetTimer|Tick(`，Then 命中 = 0（冷却/恢复/增益全走 `JOB-EXPIRY-TICK` 三类）。
-- **GWT-MGC-06**（接缝不猜值）：Given `DT_MgcCfg` 的 `CONCENTRATION-*` 窗口组为空、`SLOT-CAP-*` 缺行，When 启动 `SEQ-BOOT` 并分别触发 ①一次累计小伤害的专注中断判定 ②一次法术位读数，Then ①不实现累计判定（只单次下界）并报 `OPEN-0241`、②断言报 `OPEN-0008`/`OPEN-0021`；**不得**自定窗口 N 秒或默认法术位表（L3）。
+- **GWT-MGC-06**（接缝不猜值）：Given `DT_MgcCfg` 的 `SLOT-CAP-*` 缺行，When 启动 `SEQ-BOOT` 并触发一次法术位读数，Then 断言报 `OPEN-0008`/`OPEN-0021`；**不得**默认法术位表（L3）。专注中断 ✅`OPEN-0241` 已决（需求库第三十一批 D-1）：**单次 ≥20% MaxHp 即触发体质豁免、不累计、无窗口**；~~原累计窗口判定报 OPEN-0241~~ 作废留痕。
 - **GWT-MGC-07**（三轨等价）：Given 同一起点，When 分别走 ①逐帧推进 ②`API-WRL-008` 快进 ③存 → 读档，Then 三者的法术位剩余、专注态、增益列表、冷却/恢复到期结算次数逐项相等；快进跨 N 个到期时刻 → 恰结算 N 次。
 - **GWT-MGC-08**（单法术冷却独立 + 加速只缩冷却）：Given 施放法术 A，When 查法术 B 的冷却，Then B 不受影响（单法术独立）；Given 加速生效，When 施放，Then 冷却截止按比率缩短、动作速度执行窗口恒定不缩（↑ `需/14-magic 第 4.6 节`）；戏法全局冷却项被任一戏法施放覆盖重投。
 - **GWT-MGC-09**（DC/攻击骰单点 + 不反向依赖）：Given 全工程，When grep `MOD-MGC` 内的熟练加值公式实现，Then 命中 = 0（转调 `API-CHT-002`）；When grep `MOD-CLS` 内对 `MOD-MGC`/`RUN-SPELL-SLOTS` 的依赖，Then 命中 = 0（`ADR-S-0016` D-8）；DC = 8+熟练+施法调整值逐档与 ↑ 相等。

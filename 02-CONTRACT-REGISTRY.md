@@ -2,7 +2,7 @@
   upstream="INT-GAME-DAY INT-UNIT-SCALE INT-FOOTPRINT INT-ZONE-DIFFICULTY INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-AC INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-ACTION-SPEED INT-STAND-STILL INT-SLOT INT-STACK INT-INVENTORY INT-SPOILAGE-MODEL INT-RARITY-LADDER INT-QUALITY-TIER INT-PRICE INT-FACTION-DIPLOMACY INT-SPELL-SLOT INT-BUFF-SLOT INT-DURA-MODEL INT-SC-TRAILEFFECT INT-TIER INT-BODY-SIZE INT-SAVE INT-PROFICIENCY INT-SPELL-DC INT-DAMAGE-TYPE INT-CONCENTRATION INT-SPELL-COOLDOWN INT-RING-TIER INT-HALF-CASTER INT-DISEASE INT-LEVEL-CAP INT-PROJECTILE INT-DRIVE INT-CRAFT-MULT INT-HUNGER-RATE INT-PRICE-BUY INT-PRICE-SELL INT-HOSTILITY INT-GATHER-METHOD INT-CARCASS-SPOIL INT-BLACK-MARKET INT-DEMAND-DRIFT INT-RESTAURANT-PREMIUM INT-SANITY-POOL"
   req_src="需/40-INTERFACE.md"
   provides="API-* EVT-* SM-* SEQ-* TYP-* RUN-* JOB-*" consumes="INT-*"
-  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0008 OPEN-0024 OPEN-0179 OPEN-0235"
+  load_with="00-ENTRY 01-MODULE-MAP" blocks="OPEN-0008 OPEN-0024 OPEN-0235 OPEN-0248 OPEN-0249 OPEN-0250 OPEN-0251 OPEN-0252 OPEN-0253 OPEN-0254"
 -->
 
 # 02-CONTRACT-REGISTRY · 本层契约注册表
@@ -179,7 +179,7 @@
 | `FORM-STACK-01` | `[已定]` | 撑胀 → **移速比率贡献项** → `API-CHT-003`；体力恢复修正 → `API-CHR-009` | 本组零叠加规则、零求和、零阈值比较；**撑胀不占增益位** |
 | ⛔ **仓储减缓倍率的作用轴与数值** | 需求层未指派 · B5 已立 | `API-FOOD-013` 的 span 合成式 + `SlowdownSourceRowId` 入参 + `DT_FacilityCfg` 减缓列组（**空列**） | `OPEN-0231`／`OPEN-0232`；`SlowdownSourceRowId` **为空即无减缓**⇒ 无仓储路径**照常可跑**，非空而缺行即断言报号，**禁止**按"倍率 = 1"续跑 |
 | ⛔ **行数据导入的执行面** | `[已决 · 未开工]` | `DT_FoodCfg` 全部行组的**列与行 ID 形状本批已定、值一律留空** | `OPEN-0008`；缺行即 `SEQ-BOOT` 断言报号（`GWT-FOOD-07`），**不猜值**（`ADR-S-0012` D-2） |
-| ⛔ **制作域账目** | 已约定延后 | 本组无节点占位 | `OPEN-0179`；待用户拍板，本批不推进 |
+| ~~⛔ **制作域账目**~~ ✅已决 | 需求库第三十一批 `ADR-0030` D-11 | 本组无节点占位 | `OPEN-0179` ✅已收敛（七块 205 条）；数据管线按"表为准"，待拍板项清零 |
 | ⛔ **体力恢复的取整口径** | 需求层 `[待定]` · B3 已立 | `API-FOOD-015`/`010` 交出的千分比与整型量**不自行取整** | `OPEN-0223`；取整只在 `MOD-CHR` 一处按 `DT_PressureCfg.RoundingMode` 落 |
 
 ### 需求层 `ADR-0028` 新立六接口 → 本层落点（2026-11-12 第二十七批同步）

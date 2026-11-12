@@ -69,7 +69,7 @@
 - ⛔ 缺口：-
 
 ### API-CHT-002  `ProficiencyBonusOf(Level)`  [契约已定]
-- 上游：↑ `INT-PROFICIENCY`（三档与跃迁点）
+- 上游：↑ `INT-PROFICIENCY`（**四阶 +1/+2/+3/+4，锚定 1/5/9/12 级**；需求库第三十一批 `ADR-0030` D-4，武器与法术统一绑定角色。~~原三档 +2/+3/+4 跃迁 1/5/9~~ 作废留痕）
 - 签名：`static int32 ProficiencyBonusOf(int32 Level)`
 - 前置条件：`Level ≥ 1`；等级上界 ↑ `INT-LEVEL-CAP`
 - 后置条件：档位与跃迁点一律 ↑ 需求层，本组不重抄（`15-class` 侧的复述属需求层自身 R1 清理项）

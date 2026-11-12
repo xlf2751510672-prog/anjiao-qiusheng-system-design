@@ -18,7 +18,7 @@
 | 上游 | 需求层状态 | 本组节点 | 实现归属 / 备注 |
 |---|---|---|---|
 | `INT-LEVEL-CAP` | `[已定]` | `API-CLS-001`（`LevelCap` 派生）+ `RUN-CLS-PROGRESSION.Level` | 12 级封顶；**不建 `TYP-LEVEL` 枚举**（把 `int32` 值域包装成枚举零信息量，`ADR-S-0016` D-8）；`02` 第 127 行占位名 `TYP-LEVEL` 就此处置 |
-| `INT-PROFICIENCY` | `[已定]` | `API-CLS-004`（**转调 `API-CHT-002 ProficiencyBonusOf`**）+ `API-CLS-010` | 加值三档 ↑ `需/15-class 第 5.3 节`；本组**不第二次实现**加值公式（L1） |
+| `INT-PROFICIENCY` | `[已定]` | `API-CLS-004`（**转调 `API-CHT-002 ProficiencyBonusOf`**）+ `API-CLS-010` | 加值**四阶 +1/+2/+3/+4 锚定 1/5/9/12** ↑ `需/15-class 第 5.3 节`（需求库第三十一批 `ADR-0030` D-4，武器法术统一绑定角色）；本组**不第二次实现**加值公式（L1） |
 | `INT-HALF-CASTER` | `[已定]` | `API-CLS-009`（施法者类别 + 最高环位 + 取整规则形状） | 减半后四舍五入、至少 0、12 级内最高 3 环；**入参「全施法者同等级数量」由 B11 提供** ⇒ 本组不反向依赖 `MOD-MGC`；法术位表归 B11 `SEC-MGC` |
 | `INT-DIE-ROLL` / `INV-01` | `[已定]` | 本组**零随机数自掷** | 生命骰**不掷骰**、一律取固定值（↑ `需/15-class:42` `[已定]`）⇒ `API-CLS-003` 是纯查表；回气治疗量 `1d10+等级` 的骰由调用方经 `API-CHT-DIE` 掷，本组只出次数与等级 |
 | `FORM-STACK-01` | `[已定]` | `API-CLS-007`／`013`（**只出 `TYP-STACK-CONTRIBUTION`**） | 战斗风格与攻击间隔比率都投 `API-CHT-003` 求值，本组**不出最终值**、不自实现"池内取高／池间相加／比率相乘" |
@@ -26,7 +26,7 @@
 | `INT-ZONE-DIFFICULTY` → 经验曲线 | `[已定]` | `API-CLS-002`（XP 查 `DT_ClassCfg.XP-*`／`XP-SRC-*` 行） | 数据在 ↑ `需/15-class 第 5.3/5.4 节`；曲线 `[已定]`、**七来源值 `[初值]`** ⛔`OPEN-0019` |
 | ⛔ **武器专精档位序** | 需求层 Lv12 只写「+1 档」，档位序与效果未裁 | `API-CLS-008` **只回选择** | `OPEN-0236`；`MASTERY-*` 整组空列 + 缺行断言报号；**不得借用 `需/23-ecology:113` 的生物骰梯当玩家武器梯**（`ADR-S-0016` 否决项 F） |
 | ⛔ **先攻** | 需求层 `15-class:138` 原文 `[已定]`，但**用户裁定取消** | **不在本组**（零入口） | `OPEN-0235` ✅已决；「被偷袭时 AC +2」保留（走 `FEATURE-*` → `API-CHT-004`），「遭遇开始 3s」窗口起点并入 ⛔`OPEN-0018` |
-| `SEQ-EXTRACT` / ⛔ 逐层掉落概率表 / ⛔ 保险定价 | 需求层 `26-dungeon 第 5 节` 已定 / `OPEN-0139` / `OPEN-0203` | **DUN 半边，归 B13** | 本批**零改动**：`API-DUN-*` 骨架与三处接缝原样保留 |
+| `SEQ-EXTRACT` / 逐层掉落概率表 / 保险定价 | 需求层 `26-dungeon 第 5 节` 已定 / `OPEN-0139` ✅已决（需求库第三十一批 D-12，565 接缝转骰式）/ `OPEN-0203` ✅已决（D-9，200/300+13%·8%/15% 按实际带出） | **DUN 半边，归 B13** | 掉落/保险锚点**已解除**（B13 可写实，不再留 ⛔）；`API-DUN-*` 骨架待 B13 写实 |
 
 **通用约定**：① 本组只持 `RUN-CLS-PROGRESSION`（writer 唯一 `MOD-CLS`），**对 `RUN-CHR-ATTRIBUTES` 的赋值点 = 0**（`ADR-S-0016` D-4）；② 一切"上限／剩余／加值／环位"都是**派生**，查 `DT_ClassCfg` 行现算，**零落盘**；③ 职业／子职／风格／能力／熟练／经验来源一律 **`FName` 行 ID**，禁 `FString`、禁枚举、禁数组下标；④ 时刻一律**绝对模拟秒**，禁倒计时字段；**秒级**量直接映射 `SimSeconds` 增量（1 模拟秒 = 1 实时秒是 `[技术值]`，`ADR-S-0008` D-1），`API-WRL-007` 只管**天／游戏日**换算（`91-GLOSSARY` 第 109 行 B10 收窄口径）；⑤ 本组**零 `SpawnActor`**、**零 `JOB-*` 新增**（成长无周期节拍，升级是事件驱动）。
 
@@ -57,7 +57,7 @@
 ### 2.2 熟练与施法者类别
 
 #### API-CLS-004 / 010  `GetProficiencyBonus` ｜ `IsProficient` ｜ `SetProficiencies` ｜ `GetProficiencyRows`  [契约已定]
-- 上游：↑ `INT-PROFICIENCY` · ↑ `需/15-class 第 5.3 节`（+2／+3／+4 三档 `[已定]`）
+- 上游：↑ `INT-PROFICIENCY` · ↑ `需/15-class 第 5.3 节`（**四阶 +1/+2/+3/+4 锚定 1/5/9/12** `[已定]`，需求库第三十一批 `ADR-0030` D-4；~~原 +2/+3/+4 三档~~ 作废留痕）
 - 签名：`int32 GetProficiencyBonus()`；`bool IsProficient(FName ProficiencyRowId)`；`bool SetProficiencies(TConstArrayView<FName> RowIds)`；`TArray<FName> GetProficiencyRows()`
 - 前置条件：`SetProficiencies` 只在**创建时与升级窗口**可调（可选集查 `PROF-*` 行）；`RowIds` 不得含未登记行
 - 后置条件：`GetProficiencyBonus` **转调 `API-CHT-002 ProficiencyBonusOf(Level)`**（`33`，B4 已交），本组**零第二处实现**；`ProficiencyRowIds` 落盘的是**选择集**、不是加值
@@ -118,7 +118,7 @@
 - 幂等 / 副作用：**幂等**（同一休息周期内重复调用短路，不重复发沿）；副作用 = 写 `FeatureUses` + 发沿
 - 失败语义：无（空集清零是合法操作）
 - 调用方清单：**本批零调用方**——「长休完成／短休完成」的触发点在休息时序（**B15**，`ADR-S-0016` D-8 推论二）；本批只交入口
-- ⛔ 缺口：`FEATURE-*` 恢复节拍列值 ⛔`OPEN-0008`；休息时长（长休 18 min）↑ `需/13-combat 第 2.3.8 节`，本组不复述
+- ⛔ 缺口：`FEATURE-*` 恢复节拍列值 ⛔`OPEN-0008`；长休口径 ↑ `需/13-combat 第 2.3.8 节`（需求库第三十一批 `ADR-0030` D-2：**帐篷/睡袋可长休、直接跨夜快进、回大量 HP/理智/全部法术环位**；~~原长休 18 min~~ 作废留痕），本组不复述；长休触发点归 B15
 
 ### 2.5 贡献项出口（**只出贡献项，不出最终值**）
 
