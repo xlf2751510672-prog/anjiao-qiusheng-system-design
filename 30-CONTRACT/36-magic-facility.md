@@ -1,22 +1,31 @@
 # 契约组：法术位与设施驱动契约组
 
-<!--HEAD id="CG-MAGIC" kind="contract" status="设计中" max_lines="200"
-  upstream="INT-SPELL-SLOT INT-SPELL-DC INT-CONCENTRATION INT-SPELL-COOLDOWN INT-HALF-CASTER INT-BUFF-SLOT INT-DRIVE INT-TIER INT-DURA-MODEL INT-FOOTPRINT INT-CRAFT-MULT INT-SPOILAGE-MODEL INT-PROJECTILE INT-HUNGER INT-VIGOR INT-GAME-DAY INV-02 INV-04 可运行必需"
-  req_src="需/40-INTERFACE.md 第六节 需/20-SYSTEM/21-building.md 第 1.3 节 第 3 节 第 4.0.5 节 第 4.2.1 节 第 4.10 节 第 8 节 需/20-SYSTEM/24-equip-item.md 第 3.4.1 节 第 3.4.2 节 需/10-CORE/11-world.md 第 6.2.1 节"
-  provides="API-MGC-* API-BLD-001 API-BLD-002 API-BLD-003 API-BLD-004 API-BLD-005 API-BLD-006 API-BLD-007 API-BLD-008 API-BLD-009 API-BLD-010 API-BLD-011 API-BLD-012 API-BLD-013 API-BLD-014 API-BLD-015 API-BLD-016 API-BLD-017 API-BLD-018 API-BLD-019 API-BLD-020 API-BLD-DAILY API-BLD-DAILY-ASSESS EVT-BLD-001 EVT-BLD-002 EVT-BLD-003 EVT-BLD-004"
-  consumes="MOD-MGC MOD-BLD MOD-FOOD MOD-ITEM MOD-CHR MOD-WRL MOD-SAV MOD-UI MOD-ECON"
-  load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0014-facility-production.md 60-DATA-MODEL/67-structs-facility.md 60-DATA-MODEL/61-enums.md 30-CONTRACT/32-attributes.md 30-CONTRACT/34-container-item.md 30-CONTRACT/39-food-craft.md 40-STATE/44-facility-equip-dura.md 50-SEQ/53-daily-tick.md 50-SEQ/55-craft-flow.md"
-  blocks="OPEN-0008"
+<!--HEAD id="CG-MAGIC" kind="contract" status="契约已定" max_lines="350"
+  upstream="INT-SPELL-SLOT INT-SPELL-DC INT-CONCENTRATION INT-SPELL-COOLDOWN INT-HALF-CASTER INT-BUFF-SLOT INT-RING-TIER INT-DISEASE INT-DRIVE INT-TIER INT-DURA-MODEL INT-FOOTPRINT INT-CRAFT-MULT INT-SPOILAGE-MODEL INT-PROJECTILE INT-HUNGER INT-VIGOR INT-GAME-DAY FORM-STACK-01 INV-01 INV-02 INV-04 INV-07 可运行必需"
+  req_src="需/40-INTERFACE.md 第六节 需/10-CORE/14-magic.md 第 4.1~4.6 节 需/20-SYSTEM/21-building.md 第 1.3 节 第 3 节 第 4.0.5 节 第 4.2.1 节 第 4.10 节 第 8 节 第 10 节 需/20-SYSTEM/24-equip-item.md 第 3.4.1 节 第 3.4.2 节 第 7.2 节 需/20-SYSTEM/22-food.md 第 4.1 节 需/10-CORE/11-world.md 第 6.2.1 节 需/10-CORE/12-character.md 第 3.5.1 节"
+  provides="API-MGC-001 API-MGC-002 API-MGC-003 API-MGC-004 API-MGC-005 API-MGC-006 API-MGC-007 API-MGC-008 API-MGC-009 API-MGC-010 API-MGC-011 API-MGC-012 API-MGC-013 API-MGC-014 API-MGC-015 EVT-MGC-001 EVT-MGC-002 EVT-MGC-003 EVT-MGC-004 API-BLD-001 API-BLD-002 API-BLD-003 API-BLD-004 API-BLD-005 API-BLD-006 API-BLD-007 API-BLD-008 API-BLD-009 API-BLD-010 API-BLD-011 API-BLD-012 API-BLD-013 API-BLD-014 API-BLD-015 API-BLD-016 API-BLD-017 API-BLD-018 API-BLD-019 API-BLD-020 API-BLD-DAILY API-BLD-DAILY-ASSESS EVT-BLD-001 EVT-BLD-002 EVT-BLD-003 EVT-BLD-004"
+  consumes="MOD-MGC MOD-BLD MOD-FOOD MOD-ITEM MOD-CHR MOD-CLS MOD-CHT MOD-WRL MOD-SAV MOD-UI MOD-ECON MOD-INP"
+  load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0014-facility-production.md 95-DECISION/51-ADR/ADR-S-0017-magic-buff-slots.md 60-DATA-MODEL/70-structs-magic.md 60-DATA-MODEL/67-structs-facility.md 60-DATA-MODEL/61-enums.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 30-CONTRACT/38-progression-dungeon.md 30-CONTRACT/39-food-craft.md 40-STATE/44-facility-equip-dura.md 40-STATE/46-concentration.md 50-SEQ/53-daily-tick.md 50-SEQ/55-craft-flow.md"
+  blocks="OPEN-0008 OPEN-0018 OPEN-0021 OPEN-0030 OPEN-0241 OPEN-0242 OPEN-0243"
 -->
 
-> 本文件的定义体是 `API-MGC-*`／`API-BLD-*`／`EVT-BLD-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。
-> **状态：分裂交付** —— BLD 半边 `[契约已定]`（2026-11-11 · B8），MGC 半边仍 `[未开工]`（归 B11）⇒ **整卡 HEAD 记 `[设计中]`**（L7：只有整卡 `[契约已定]` 才可整文件交实装；实装侧按**逐条**状态取用）。口径依据（时间单位读法、腐坏与进度全派生、到期队列兑现生产节拍、设施身份与生成权、`SEC-FACILITY` 面形状）在 `ADR-S-0014`，字段名在 `67-structs-facility`，本文件不重抄。
+> 本文件的定义体是 `API-MGC-*`／`API-BLD-*`／`EVT-MGC-*`／`EVT-BLD-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。号段 `API-MGC-001~099`／`EVT-MGC-001~099` **由本批（B11）自己声明**（L10）。
+> **状态：`[契约已定]`**（2026-11-12 · B11）—— BLD 半边 `[契约已定]`（B8）＋ **MGC 半边本批写实**（`API-MGC-001~015` + `EVT-MGC-001~004`）⇒ **整组转正**（原"分裂交付／整卡 `[设计中]`"留痕不删，R10）。MGC 口径依据（法术位存已用派生剩余、冷却/恢复/增益全走统一到期队列、专注互斥唯一与受击下界、增益三独立槽＋法术列表、DC 纯函数转调、`SEC-MGC` 面）在 `ADR-S-0017`，字段名在 `70-structs-magic`，枚举在 `61-enums` 第 2.11 节，本文件不重抄。BLD 口径仍在 `ADR-S-0014`／`67-structs-facility`。
+> ⚠ **MGC 半边准入范围**：本批**三处条目级接缝**（均 `[待系统设计]`、不需用户拍板）——① ⛔`OPEN-0241` 专注受击中断只交**单次 ≥30% MaxHp 下界**，累计窗口不实现（`CONCENTRATION-*` 窗口组空列）；② ⛔`OPEN-0242` 法术位恢复只交**单次显式请求事务**，多请求调度与长休批量恢复不实现；③ ⛔`OPEN-0243` 记忆法术只交**容量校验**，选取/更换窗口不实现（`API-MGC-007` 本批零调用方）。另有既有 ⛔`OPEN-0018`（反应类触发窗口）/`OPEN-0030`（沉默术禁魔边界）/`OPEN-0021`（法术位表校准）/`OPEN-0008`（行值）。**其余 MGC 条目全数可交实装**；缺口关闭后**只填表或补一条守卫**，签名与调用方一字不动。
 > ⚠ **准入范围**：本组**没有整条不准入实装的契约条**，只有**两条只准交一半**——① ✅已解除〔`ADR-0028`〕`OPEN-0231`／`OPEN-0232` 使 `API-BLD-015` 只准交**来源行 ID 的读写**，倍率值与作用轴**零字段**（`SlowdownSourceRowId` 为空即无减缓 ⇒ 无仓储路径照常可跑）；② ✅已解除〔`ADR-0028`〕`OPEN-0233` 使 `API-BLD-020` 只准交**只读产能读数**，蒸汽房／隔离棚／焚化炉／剥皮架的"解除中毒／疾病""疾病不扩散""消除疾病源"三类**效果一律不实现**、`DT_FacilityCfg` 的 `MEDICAL-*` 组留空列。缺口关闭后**只填表**，签名与调用方一字不动。 🗂 **留痕（同批撤除一处误判）**：本节原有第①条「⛔`OPEN-0026` 使 `API-BLD-017` 整条停在 `[设计中]`」，经复核**撤除**——回收率需求层 `[已定]` 且有值（↑ `需/21-building 第 5.1 节 链 E`「战斗后现场回收 **40% 未损箭矢**」），`OPEN-0026` 的现状态只余**叠加上限数值仍留实装期**（↑ `需/50-DECISION/52-OPEN.md` 该号行）⇒ 该号卡的是 `MOD-ITEM` 的 `PROJ-CAP-*` 侧、**不在本组**。`API-BLD-017` 与 `API-BLD-011`~`013` **同型**：契约已定、只等内容批次落 `RECOVERY-*` 行值（⛔`OPEN-0008`）。结论与 `97-OPEN-S` 第二十二批"不登记"四项之② 一致（原写法属本层叙述错误，对齐 `ADR-S-0010` D-8 手法改正、原文留痕不删）。
 
 ## 1. 上游接口 → 本组契约映射
 
 | 上游 | 需求层状态 | 本组节点 | 实现归属 / 备注 |
 |---|---|---|---|
+| `INT-SPELL-SLOT` | `[已定 · 校准待定]` | `RUN-SPELL-SLOTS` + `API-MGC-003`/`004`/`005`/`006`（扣/还/读数） | **存"已用"派生剩余**（`ADR-S-0017` D-1）；逐环上限查 `DT_MgcCfg.SLOT-CAP-*`；**建造侧不占法术位**（`OPEN-0075` ✅已决，定义归 `14-magic`）；恢复调度 ⛔`OPEN-0242` |
+| `INT-SPELL-DC` | `[已定]` | `API-MGC-001 SpellSaveDC` / `002 SpellAttackBonus`（**纯函数**） | DC = 8+熟练+施法调整值；熟练转调 `API-CHT-002`、施法属性经 `API-CHR-001`/`002`、类别读 `API-CLS-009`（`MOD-CLS` 不反向依赖，`ADR-S-0016` D-8） |
+| `INT-CONCENTRATION` | `[已定]` | `SM-CONCENTRATION`（`40-STATE/46`）+ `API-MGC-008`/`011` | 同时仅一个、新专注替换、死亡清空；受击中断首版只交**单次 ≥30% 下界**（⛔`OPEN-0241` 窗口） |
+| `INT-SPELL-COOLDOWN` | `[已定]` | `API-MGC-009`/`010` + **`EXP-COOLDOWN`**（留痕：原 `JOB-COOLDOWN-TICK` 号不改派） | 戏法全局 2s／单法术独立 20s／反应类各自 20s 无动作速度；加速只缩冷却、施放时定值（`ADR-S-0017` D-2）；**零新 `JOB-*`** |
+| `INT-HALF-CASTER` | `[已定]` | `API-MGC-003`（半施法者逐环减半四舍五入、最高 3 环） | 入参「全施法者同等级数量」由本批从 `SLOT-CAP-*` 表提供；`API-CLS-009` 签名不动 |
+| `INT-BUFF-SLOT` | `[已定]` | `RUN-BUFF-SLOTS` + `API-MGC-012`~`015`（**唯一入料口**） | 三独立来源槽（料理/药剂/灵药）+ 法术增益列表；合算唯一 `API-CHT-003`；`MOD-FOOD`/`MOD-ITEM` 零槽字段（`GWT-FOOD-10`） |
+| `INT-RING-TIER` | `[已定]` | `API-MGC-005`（恢复阻断档读 `API-CHR-012` 划分 + `API-CHR-007` 闸门位） | 偏高/偏低阶划分归 CHR，本组只引用 |
+| `INT-DISEASE` | `[已定 · 后果数值待校准]` | `API-MGC-011`（解除类法术：次级复原/治疗/纯洁光环一次即解；疫病术三次豁免专属） | 定义体 ↑ `需/21-building 第 4.10 节`；疾病态本体归 B8 设施侧/内容批次，本组只交**解除入口**（`OPEN-0233` ✅已解除） |
 | `INT-FOOTPRINT` | `[已定]` | `API-BLD-001 CanPlaceAt`（**占地判定唯一入口**） | 格键**形状**来自 `API-WRL-011`，**判定不在 `MOD-WRL`**（`ARC-OWNERSHIP` D-4）；多格占地与"残骸仍占格"都在本条 |
 | `INT-TIER` | `[已定]` | `API-BLD-002`（新建／升级同一报价口）+ `TYP-FACILITY-TIER` | **无损耗层 L1**（↑ `ADR-0006`）；**升级不吃同类递增项**（↑ `需/21-building 第 3.3 节`），`N` 现算不落盘 |
 | `INT-DRIVE` | `[已定]` | `API-BLD-008`/`010` + `TYP-DRIVE`（成员 B6 已列） | 五类驱动是**行常量、不落盘**；"火熄即停产"= `SM-FACILITY-STATE` 的**派生态**，不是状态位（`ADR-S-0014` D-3） |
@@ -36,9 +45,119 @@
 - 一切工时、周期、回收率、系数、档边界一律 `↑` 需求层或走 `DT_FacilityCfg`：本组正文不出现任何具体点数与倍率（grep 到裸数字 = 违 L1，`GWT-BLD-05`）。重量 `double`（kg 制）、数量与工时 `int32`、比率千分比定点、时刻 `int64` 绝对模拟秒。
 - **记号纪律**：一律写"损耗层 L2／L3"与"火源线（L1 线）"，**禁止**裸写 `L1`／`L2`／`L3`（↑ `需/21-building 第 4.0.5 节` 命名冲突警示）。
 
-## 2. 定义体（BLD 半边）
+## 2. 定义体（MGC 半边，B11）
 
-### 2.1 建造面（↑ `需/21-building 第 3 节`）
+**MGC 通用约定**（本半边共守）：① 法术/增益/记忆一律 `FName` 行 ID、环位 `int32`（0–6），不建枚举（`ADR-S-0017` D-8）；② 时刻一律 `int64` 绝对模拟秒，秒级量直接映射 `SimSeconds`（`ADR-S-0008` D-1），天/游戏日经 `API-WRL-007`；③ 掷骰唯一 `API-CHT-DIE`、伤害唯一 `API-CHT-DAMAGE`、叠加唯一 `API-CHT-003`（`INV-01`/`INV-02`/`FORM-STACK-01`）；④ 压力闸门唯一 `API-CHR-007`、压力写唯一 `API-CHR-008`/`009`/`010`；⑤ 战斗态只读 `API-INP-005`、动作锁定只经 `API-INP-001`（`ADR-S-0016` D-1/D-2）；⑥ 数值一律 `↑` 或走 `DT_MgcCfg`，正文零裸数字（`GWT-MGC-05`）；⑦ **零新 `JOB-*`**，冷却/恢复/增益到期走 `JOB-EXPIRY-TICK` 的 `EXP-COOLDOWN`/`EXP-RECOVERY`/`EXP-BUFF`。
+
+### 2.1 检定与资源面
+
+#### API-MGC-001 / 002  `SpellSaveDC` ｜ `SpellAttackBonus`  [契约已定]
+- 上游：↑ `INT-SPELL-DC` · `需/14-magic 第 4.2 节`（DC = 8+熟练+施法调整值；攻击修正 = 熟练+施法调整值）
+- 签名：`static int32 SpellSaveDC(int32 ProficiencyBonus, int32 AbilityMod)`；`static int32 SpellAttackBonus(int32 ProficiencyBonus, int32 AbilityMod)`
+- 前置条件：**纯静态函数，不读角色**（入参由调用方备齐）；施法属性与类别读 `API-CLS-009`、熟练经 `API-CLS-004`（转调 `API-CHT-002`）、调整值经 `API-CHR-001`/`002`
+- 后置条件：DC 与攻击修正各在此一处合成；**不钳上界**（↑ 需求层"属性不设硬顶"）；玩家与施法型怪物同一实现
+- 幂等 / 副作用：幂等，纯静态，无副作用（结果不落盘）
+- 失败语义：入参非法（熟练为负等）→ Development 断言；**不**回退默认 DC
+- 调用方清单：`API-CHT-006`（法术攻击骰）、豁免结算（`MOD-CHR`/`MOD-ECO`/`MOD-DUN`）、`MOD-UI`（DC 面板）
+- ⛔ 缺口：-
+
+#### API-MGC-003  `GetSpellSlotReadout`  [契约已定]
+- 上游：↑ `INT-SPELL-SLOT` · `INT-HALF-CASTER` · `需/14-magic 第 4.4 节`
+- 签名：`TYP-SPELL-SLOT-READOUT GetSpellSlotReadout()`
+- 前置条件：角色已创建；施法者类别读 `API-CLS-009`（`NONE` ⇒ 全环上限 0）
+- 后置条件：**每环上限**查 `SLOT-CAP-*` 按等级现算（HALF 逐环减半四舍五入、最高 3 环）；**剩余 = 上限 − `SpentSlots[环]`**；记忆容量 = 等级+施法调整值+4（取整下限）；**全派生不落盘**
+- 幂等 / 副作用：幂等，纯查询，无副作用
+- 失败语义：`SLOT-CAP-*` 缺行 → `SEQ-BOOT` 断言报号（`OPEN-0008`/`OPEN-0021`）；**禁止**回退"满法术位"默认表
+- 调用方清单：`MOD-UI`、`API-MGC-009`（施法准入）、`MOD-SAV`（读档校验）
+- ⛔ 缺口：`OPEN-0021`（数量表校准）/`OPEN-0008`（行值）
+
+#### API-MGC-004  `SpendSlot`  [契约已定]（**法术位消耗唯一写入口**）
+- 上游：↑ `INT-SPELL-SLOT` · `需/14-magic 第 4.4 节`（1–6 环消耗对应环位、戏法不消耗）
+- 签名：`bool SpendSlot(int32 Ring, FName SpellRowId)`
+- 前置条件：`Ring ∈ 1–6` 且剩余 > 0（戏法 `Ring=0` 短路返回 true、不写）；调用方 = 施法编排（`API-MGC-010` 内部）
+- 后置条件：`SpentSlots[Ring]++`（**唯一 writer**）；发 `EVT-MGC-001`（载荷带环位与剩余派生读数）
+- 幂等 / 副作用：非幂等（一次消耗）；副作用 = 写 `RUN-SPELL-SLOTS` + 发沿
+- 失败语义：剩余不足 → 返回 false + 无副作用；`Ring` 越界 → 断言。**建造侧周期驱动税/日结算不得调本条**（`OPEN-0075`，`GWT-MGC-02`）
+- 调用方清单：`API-MGC-010`（施法）；`SPELL_SLOT` 驱动设施激活经施法入口间接调
+- ⛔ 缺口：-
+
+#### API-MGC-005 / 006  `SettleSlotRecovery` ｜ `RequestSlotRecovery`  [契约已定]（**恢复完成唯一入口**；调度 ⛔`OPEN-0242`）
+- 上游：↑ `INT-SPELL-SLOT` · `需/12-character 第 3.5.1 节`（每 N 环耗 2×N 饥饿、5×N 秒）· `INT-RING-TIER`
+- 签名：`TYP-SLOT-RECOVERY-OUTCOME SettleSlotRecovery(int32 Ring)`（`EXP-RECOVERY` 回调）；`bool RequestSlotRecovery(int32 Ring)`（显式请求）
+- 前置条件：`006` 查 `API-CHR-007` 闸门位（`RingRecoveryBlock`：饥饿<50 全阻／理智<80 阻偏高阶／<20 全阻，偏高/偏低阶经 `API-CHR-012`）+ 剩余 < 上限；`005` 只准由 `JOB-EXPIRY-TICK` 的 `EXP-RECOVERY` 回调调用
+- 后置条件：`006` = 经 `API-CHR-008` 扣 2×N 饥饿（原子，不足即拒）+ 投一项 `EXP-RECOVERY`（截止 now+5×N）；`005` = `SpentSlots[Ring]--` + 发 `EVT-MGC-004`。**恢复非自动**（↑ `需/13-combat:269`）⇒ 显式请求口径
+- 幂等 / 副作用：`005` 按队列项消费幂等；`006` 非幂等（扣饥饿 + 投队列）
+- 失败语义：闸门阻断/剩余已满/饥饿不足 → `006` 返回 false + 无副作用；`005` 被非回调方调用 → 断言。**多请求并行/排队顺序、长休"部分环位"批量恢复 ⛔`OPEN-0242` 不实现**（本批各请求独立事务）
+- 调用方清单：`006` ← `MOD-UI`（恢复按钮）/施法编排；`005` ← `JOB-EXPIRY-TICK`（唯一）；长休批量 caller 归 B15（⛔`OPEN-0242`）
+- ⛔ 缺口：`OPEN-0242`（调度与长休数量）/`OPEN-0008`（成本行值）
+
+#### API-MGC-007  `SetMemorizedSpells`  [契约已定]（**容量校验可交；选取窗口 ⛔`OPEN-0243`，本批零调用方**）
+- 上游：↑ `需/14-magic 第 4.1 节`（记忆法术位 = 等级+施法调整值+4，取整下限）
+- 签名：`bool SetMemorizedSpells(TConstArrayView<FName> SpellRowIds)`
+- 前置条件：集合大小 ≤ 记忆容量（派生）；每项是 `DT_Spells` 已登记行且属本职业 `class_list`；**选取/更换窗口守卫 ⛔`OPEN-0243` 未实现**
+- 后置条件：整批写 `MemorizedSpellRowIds`（**原子**，任一非法即整批拒绝）；只存选择、不存容量
+- 幂等 / 副作用：非幂等（写选择集）；同集合重复调用短路
+- 失败语义：超容量/含非法行 → 返回 false + 断言 + 零写入；**窗口未定前本批不接调用方**（初始记忆与更换时机等 `OPEN-0243`）
+- 调用方清单：**本批零调用方**（B15 创建链/B14 更换入口待 `OPEN-0243` 关闭后接）
+- ⛔ 缺口：`OPEN-0243`（选取/更换窗口）
+
+### 2.2 施法与专注面
+
+#### API-MGC-008  `GetConcentrationReadout`  [契约已定]
+- 上游：↑ `INT-CONCENTRATION` · `需/14-magic 第 4.3 节`
+- 签名：`TYP-CONCENTRATION-READOUT GetConcentrationReadout()`
+- 前置条件：无（空专注合法）
+- 后置条件：态由 `ConcentrationSpellRowId` 派生（空 ⇒ `NONE`）；出专注法术行 ID 与其增益到期时刻；**只读不落盘**
+- 幂等 / 副作用：幂等，纯查询，无副作用
+- 失败语义：无
+- 调用方清单：`MOD-UI`、休息链（B15 判"专注维持能否长休"）、`API-MGC-011`
+- ⛔ 缺口：-
+
+#### API-MGC-009 / 010  `QuoteCast` ｜ `CastSpell`  [契约已定]（**施法编排唯一入口**）
+- 上游：↑ `INT-SPELL-SLOT` · `INT-SPELL-COOLDOWN` · `INT-CONCENTRATION` · `需/14-magic 第 4.5/4.6 节`
+- 签名：`TYP-CAST-QUOTE QuoteCast(FName SpellRowId, int64 TargetInstanceId)`；`TYP-CAST-OUTCOME CastSpell(FName SpellRowId, int64 TargetInstanceId)`
+- 前置条件：`009` 纯报价（已记忆 ∧ 法术位足够 ∧ 冷却好 ∧ `API-CHR-007.bCastingAllowed` ∧ 体力足够 ∧ 动作门控 `API-INP-001` 准入 ∧ 沉默禁魔 ⛔`OPEN-0030`）；`010` 要求报价仍成立
+- 后置条件：`010` 依次——① 经 `API-INP-001` 起动作锁（动作速度 ↑ `需/14-magic 第 4.6 节`，反应类无、仪式类按 `casting_time_s`）② `SpendSlot`（戏法不扣）③ 经 `API-CHR-009` 扣体力 ④ 投 `EXP-COOLDOWN`（戏法全局项/单法术项，截止 = now + 基础冷却 × 比率，比率经 `API-CHT-003`）⑤ 专注法术经 `SM-CONCENTRATION` 替换旧专注 ⑥ 法术效果转交：伤害 → `API-CHT-006`/`API-CHT-DAMAGE`、治疗 → `API-CHT-005`、增益 → `API-MGC-012`、解除疾病 → `API-MGC-011` ⑦ 发 `EVT-MGC-001`
+- 幂等 / 副作用：`009` 幂等无副作用；`010` 非幂等（扣资源 + 投队列 + 注入 + 发沿）
+- 失败语义：任一前置不成立 → `010` 拒绝 + 无副作用（**原子**，不半扣）；`SPELL-FLAG-*`/`CD-*` 缺行 → 断言报号。**反应类触发判定 ⛔`OPEN-0018` 不实现**（本批只交冷却与无动作速度口径）
+- 调用方清单：`MOD-UI`（施法）、`MOD-INP` 采集侧（B14 意图）、`SPELL_SLOT` 设施激活
+- ⛔ 缺口：`OPEN-0018`（反应触发）/`OPEN-0030`（沉默禁魔）/`OPEN-0008`（行值）
+
+#### API-MGC-011  `DispelDisease`  [契约已定]（**解除类法术入口**；疾病态本体归 B8/内容批次）
+- 上游：↑ `INT-DISEASE`（`OPEN-0233` ✅已解除）· `需/21-building 第 4.10 节`（五解除入口任一一次即解；疫病术三次豁免专属）
+- 签名：`TYP-DISEASE-DISPEL DispelDisease(int64 TargetInstanceId, FName SpellRowId)`
+- 前置条件：目标患病（疾病态读数由疾病态持有方提供，本组只调解除）；`SpellRowId ∈ {次级复原术, 治疗术, 纯洁光环}`（普通疾病一次即解）或疫病术（专属三次豁免计数）
+- 后置条件：普通疾病 → 清疾病态（经疾病态唯一 writer）；疫病术 → 推进专属豁免计数（体质豁免经 `API-CHT-DIE`，三次成功才解）；**本组不定义疾病态本体**（布尔+到期时刻归 B8 设施侧/内容批次，`INT-DISEASE` 定义体在建造稿）
+- 幂等 / 副作用：非幂等；副作用 = 经疾病态 writer 清状态/推进计数
+- 失败语义：目标无病 → 返回"无病"结果 + 无副作用；非法术行 → 断言。**不得自建第二处疾病定义**（R1）
+- 调用方清单：`API-MGC-010`（施法效果转交）；蒸汽房/炼金台药剂同走疾病态 writer、不经本条
+- ⛔ 缺口：疾病态本体的 writer 与字段归 B8/内容批次（`OPEN-0233` 已裁决定义体，实装待内容批次）
+
+### 2.3 增益位面（法术与料理/消耗品共用）
+
+#### API-MGC-012 / 013  `ApplyBuff` ｜ `RevokeBuff`  [契约已定]（**增益唯一入料口**）
+- 上游：↑ `INT-BUFF-SLOT` · `需/22-food 第 4.1 节` · `需/24-equip-item 第 7.2 节` · `FORM-STACK-01`
+- 签名：`bool ApplyBuff(FName BuffRowId, TYP-BUFF-SOURCE SourceKind, FName SourceId, int64 ExpireSimSeconds)`；`int32 RevokeBuff(FName SourceId)`
+- 前置条件：`BuffRowId` 是 `BUFF-*` 已登记行；`SourceKind ∈ MEAL/POTION/ELIXIR/SPELL`；`MEAL` 的抗性/免疫/易伤贡献项**拒绝**（↑ FB7）；**空请求（无增益料理）短路返回 true、不清当前 buff**
+- 后置条件：前三类落对应独立槽（**同槽顶替**、三槽互不顶替）、法术落 `SpellBuffs` 列表；写 `TYP-BUFF-ENTRY`（身份+到期）+ 投 `EXP-BUFF`（到期 ≠ −1 时）；发 `EVT-MGC-003`。`013` 按 `SourceId` 撤销 + 撤到期项（幂等，不存在返回 0）
+- 幂等 / 副作用：`012` 非幂等（顶替/新增）；`013` 幂等；副作用 = 写 `RUN-BUFF-SLOTS` + 投/撤队列 + 发沿
+- 失败语义：非法行/`MEAL` 抗性 → 断言 + 拒绝。**`MOD-FOOD`/`MOD-ITEM` 只转交请求、不持槽**（`GWT-FOOD-10`）
+- 调用方清单：`API-FOOD-010`（料理增益请求，经 `API-FOOD-006` 求值）、`API-ITEM-016`（消耗品）、`API-MGC-010`（法术增益）
+- ⛔ 缺口：`OPEN-0008`（增益数值行值）
+
+#### API-MGC-014 / 015  `GetBuffReadout` ｜ `GetBuffContributions`  [契约已定]
+- 上游：↑ `INT-BUFF-SLOT` · `FORM-STACK-01`
+- 签名：`TYP-BUFF-READOUT GetBuffReadout()`；`TArray<TYP-STACK-CONTRIBUTION> GetBuffContributions()`
+- 前置条件：无
+- 后置条件：`014` 出三槽 + 法术列表 + 逐条剩余时长（派生）；`015` **只收集**活跃增益的贡献项（查 `BUFF-*` 行），**不求值**——合算唯一在 `API-CHT-003`
+- 幂等 / 副作用：幂等，纯查询，无副作用；读数不落盘
+- 失败语义：`BUFF-*` 缺行 → 断言报号；**禁止**在本组实现"池内取最高/池间相加/比率连乘"（`GWT-MGC-04`）
+- 调用方清单：`014` ← `MOD-UI`；`015` ← `API-CHT-003` 的调用方（AC/命中/移速/攻击间隔各池）
+- ⛔ 缺口：`OPEN-0008`
+
+## 3. 定义体（BLD 半边）
+
+### 3.1 建造面（↑ `需/21-building 第 3 节`）
 
 #### API-BLD-001 / 002  `CanPlaceAt` ｜ `QuoteBuild`  [契约已定]
 - 上游：↑ `INT-FOOTPRINT` · ↑ `需/21-building 第 3.1 节`（选位 → 预览 → 确认）· 第 3.2 节（体力）· 第 3.3 节（饥饿与同类递增项）· 第 3.4 节（分段）
@@ -70,7 +189,7 @@
 - 调用方清单：`MOD-UI`、B12（袭击后的残骸清理提示）
 - ⛔ 缺口：`OPEN-0008`（三组退料率的行值）
 
-### 2.2 运行面
+### 3.2 运行面
 
 #### API-BLD-008 / 009  `GetFacilityReadout` ｜ `GetProductionReadout`  [契约已定]
 - 上游：↑ `需/21-building 第 1.3 节`（两层损耗）· 第 5 节（生产链）· ↑ `ADR-S-0014` D-2/D-3
@@ -112,7 +231,7 @@
 - 调用方清单：`API-BLD-DAILY`（S3，每游戏日维度）、`EVT-WRL-004` 订阅（每季维度）、`API-BLD-013`（每次产出）、`API-BLD-010`（每次使用型，如滤芯）
 - ⛔ 缺口：`OPEN-0008`（逐维度的量与档边界）；**本条与 `API-ITEM-011` 无任何共用**（两套耐久彻底解耦，`ADR-S-0011` D-3）
 
-### 2.3 仓储与产业面
+### 3.3 仓储与产业面
 
 #### API-BLD-015 / 016  `GetStorageSlowdown` ｜ `GetDeductionOrder`  [契约已定]（015 的**倍率值零字段**，✅已解除〔`ADR-0028`〕`OPEN-0231`/`0232`）
 - 上游：↑ `INT-SPOILAGE-MODEL` ③（仓储乘算）· ↑ `需/21-building 第 4.2.1 节`（扣料顺序：背包 → 最近密封仓 → 分类柜 → 木箱 → 地窖，且同容器内优先临期）
@@ -154,7 +273,7 @@
 - 调用方清单：`MOD-UI`（医疗界面）、B11（四条法术的落点核对）
 - ⛔ 缺口：**`OPEN-0233`** —— 疾病状态无定义体；↑ `需/21-building 第 4.10 节`「疾病系统唯一的落点」一句与 ↑ `需/22-food 第 2.4 节`、↑ `需/24-equip-item` 的中毒条款并存（**已报用户，本层不裁决**，R12）。关闭后**只填 `MEDICAL-*` 行 + 在 B11 与 `39` 各接一条后果路径**，本条签名不变
 
-### 2.4 日结算（`SEQ-DAILY-TICK` 的 S3 与 S6）
+### 3.4 日结算（`SEQ-DAILY-TICK` 的 S3 与 S6）
 
 #### API-BLD-DAILY  `DailySettlement(AnchorSimSeconds)`（= **S3**）｜ API-BLD-DAILY-ASSESS  `AssessSettlement(AnchorSimSeconds)`（= **S6**）  [契约已定]
 - 上游：↑ `50-SEQ/53-daily-tick.md` 第 2 节 S3／S6 · ↑ `INV-04` · ↑ `需/21-building 第 3.6.2 节`（F0–F3 双因子）· 第 6.3 节（住所品质）
@@ -166,7 +285,18 @@
 - 调用方清单：`JOB-DAILY-TICK`（唯一）
 - ⛔ 缺口：F 档的**双因子边界值** ⛔`OPEN-0008`（`ASSESS-*` 行）；每游戏夜项（袭击概率）**不在本链**（走相位档，I-9）
 
-## 3. 本组事件（`EVT-BLD-*`）
+## 4. 本组事件（`EVT-MGC-*`，B11）
+
+| `EVT-*` | 载荷（`TYP-*`，禁止塞裸数值） | 发布方 | 主要订阅方 |
+|---|---|---|---|
+| `EVT-MGC-001` `OnSpellCast` | `TYP-SPELL-CAST`（法术行 ID + 环位 + 目标实例号 + 绝对时刻；**不带结算结果**——伤害是 `EVT-CHT-001` 的事实） | `MOD-MGC`（`API-MGC-010`，唯一发布点） | `MOD-UI`（施法反馈）、`MOD-CHT`（法术攻击经 `API-CHT-006`）、`MOD-SAV`（诊断导出，不存载荷） |
+| `EVT-MGC-002` `OnConcentrationChanged` | `TYP-CONCENTRATION-CHANGED`（前后专注法术行 ID + 中断原因行 ID + 绝对时刻） | `MOD-MGC`（`SM-CONCENTRATION` 的替换/中断/清空沿，唯一发布点） | `MOD-UI`（专注图标）、`MOD-CHT`（专注法术效果撤销） |
+| `EVT-MGC-003` `OnBuffChanged` | `TYP-BUFF-CHANGED`（`SourceId` + `BuffRowId` + 来源类 + 注入/撤销/到期 + 绝对时刻） | `MOD-MGC`（`API-MGC-012`/`013`/到期回调，唯一发布点） | `MOD-UI`（增益图标+剩余）、`MOD-CHT`（贡献项重收集） |
+| `EVT-MGC-004` `OnSlotRecovered` | `TYP-SLOT-RECOVERED`（环位 + 恢复后剩余派生读数 + 绝对时刻） | `MOD-MGC`（`API-MGC-005`，唯一发布点） | `MOD-UI`（法术位刷新） |
+
+**发布纪律**：① **只发事实沿**（施放/专注变化/增益变化/恢复完成），不发每帧进度；订阅方禁止轮询 `SpentSlots`/`ExpireSimSeconds` 自己做沿检测。② 载荷只带**身份 + 绝对时刻**，不带"该怎么反应"与派生上限。③ 快进期间多个到期项 → **逐项各发一条**（恢复/增益到期是玩家要逐件看见的事实）；专注替换只发最终一条沿。④ 载荷**一律不落盘**（`70-structs-magic` 第 2.3 节）。
+
+## 5. 本组事件（`EVT-BLD-*`）
 
 | `EVT-*` | 载荷（`TYP-*`，禁止塞裸数值） | 发布方 | 主要订阅方 |
 |---|---|---|---|
@@ -177,7 +307,20 @@
 
 **发布纪律**：① **只发跨档沿与落成／产出事实**，不发每帧进度、不发每次 L3 推进；订阅方禁止轮询 `BuildDeadlineSimSeconds` 或 `CurrentValue` 自己做沿检测（同 `ADR-S-0009` D-2 手法）。② 载荷只带**身份 + 数值 + 绝对时刻**，不带"该怎么反应"——停产之后怎么办归 `SM-FACILITY-STATE` 的守卫与 `MOD-UI`，袭击后果归 B12。③ 快进期间跨多个档 → **只发最终档的一条沿**；但到期项**逐项各发一条** `EVT-BLD-003`（产出是玩家要逐件看见的事实）。④ 事件载荷**一律不落盘**（`67-structs-facility` 第 2.7 节）。
 
-## 8. 可验收断言（GWT-BLD-*，交实装转自动化测试）
+## 8. 可验收断言（GWT-MGC-*，B11，交实装转自动化测试）
+
+- **GWT-MGC-01**（专注互斥唯一）：Given 已维持一个专注法术，When 施放第二个专注法术，Then 前者立即中断、`ConcentrationSpellRowId` 指向新法术、`EVT-MGC-002` 恰一条（不得静默共存）；Given 专注中且 HP 归零，When `EVT-CHT-002` 跨零沿到达，Then 专注清空。
+- **GWT-MGC-02**（法术位 writer 唯一 + 建造不占）：Given 全工程，When grep 对 `SpentSlots` 的赋值点，Then 全部命中 `API-MGC-004`/`005`；`MOD-BLD` 内对 `RUN-SPELL-SLOTS` 的赋值点 = 0（`OPEN-0075`）；`SPELL_SLOT` 驱动设施激活只经施法入口间接消耗。
+- **GWT-MGC-03**（派生量不落盘 + 存已用）：Given 全工程，When grep `RUN-SPELL-SLOTS`/`RUN-BUFF-SLOTS` 中名为 `CapByRing|RemainingByRing|MemorizeCap|ConcentrationState|CooldownRemaining|BuffRemaining` 的字段，Then 命中 = 0；法术位持久化只有 `SpentSlots`（已用）+ `MemorizedSpellRowIds` + `ConcentrationSpellRowId`；迁移补空 `TMap` 即满法术位（不反推配置表）。
+- **GWT-MGC-04**（叠加单点 + 增益唯一入料口）：Given 全工程，When grep `MOD-MGC`/`MOD-FOOD`/`MOD-ITEM` 内的"池内取最高/池间相加/比率连乘"实现，Then 命中 = 0（唯一 `API-CHT-003`）；When grep `MOD-FOOD`/`MOD-ITEM` 内对 `RUN-BUFF-SLOTS` 的赋值点，Then 命中 = 0（只经 `API-MGC-012` 转交）；Given 吃无增益料理，When 调 `API-MGC-012` 空请求，Then 当前 buff 不变。
+- **GWT-MGC-05**（无裸数值 + 零新 JOB）：Given 本组 MGC 正文、`20-MODULE/24` 与 `MOD-MGC` 实现，When grep 冷却/恢复成本/专注阈值/增益数值类字面量（不含 `[技术值]` 与行 ID），Then 命中 = 0；When grep `MOD-MGC` 内 `JOB-`/`FTimerHandle|SetTimer|Tick(`，Then 命中 = 0（冷却/恢复/增益全走 `JOB-EXPIRY-TICK` 三类）。
+- **GWT-MGC-06**（接缝不猜值）：Given `DT_MgcCfg` 的 `CONCENTRATION-*` 窗口组为空、`SLOT-CAP-*` 缺行，When 启动 `SEQ-BOOT` 并分别触发 ①一次累计小伤害的专注中断判定 ②一次法术位读数，Then ①不实现累计判定（只单次下界）并报 `OPEN-0241`、②断言报 `OPEN-0008`/`OPEN-0021`；**不得**自定窗口 N 秒或默认法术位表（L3）。
+- **GWT-MGC-07**（三轨等价）：Given 同一起点，When 分别走 ①逐帧推进 ②`API-WRL-008` 快进 ③存 → 读档，Then 三者的法术位剩余、专注态、增益列表、冷却/恢复到期结算次数逐项相等；快进跨 N 个到期时刻 → 恰结算 N 次。
+- **GWT-MGC-08**（单法术冷却独立 + 加速只缩冷却）：Given 施放法术 A，When 查法术 B 的冷却，Then B 不受影响（单法术独立）；Given 加速生效，When 施放，Then 冷却截止按比率缩短、动作速度执行窗口恒定不缩（↑ `需/14-magic 第 4.6 节`）；戏法全局冷却项被任一戏法施放覆盖重投。
+- **GWT-MGC-09**（DC/攻击骰单点 + 不反向依赖）：Given 全工程，When grep `MOD-MGC` 内的熟练加值公式实现，Then 命中 = 0（转调 `API-CHT-002`）；When grep `MOD-CLS` 内对 `MOD-MGC`/`RUN-SPELL-SLOTS` 的依赖，Then 命中 = 0（`ADR-S-0016` D-8）；DC = 8+熟练+施法调整值逐档与 ↑ 相等。
+- **GWT-MGC-10**（增益三槽独立 + 顶替 + 清空）：Given 料理/药剂/灵药三槽各有一增益，When 吃带新增益料理，Then 只顶替料理槽、药剂/灵药不变；When 长休（`EVT-CHR-002` LONG）或死亡，Then 三槽与法术增益列表全清、专注一并清；When 增益到期，Then 槽空置无惩罚。
+
+## 9. 可验收断言（GWT-BLD-*，交实装转自动化测试）
 
 - **GWT-BLD-01**（零新 `JOB-*`）：Given `MOD-BLD`，When grep `JOB-` 与任何 `FTimerHandle|SetTimer|Tick(` 驱动的周期结算，Then 命中 = 0；建造落成能在 `RUN-EXPIRY-QUEUE` 找到 `EXP-BUILD` 项、生产链周期完成能找到 `EXP-PRODUCTION` 项、损耗层 L3 的每季维度能挂到 `EVT-WRL-004`。
 - **GWT-BLD-02**（生成权唯一，`ADR-S-0014` D-4；**范围 B10 收窄**）：Given 一次**设施**放置／拆除，When grep 该调用链上的 `SpawnActor|DestroyActor`，Then 全部命中 `MOD-BLD` 的表现层实现（**不得**据此断言"全工程只有 `MOD-BLD` 能 spawn"——角色 Pawn 归 B15、怪物与地牢物件归 B13）；`AnjiaoSim` 模块内命中 = **0**（这条仍是全工程口径）；任一 `RUN-*` 字段里 grep `TObjectPtr|AActor\*` 命中 = 0。
@@ -190,10 +333,11 @@
 - **GWT-BLD-09**（扣料原子 + S3 不是第二条路径）：Given 一次投入清单里有一件在扣除途中被移走，When 调 `API-BLD-011`，Then 整单回滚、库存逐项等于调用前、槽仍为空；Given 一个锚点，When 连续两次调 `API-BLD-DAILY`，Then 第二次短路且 L2 税**只扣一次**。
 - **GWT-BLD-10**（发号器确定性）：Given 一局存档，When 读档 → 再存 → 再读档，Then `FacilityInstanceId` 集合与 `NextFacilityInstanceId` 逐项不回退、不撞号，且与 `SEC-ITEM.NextInstanceId` **互不影响**（两台发号器各自单调）；When 打乱 `Instances` 顺序后重跑任一结算，Then 结果逐项相等（一切判定按实例号升序）。
 
-## 9. 不许出现的写法
+## 10. 不许出现的写法
 
-- 复述需求层数值（应写 `↑ INT-*`）；给未定项拍值（L3）——本组红线四条：**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0231` 择作用轴**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0232` 填倍率值**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0233` 编疾病／防疫效果或"解除中毒"的实现**、**不得给 ⛔`OPEN-0008` 提前落任何行值（含 `RECOVERY-*` 的回收率）**。
+- 复述需求层数值（应写 `↑ INT-*`）；给未定项拍值（L3）——**MGC 红线**：**不得给 ⛔`OPEN-0241` 自定专注窗口 N 秒**、**不得给 ⛔`OPEN-0242` 自定恢复并行/顺序或长休恢复数量**、**不得给 ⛔`OPEN-0243` 自定记忆选取窗口**、**不得给 ⛔`OPEN-0008`/`OPEN-0021` 提前落任何行值**；**BLD 红线四条**：**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0231` 择作用轴**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0232` 填倍率值**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0233` 编疾病／防疫效果或"解除中毒"的实现**、**不得给 ⛔`OPEN-0008` 提前落任何行值（含 `RECOVERY-*` 的回收率）**。
+- **MGC 专属禁止**：存"剩余法术位"而非"已用"（迁移须反推配置表）；自实现叠加求值（唯一 `API-CHT-003`）；自掷骰/自算伤害（`INV-01`/`INV-02`）；让 `MOD-FOOD`/`MOD-ITEM`/`MOD-BLD` 写 `RUN-BUFF-SLOTS`/`RUN-SPELL-SLOTS`；让 `MOD-CLS` 反向依赖 `MOD-MGC`；自持战斗态/自定脱战延迟（只读 `API-INP-005`）；建升环入口（已取消）；建任何先攻节点（⛔`OPEN-0235`）；建 `TYP-SPELL-LEVEL`/`TYP-BUFF-ID` 枚举；给法术位/增益另立发号器；把冷却/恢复/增益到期时刻存进 `RUN-SPELL-SLOTS`/`RUN-BUFF-SLOTS`（在 `RUN-EXPIRY-QUEUE`）；新建 `JOB-*`。
 - 裸写 `L1`／`L2`／`L3`（记号冲突，↑ `需/21-building 第 4.0.5 节`）；把**升级线号**当损耗层号引用；给设施加任何 HP 条、结构耐久、失修档或损毁档（↑ `ADR-0006`：**无损耗层 L1**）；把损耗层 L3 与装备耐久共用 HP、公式、档位枚举或状态机；在 `API-BLD-014` 之外推进 L3；在 `API-BLD-018` 之外回写 `RepairCount`，或直接写 `CurrentDura`。
 - 给损耗层 L2 建 next-due 字段或余量字段（`ADR-S-0014` D-3）；把"停产"实现为落盘状态位而不是派生态；新开 `JOB-*`，或为建造／生产／L3 各开一个节拍；把到期时刻存成"剩余量"或"累计工时"而非绝对模拟秒；在 `AnjiaoSim` 内使用实时秒（`ADR-S-0008` D-5）。
 - 用格键、数组下标或 `TObjectPtr<AActor>` 当设施身份；用 `FString` 传档位、维度、驱动类或原因；在 S3/S6 内调存档写入口（I-7）；在 S3 里做日代谢（S4）、腐坏对账（S2，归 `39`）、袭击判定（每游戏夜的相位档，归 B12）；写 `SM-SETTLEMENT-RELATION`（归 B12）。
-- 写料理侧的制作与进食（归 `39`）；写 `RUN-SPOILAGE` 任何字段（writer 唯一 = `MOD-ITEM`）；写增益位面（归 B11）；写经济定价与交易（归 B12）；写尸体四阶段（归 B9）；写 `UCLASS` 名与宿主细节（归 `20-MODULE/26` 第 4 节）；**MGC 半边（`API-MGC-*`）在本批零改动**——`RUN-SPELL-SLOTS`、`SM-CONCENTRATION`、DC 纯函数、`TYP-CASTER-KIND` 全部归 B11，本批**不预占号、不写接缝正文**（L3）。
+- 写料理侧的制作与进食（归 `39`）；写 `RUN-SPOILAGE` 任何字段（writer 唯一 = `MOD-ITEM`）；写经济定价与交易（归 B12）；写尸体四阶段（归 B9）；写 `UCLASS` 名与宿主细节（归 `20-MODULE/26` 第 4 节）；**BLD 半边不写增益位面与法术位**（归 MGC 半边，B11 已交：`RUN-SPELL-SLOTS`/`RUN-BUFF-SLOTS`/`SM-CONCENTRATION`/DC 纯函数；原"MGC 半边本批零改动"留痕不删，R10）。

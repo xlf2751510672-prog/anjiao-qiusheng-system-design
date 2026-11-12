@@ -27,8 +27,8 @@
 | `TYP-DROP-ENTRY` | `FAnjiaoDropEntry` | `USTRUCT`（`{行 ID, 数量, 概率}`） | 第 2.8 节 | N | ↑ `INT-DIE-ROLL` |
 | `RUN-CONTENT-SNAPSHOT` | `FAnjiaoContentSnapshot` | 只读快照（进程级聚合，七表各一格） | 第 2.9 节 | **N** | `ARC-DATAPIPELINE` D-3 ↑ `INV-08` |
 
-- **七张表 = 七个 `DT_*.uasset`**：`DT_Items` / `DT_Recipes` / `DT_Facilities` / `DT_Creatures` / `DT_Spells` / `DT_Food` / `DT_Equipment`，加 `DT_AssetBinding`（由需求层 `TAB-ASSETS` 生成，见 `64`）与**九张本层技术配置表**（`DT_GameCalendar` B2／`DT_PressureCfg` B3／`DT_CombatCfg` B4／`DT_ItemCfg` B5，形状在 `62`/`65`/`66`；`DT_FacilityCfg`／`DT_FoodCfg` B8，形状在 `67`；`DT_EcoCfg` B9，形状在 `68`；**`DT_ClassCfg`／`DT_ActionCfg` B10**，形状在 `69` 第 3 节）。**共十七张，无第二套加载路径。**（计数由 B10 补齐：原文停在"四张／共十二张"，B8/B9/B10 三批新增五张未回填。）
-  > ⚠ **一处 B7 遗留、本批只报不补**：`10-ARCH/15` 第 225 行的 `API-SAV-007` 引用了 `DT_SaveCfg` 的 `SAVE-GATE-*` 行，但**全库没有任何地方给出它的 RowStruct 形状**⇒ 它既不在上面的九张里、也没有定义处。这是 **B7 的 loose end**（不是需求层缺口，**不立 `OPEN-*`**），补形状归 `MOD-SAV` 的后续批次或 B16；本批**不发明列名**（L3）。
+- **七张表 = 七个 `DT_*.uasset`**：`DT_Items` / `DT_Recipes` / `DT_Facilities` / `DT_Creatures` / `DT_Spells` / `DT_Food` / `DT_Equipment`，加 `DT_AssetBinding`（由需求层 `TAB-ASSETS` 生成，见 `64`）与**十张本层技术配置表**（`DT_GameCalendar` B2／`DT_PressureCfg` B3／`DT_CombatCfg` B4／`DT_ItemCfg` B5，形状在 `62`/`65`/`66`；`DT_FacilityCfg`／`DT_FoodCfg` B8，形状在 `67`；`DT_EcoCfg` B9，形状在 `68`；`DT_ClassCfg`／`DT_ActionCfg` B10，形状在 `69` 第 3 节；**`DT_MgcCfg` B11**，形状在 `70` 第 3 节）。**共十八张，无第二套加载路径。**（计数由 B11 补齐：原文停在"四张／共十二张"，B8/B9/B10/B11 四批新增六张未回填。）**七类业务表的 `SPELLS` 归本文件第 2.5 节 `TYP-SPELL-ROW` 派生、不新建业务表**；`DT_MgcCfg` 只承载法术位/恢复/冷却/专注/增益/记忆等规则参数（`ADR-S-0017` D-7）。
+  > ⚠ **一处 B7 遗留、本批只报不补**：`10-ARCH/15` 第 225 行的 `API-SAV-007` 引用了 `DT_SaveCfg` 的 `SAVE-GATE-*` 行，但**全库没有任何地方给出它的 RowStruct 形状**⇒ 它既不在上面的十张里、也没有定义处。这是 **B7 的 loose end**（不是需求层缺口，**不立 `OPEN-*`**），补形状归 `MOD-SAV` 的后续批次或 B16；本批**不发明列名**（L3）。
 - 「谁写」在本表只有一种合法答案 = **数据管线导入流程**（`ARC-DATAPIPELINE` D-1）；运行期任何模块出现"写回内容行"即违例（GWT-DATA-02）。「谁读」写的是消费该字段的**契约入口**，不是模块内部自由读。
 - 「持久化」列全为 `N` 的理由见 `ADR-S-0006` 与 `64` 第 4 节：静态内容不进存档 ⇒ 填数值不触发 `schema_version` 递增（↑ `INV-07`）。
 
