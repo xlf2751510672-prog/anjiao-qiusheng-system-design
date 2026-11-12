@@ -52,6 +52,8 @@
 | `API-CHR-011` | 按 `SourceId` 撤销池贡献项（幂等） | ↑ `INT-SANITY-POOL` ⛔ | 同上（接缝） |
 | `API-CHR-012` | 环位"偏高／偏低阶"划分（奇数归偏高） | ↑ `INT-RING-TIER` | 同上 |
 | `API-CHR-013` | AC 的**加值来源**（不求和） | ↑ `INT-AC` | 同上 |
+| `API-CHR-014` | 请求加可分配点（`MOD-CLS` 升级时调，writer 仍本模块） | ↑ `需/12-character 第 3.1.2b 节` | 同上（B10 补） |
+| `API-CHR-015` | **金币唯一写入口**（交易/缴费/死亡惩罚经它请求） | ↑ `INT-PRICE` | 同上（B12 补） |
 | `API-CHR-DAILY` | 日代谢与日增封顶清零（`SEQ-DAILY-TICK` S4） | ↑ `INT-HUNGER-RATE` `INV-05` | 同上 |
 | `EVT-CHR-001` | 压力跨档（**只发沿**） | ↑ 三张阈值表 | `30-CONTRACT/32` 第 3 节 |
 | `EVT-CHR-002` | 休息结算完成（载荷只带种类与绝对时刻） | ↑ `INT-SAVE`（存档时机） | 同上 |

@@ -80,6 +80,7 @@
 | **`JOB-DAILY-TICK`** | T3 游戏节拍 | 进程级 | 每游戏日的**日结算锚点**（`DT_GameCalendar` 行 `CAL-ANCHOR-DAILY`，首版＝06:00，见 `ADR-S-0008` D-4） | 严格按 `SEQ-DAILY-TICK` 第 2 节步序调用各模块权威入口 | `EVT-WRL-001` 之后逐步发 | 本体不含规则分支，只做顺序与幂等 | **B2** |
 | **`JOB-EXPIRY-TICK`** | T2 1Hz | 进程级 | 队列最近一项 `deadline <= SimSeconds` | 扫描统一到期队列，逐项调用其**权威模块**入口并广播；同帧处理项数超预算则按 D-1 分摊（`ADR-S-0004`） | 各模块 `EVT-*` | 只判"到没到"，不改别人的值 | **B2**（类别由 B5/**B8**/B9/B11/B12 填） |
 | **`JOB-ACTION-TICK`** | **T1 10Hz** | **World 级**（`UAnjiaoActionGateSubsystem : UTickableWorldSubsystem`，`AnjiaoSim`） | 门控**自持**的 next-due 绝对模拟秒 `<= SimSeconds`（= `RUN-INP-ACTION-GATE.ExecEndSimSeconds`；无进行中动作时置哨兵、空转零成本） | 到点调 **`API-INP-002 EndAction()`** 解锁：清 `ActiveActionRowId` + `ExecEndSimSeconds` 置哨兵 | `EVT-INP-001`（**恰一次**） | **只解锁**：不掷骰、不扣 HP／体力、不判命中、不判战斗态进入/退出（✅已解除〔`ADR-0028`〕`OPEN-0238`）、**不投 `RUN-EXPIRY-QUEUE`、零新 `EXP-*`**（纯解锁无额外副作用，第 3.1 节分界） | **B10**（`ADR-S-0016` D-5；兑现第 3.2 节 T1 预登记） |
+| **`JOB-RAID-ROLL`** | **T3 相位档** | **进程级**（`UAnjiaoEconomySubsystem`，`AnjiaoSim`） | `EVT-WRL-003`（黄昏）到达，**每游戏夜判一次**（幂等键 = 黄昏边界 `SimSeconds`） | 守卫（F2/F3 ∧ 归属 ∧ 欠费/戒备）→ 查 `RAID-PROB-*` 行经 **`API-CHT-DIE`**（`SAMPLING` 域）掷一次 → 同盟挡袭或命中转交 | `EVT-ECON-003`（命中沿，**只带事实不带后果**） | **只判定与转交**：不自掷骰（`INV-01`）、不写设施/库存/HP（后果经 `API-BLD-007`/`API-ITEM-002`）、不生成袭击队 Actor（归 B13）；**不在日结算链内**（`SEQ-DAILY-TICK` I-9） | **B12**（`ADR-S-0018` D-3；兑现第 3.2 节 T3 预登记，本层第七个 `JOB-*`） |
 
 ### 3.1 `JOB-EXPIRY-TICK` 的队列类别（结构先定，规则归各批）
 
@@ -90,7 +91,7 @@
 | `EXP-BUFF` | 增益/食物效果时限（料理/药剂/灵药三槽 + 法术增益列表 + 专注法术到期） | `MOD-MGC`（回调 `API-MGC-012`/`013` 清槽；`MOD-FOOD`/`MOD-ITEM` 只转交请求不持槽） | 新增类别；合算共用 `FORM-STACK-01`（唯一 `API-CHT-003`）；到期/顶替/长休死亡清空全在 `MOD-MGC`（`ADR-S-0017` D-4） | **B11 已写实** |
 | **`EXP-RECOVERY`** | **法术位恢复完成**（到点 `SpentSlots[环]--`，有副作用 ⇒ 必须投队列） | **`MOD-MGC`**（回调唯一入口 `API-MGC-005 SettleSlotRecovery`） | **新增类别（B11，第八类）**；显式请求 `API-MGC-006` 扣饥饿后投此项（截止 now+5×N）；多请求调度/长休批量 ⛔`OPEN-0242`（`ADR-S-0017` D-2） | **B11** |
 | `EXP-RESPAWN` | 区块补刷计时 | `MOD-ECO` | 新增类别；**分母（区块尺寸）✅已解除〔`ADR-0028`〕`OPEN-0221`** | B9 |
-| `EXP-BILL` | 周期性账单（保护费等） | `MOD-ECON` | 新增类别；周期一律 `↑` 需求层口径 + `API-WRL-007` 换算 | B12 |
+| `EXP-BILL` | 周期性账单（保护费等） | `MOD-ECON`（到期回调 `API-ECON-DAILY` 侧欠费推进：`ArrearsPeriods++` + `bAlertActive=true`） | 新增类别；周期一律 `↑` 需求层口径 + `API-WRL-007` 换算；出账时写 `BillDeadlineSimSeconds` 并投此项、缴清时撤此项（`ADR-S-0018` D-2/D-5） | **B12 已写实** |
 | **`EXP-BUILD`** | **在建工程落成**（到点有副作用 ⇒ 必须投队列） | **`MOD-BLD`**（回调唯一入口 `API-BLD-005 FinishBuild`） | **新增类别（B8）**；被打断时**重写截止时刻**、不存累计工时（`ADR-S-0014` D-2 推论三） | **B8** |
 | **`EXP-PRODUCTION`** | **非料理生产链的周期完成**（产出入库） | **`MOD-BLD`**（回调唯一入口 `API-BLD-013 CollectProduction`） | **新增类别（B8）**；兑现 §3.2 原登记的「生产链进度推进 T2」，**不发新 `JOB-*` 号**（`ADR-S-0014` D-3）。**料理侧不投队列**：出锅槽的"可取"与"焦糊"都是派生读数（取菜由玩家动作驱动，`30-CONTRACT/39`） | **B8** |
 
@@ -102,7 +103,7 @@
 
 | `JOB-*` | 档 | 宿主 | 定义处 | 批次 |
 |---|---|---|---|---|
-| `JOB-RAID-ROLL`（征税/洗劫队判定） | T3 相位档（每游戏夜，↑ `需/21-building 第 3.6.4 节`） | 进程级 | `30-CONTRACT/35-economy-faction.md` | B12 |
+| ~~`JOB-RAID-ROLL`（征税/洗劫队判定）~~ | **T3 相位档**（预登记档位不变） | 进程级 | **`30-CONTRACT/35-economy-faction.md`** 第 3 节（执行体）· `20-MODULE/30` 第 6 节（节拍） | **B12 已兑现**：转第 3 节任务表**第七行**（本行留痕不删，L10 同 `JOB-SPOILAGE-TICK` 手法）；**零新 `EXP-*`**（账单复用 `EXP-BILL`），`ADR-S-0018` D-3 |
 | **`JOB-PRESSURE-TICK`**（三大压力周期推进：体力恢复、黑暗扣理智、归零级联） | T2 1Hz（每项按 `PRS-PERIOD-*` 行的 **next-due 绝对模拟秒** 批量补算，`ADR-S-0009` D-1） | World 级（玩家角色组件挂载） | 口径 = `ADR-S-0009` D-1/D-5；入口 = `30-CONTRACT/32-attributes.md`；迁移 = `40-STATE/41` | **B3** |
 | 生物刷新/枯竭判定 | T3 日档 + `EXP-RESPAWN` | World 级 | `30-CONTRACT/37-ecology-gathering.md` | B9 |
 | ~~生产链进度推进~~ | ~~T2~~ → **折进 `JOB-EXPIRY-TICK` 的 `EXP-PRODUCTION`／`EXP-BUILD` 两类别（第 3.1 节）** | World 级 | `30-CONTRACT/36-magic-facility.md`（**B8 已写实**） | **B8**（留痕：**不发新 `JOB-*` 号**，同 `JOB-SPOILAGE-TICK` 手法，L10） |

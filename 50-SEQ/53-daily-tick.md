@@ -30,7 +30,7 @@
 | **S4** | `API-CHR-DAILY`（三大压力日推进：代谢/口粮消耗） | `MOD-CHR` | 饥饿/体力/理智按日变化；本步只保证"按 `PeriodNextDueSimSeconds` 补算到当期"（`ADR-S-0009` D-1，幂等键 = S0 的 `AnchorSimSeconds`）；**缺粮惩罚档的数值归 `MOD-FOOD`**，`MOD-CHR` 只接受其调用参数 | ↑ `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-HUNGER-RATE` | 本批（`30-CONTRACT/32`） |
 | **S5** | `API-ECO-DAILY`（区块再生 / 枯竭恢复 / 补刷计时） | `MOD-ECO` | 各区块种群恢复或维持枯竭；⛔ 分母待 `OPEN-0221` | ↑ `需/23-ecology 第 1.7 节` `INT-SC-TRAILEFFECT` | **B9 已写实**（`30-CONTRACT/37` 的 `API-ECO-DAILY`） |
 | **S6** | `API-BLD-DAILY-ASSESS`（F0–F3 规模判定 + 住所品质） | `MOD-BLD` | 两因子同时达标才升档；结果写 `SM-SETTLEMENT-RELATION` 的输入面 | ↑ `需/21-building 第 3.6.2 节` `第 6.3 节` `INT-FOOTPRINT` | **B8 已写实（只出输入面读数）** / B12（结论与 `SM-SETTLEMENT-RELATION` 写入） |
-| **S7** | `API-ECON-DAILY`（账单到期判定 / 好感漂移 / 限购额度刷新） | `MOD-ECON` | 周期账单在 S3/S4 **之后**生成——实物要从当期库存里取，顺序反了会算出虚假赤字 | ↑ `INT-FACTION-DIPLOMACY` `INT-PRICE` | B12 |
+| **S7** | `API-ECON-DAILY`（账单到期判定 / 欠费推进 / 跨档问询触发 / 限购窗口刷新 ⛔`OPEN-0246`） | `MOD-ECON` | 周期账单在 S3/S4 **之后**生成——实物要从当期库存里取，顺序反了会算出虚假赤字；**好感无每日自然漂移**（只由任务/拒许可驱动，`ADR-S-0018` D-2）；袭击每游戏夜判**不在本链**（走 `JOB-RAID-ROLL` 相位档，I-9） | ↑ `INT-FACTION-DIPLOMACY` `INT-PRICE` | **B12 已写实**（`30-CONTRACT/35` 的 `API-ECON-DAILY`） |
 | **S8** | `API-SAV-DAILY SettleDailySummary`（结算面板汇总 **只读** → 投递 `RequestSave(DAILY_ANCHOR, AnchorSimSeconds)`） | `MOD-SAV` | 汇总数据只读、零 `RUN-*` 写入；**写盘不在 S8 内部**，由链尾之后的 `SEQ-SAVE-WRITE` 执行（"汇总"与"落盘"两件事的失败可分开报）；⚠ 首版锚点 06:00 = 拂晓 ⇒ 与 `JOB-PHASE-TICK` 的 `PHASE_CHANGE` 同刻，幂等键相等 ⇒ **只写一次、槽只轮转一次** | ↑ `INT-SAVE` `INV-07` · `ADR-S-0008` D-4 | **本批已写实**（`10-ARCH/15` 第 3 节） |
 
 **顺序为何不可调换**（每条都是"反了会怎样"，不是偏好）：

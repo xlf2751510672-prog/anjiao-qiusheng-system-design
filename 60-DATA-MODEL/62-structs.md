@@ -156,8 +156,9 @@
 | `BaseScores` | `TMap<TYP-ABILITY, int32>` | 六项**必须恰满**，缺项即数据错误 | `MOD-CHR`（唯一 writer，经 `API-CHR-003`） | 实时值合成、`MOD-UI` 面板 | **Y** | ↑ `INT-ATTR-MOD` `需/12-character 第 3.1.2d 节` |
 | `DistributablePoints` | `int32` | 成长节点给的**可分配余额**（未落到某项前的存量） | `MOD-CHR`（**唯一 writer**；`MOD-CLS` 升级时经 `API-CHR-014` **请求**加点、玩家分配时经 `API-CHR-003` 消费。原双 writer 表述由 `ADR-S-0016` D-4 收窄，B10） | `MOD-UI`（升级界面） | **Y** | ↑ `需/12-character 第 3.1.2b 节`（"+2 点自由分配、不自动成长"） |
 | `Modifiers` | `TArray<TYP-ABILITY-MODIFIER>` | 注入式修改器集合，**本结构不含叠加规则** | `MOD-CHR`（经 `API-CHR-004`，实际调用方是装备/法术/料理） | `MOD-CHT` 的叠加求值服务（↑ `FORM-STACK-01`，定义在 `30-CONTRACT/33`，B4） | **Y** | ↑ `FORM-STACK-01` |
+| `GoldBalance` | `double` | 金币余额（≥0，只进求和；**B12 补**，`ADR-S-0018` D-6）；金币是角色资源（↑ `需/12-character 第 3.1.2d 节` 初始 20 金、`需/11-world 第 6.2.3 节` 死亡扣 20%）⇒ 归角色账本，**不在 `MOD-ECON`**；迁移补 **0**（初始 20 金由创建链 B15 注入） | `MOD-CHR`（**唯一 writer**，经 `API-CHR-015 ApplyGoldDelta`；`MOD-ECON` 交易/缴费、B13 死亡惩罚都经它请求） | `MOD-ECON`（交易/缴费读余额）、`MOD-UI`（金币显示） | **Y** | ↑ `INT-PRICE` · `需/12-character 第 3.1.2d 节` · `ADR-S-0018` D-6 |
 
-- 判定：`BaseScores` 之外不得出现"某属性当前值"的字段；调整值只有 `API-CHR-002` 一个出口（↑ 需求层"公式一律读实时值"）。
+- 判定：`BaseScores` 之外不得出现"某属性当前值"的字段；调整值只有 `API-CHR-002` 一个出口（↑ 需求层"公式一律读实时值"）。**金币唯一写入口 = `API-CHR-015`**（全工程 grep `GoldBalance` 赋值点 = 1 处，`GWT-ECON-08`）。
 - **不存**：调整值、实时值、负重上限、AC 合计——全派生（`GWT-ATTR-09`）。
 
 #### TYP-ABILITY-MODIFIER  `FAnjiaoAbilityModifier`  [契约已定]

@@ -1,9 +1,9 @@
 # 契约组：属性与三大压力契约组
 
-<!--HEAD id="CG-ATTR" kind="contract" status="契约已定" max_lines="200"
+<!--HEAD id="CG-ATTR" kind="contract" status="契约已定" max_lines="210"
   upstream="INT-ATTR-MOD INT-WEIGHT-CAP INT-HUNGER INT-VIGOR INT-SANITY INT-HUNGER-RATE INT-AC INT-RING-TIER INT-SANITY-POOL INV-02 INV-05 FORM-STACK-01 可运行必需"
   req_src="需/40-INTERFACE.md 第二节 需/10-CORE/12-character.md 第 3.1 节 第 3.5 节"
-  provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-014 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
+  provides="API-CHR-001 API-CHR-002 API-CHR-003 API-CHR-004 API-CHR-005 API-CHR-006 API-CHR-007 API-CHR-008 API-CHR-009 API-CHR-010 API-CHR-011 API-CHR-012 API-CHR-013 API-CHR-014 API-CHR-015 API-CHR-DAILY EVT-CHR-001 EVT-CHR-002"
   consumes="MOD-CHR"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 40-STATE/41-primary-pressures.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 30-CONTRACT/38-progression-dungeon.md"
   blocks="OPEN-0008"
@@ -150,6 +150,16 @@
 - 失败语义：`Delta ≤ 0` 或 `CauseId` 未登记 ⇒ Development 断言 + 零写入；加点量缺表行 ⇒ 断言报号（`OPEN-0008`），**不猜 +2**
 - 调用方清单：**`MOD-CLS`**（`API-CLS-002` 升级时**请求**加点，`ADR-S-0016` D-4：`MOD-CLS` 自己不写该字段）；玩家分配消费仍走 `API-CHR-003`（`MOD-CHR`）
 - ⛔ 缺口：加点量走 `DT_ClassCfg` 行，值 ⛔`OPEN-0008`（本批不填数）
+
+### API-CHR-015  `ApplyGoldDelta(Delta, CauseId)`  [契约已定]（**B12 补一条：金币唯一写入口**）
+- 上游：↑ `INT-PRICE` · `需/12-character 第 3.1.2d 节`（初始金币）· `需/11-world 第 6.2.3 节`（死亡扣金币）· `ADR-S-0018` D-6
+- 签名：`double ApplyGoldDelta(double Delta, FName CauseId)` → 应用后的余额
+- 前置条件：`CauseId` 是已登记的金币来源行 ID（交易/缴费/死亡惩罚/创建注入）；扣减时余额须足额（不足由调用方先判，本函数不垫付）
+- 后置条件：`RUN-CHR-ATTRIBUTES.GoldBalance` **+= Delta**（**唯一 writer = `MOD-CHR`**）；余额钳 ≥0；**不触发任何定价/交易逻辑**（那些归 `MOD-ECON`）
+- 幂等 / 副作用：非幂等（写余额）；同一交易/缴费沿只准调一次（调用方以事件键幂等）
+- 失败语义：`CauseId` 未登记 ⇒ Development 断言 + 零写入；扣减致负 ⇒ 断言报号（调用方须先验余额），**不静默钳 0 掩盖透支**
+- 调用方清单：**`MOD-ECON`**（`API-ECON-002` 交易、`API-ECON-004` 缴费）、**B13** 死亡惩罚（简单模式扣 20%）、**B15** 创建链（初始 20 金注入）；`MOD-ECON` 自己不持金币字段（`ADR-S-0018` D-6）
+- ⛔ 缺口：-（初始值与死亡比例 ↑ 需求层，本组不填数）
 
 ### API-CHR-DAILY  `DailySettlement(AnchorSimSeconds)`  [契约已定]
 - 上游：↑ `INT-HUNGER-RATE` `INT-HUNGER` `INV-05` `INT-SAVE`；调用点 = `SEQ-DAILY-TICK` **S4**

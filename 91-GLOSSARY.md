@@ -1,4 +1,4 @@
-<!--HEAD id="DOC-GLOSSARY" kind="rules" status="框架已定" max_lines="120"
+<!--HEAD id="DOC-GLOSSARY" kind="rules" status="框架已定" max_lines="130"
   upstream="INT-STACK INT-SLOT INT-FOOTPRINT INT-GAME-DAY INT-DIE-ROLL INT-DAMAGE-PIPELINE FORM-STACK-01 INT-DAMAGE-TYPE INT-WEIGHT-CAP INT-DURA-MODEL INT-SPOILAGE-MODEL INT-QUALITY-TIER INT-SAVE INT-DRIVE INT-TIER INT-CRAFT-MULT INV-07"
   req_src="需/02-GLOSSARY.md 需/10-CORE/11-world.md 第 6.2.4 节"
   provides="-" consumes="-"
@@ -55,12 +55,12 @@
 | **双轴（工具次数轴 / 武器百分比轴）** | 损耗的两套计量：工具类扣**整数次数**、武器类扣**千分比**（`ADR-S-0011` D-3） | 不是"耐久统一换算成一个数"。混用即丢余数（`OPEN-0230` 卡的就是 `TOOL_USE` 这一路走哪根轴） |
 | **贡献项 ≠ 闸门** | 超重、损毁这类"能不能做某事"的结论，本模块只出**比率/状态贡献项**，闸门在 `API-CHR-007`／`API-CHT-*`（`ADR-S-0011` D-4） | 不是"再加一个入口位"。`IMMOBILE` 表达为千分比 **0** 的一条比率贡献项，而不是第二个开关；两处各判一遍 = 第二事实源 |
 | **空列接缝（`DT_ItemCfg`）** | B5 四组列：`CW-*`／`WP-*`（✅已解除〔`ADR-0028`〕`OPEN-0229`）、`TOOL-WEAR-*`（✅已解除〔`ADR-0028`〕`OPEN-0230`）、`MITIG-*`（✅已解除〔`ADR-0028`〕`OPEN-0226`）、`PROJ-CAP-*`（⛔`OPEN-0026`） | 与 `CritRule` 同型：**列空即 `SEQ-BOOT` 断言并报号**，本层一行不填（L3） |
-| **存档面（`SEC-*`）** | 一组同 writer 的 `RUN-*` 在一个存档槽里的**落盘单元**（`10-ARCH/15` 第 2 节清单的行）；已交 **18 面**（B2~B5 十二 + B8 #13 `SEC-FACILITY`／#14 `SEC-FOOD` + B9 #15 `SEC-WORLD` + B10 #16 `SEC-CLS`／#17 `SEC-INP` + **B11 #18 `SEC-MGC`**）+ 待交 **3 面**（B12~B13：`SEC-ECON`/`UNIQUE`/`DUN`）。**一面可多节点**（按 writer 分册，B8 `SEC-FACILITY` 四节点／B9 `SEC-WORLD` 两节点先例）；**同批两面可共用一次版本递增**（B8 与 B10 两次先例） | 不是模块、不是结构体、不是"存档文件夹"。新增一面必须同批交**三件套**（清单行 + `schema_version` 递增 + 该级迁移函数），缺一即 `SEQ-BOOT` 断言（`ADR-S-0013` D-3） |
+| **存档面（`SEC-*`）** | 一组同 writer 的 `RUN-*` 在一个存档槽里的**落盘单元**（`10-ARCH/15` 第 2 节清单的行）；已交 **19 面**（B2~B5 十二 + B8 #13 `SEC-FACILITY`／#14 `SEC-FOOD` + B9 #15 `SEC-WORLD` + B10 #16 `SEC-CLS`／#17 `SEC-INP` + B11 #18 `SEC-MGC` + **B12 #19 `SEC-ECON`**）+ 待交 **2 面**（B13：`SEC-UNIQUE`/`DUN`）。**一面可多节点**（按 writer 分册，B8 `SEC-FACILITY` 四节点／B9 `SEC-WORLD` 两节点先例）；**同批两面可共用一次版本递增**（B8 与 B10 两次先例） | 不是模块、不是结构体、不是"存档文件夹"。新增一面必须同批交**三件套**（清单行 + `schema_version` 递增 + 该级迁移函数），缺一即 `SEQ-BOOT` 断言（`ADR-S-0013` D-3） |
 | **面清单（manifest）** | "存档里有哪些面、谁是 writer、哪批交、迁移函数谁写"的唯一权威表，也是**第四层（B16）的唯一输入面** | 不是目录、不是索引文件（那是 `RUN-SAVE-INDEX`，只管"有哪些槽"）。`60-DATA-MODEL` 与 B16 都指向它，**不各写一份** |
 | **一致点（consistency point）** | 上一次 `SEQ-SAVE-WRITE` W6 成功落盘时的全部状态；链内（`SEQ-DAILY-TICK` S1~S8）**禁止**调用任何存档写入口 | 不是"每帧"、不是"S8 内部"、不是"退出时"。崩溃后回到的一致点只能是它（`50-SEQ/53` 第 3 节） |
 | **幂等键（存档侧）** | `API-SAV-001 RequestSave(Trigger, Key)` 的 `Key`：一个 `SimSeconds` 值（实时档例外，用进程内单调序号且**不落盘**）；同键重复投递只保留一条 | 不是"今天存过了吗"的布尔位（读档后不可靠），也不是触发种类。拂晓的 `PHASE_CHANGE` 与 `DAILY_ANCHOR` 同刻 ⇒ **键相等 ⇒ 只写一次盘、槽只轮转一格**（`GWT-SAV-01`） |
 | **迁移链（migration chain）** | 从档内 `schema_version` 逐级升到当前版本的纯函数序列 `Migrate_vN_to_vN+1`；**只进不退、禁跳级、禁降级**，体内不掷骰／不结算／不发 `EVT-*` | 不是"版本转换器"、不是 JSON 中转（`ADR-S-0006` D-1 已定 JSON 单向）、不是一套按结构分派的并行迁移（那是被否决的备选 A）。同一旧档升级 N 次结果逐项相同 |
-| **版本冗余副本** | `62`/`65`/`66`/`67`/`68`/`69`/`70` 里 **14 处**逐结构 `SchemaVersion`（B7 七处 → B8 八 → B9 十 → B10 十二 → **B11 十四**）的**新语义**：写档时由 `MOD-SAV` 从 `RUN-SAVE-HEADER.schema_version` 盖章，读档只做"≠ header 即断言报号"的自检 | **不是**该结构的独立版本号、**不参与**迁移分派（`ADR-S-0013` D-1）。全局只有一个版本键；计数权威在 `10-ARCH/15` D-2，本行只作提示 |
+| **版本冗余副本** | `62`/`65`/`66`/`67`/`68`/`69`/`70`/`71` 里 **15 处**逐结构 `SchemaVersion`（B7 七处 → B8 八 → B9 十 → B10 十二 → B11 十四 → **B12 十五**）的**新语义**：写档时由 `MOD-SAV` 从 `RUN-SAVE-HEADER.schema_version` 盖章，读档只做"≠ header 即断言报号"的自检 | **不是**该结构的独立版本号、**不参与**迁移分派（`ADR-S-0013` D-1）。全局只有一个版本键；计数权威在 `10-ARCH/15` D-2，本行只作提示 |
 | **终结档（`TERMINATED_READ_ONLY`）** | 硬核死亡后由 `API-SAV-009` 转成只读的纪念槽：可列、可读 header、**拒绝 `API-SAV-004` 载入** | 不是删除、不是另存新档、不是"难度选项"。`bTerminated` 与 `Difficulty` 都在 header（属**进度面**，因为死亡后果随难度不同 ⇒ 不能进跨存档共用的设置面） |
 | **损耗层 L2／L3（记号冲突）** | 需求层 `21-building` 并存两套 `L` 记号：**升级线 `L1~L23`**（设施等级）与**损耗层 `L1/L2/L3`**（其中损耗层 L1 已由 `ADR-0006` 取消 ⇒ 本层只有两层）；本层一律写"损耗层 L2"／"火源线（L1 线）" | **禁止裸写 `L1`／`L2`／`L3`**（↑ `需/21-building 第 4.0.5 节` 命名冲突警示）。损耗层 L2 = 运转耗材（"槽空了就不出活"，**零字段**、只读库存）；损耗层 L3 = 状态衰减（逐维度独立数值，唯一 writer = `API-BLD-014`） |
 | **停产（派生态）** | "这座设施现在出不出活"的结论，由守卫现算：**损耗层 L2 槽空 ∨ 损耗层 L3 衰减到停**（`ADR-S-0014` D-3） | **不是状态位、不落盘、不进 `SM-FACILITY-STATE` 的四态**。落盘即第二事实源，且读档后与库存／L3 值可能对不上（`GWT-BLD-03`） |
@@ -84,6 +84,13 @@
 | **升环（已取消）** | ↑ `需/14-magic 第 4.6 节` 已定"升环机制取消"⇒ 本层**零升环入口、无高环位消耗低环法术路径**；`TYP-SPELL-ROW.UpcastNote` 照映射不参与结算（`OPEN-0240`） | 本行只作禁用留痕；低阶补偿靠"法术位低阶多高阶少 + 恢复成本低阶便宜 + 戏法成长档位"（戏法成长是伤害骰轴，不占法术位） |
 | **`DT_MgcCfg`（第十张技术配置表）** | 本层技术配置表：`SLOT-CAP-*`/`SLOT-RECOVERY-*`/`CONCENTRATION-*`/`BUFF-*`/`MEMORIZE-*`/`CD-*`/`SPELL-FLAG-*` 七组行；承载法术位/恢复/冷却/专注/增益/记忆规则参数（`ADR-S-0017` D-7） | 不是业务表（七类业务表的 `SPELLS` 归 `63` `TYP-SPELL-ROW` 派生、不新建）；反应/仪式分类落本表（业务表无此列，L1 不补列）；值留空 ⛔`OPEN-0008`/`OPEN-0021` |
 
+| **定价单函数（`API-ECON-001 QuotePrice`）** | 买/卖/黑市三口径由 `TYP-PRICE-KIND` 入参区分、**同一函数**；好感折扣（友善 ×0.6）与限购约束**只作用正规渠道**，黑市不受好感约束——作用域判别在函数内一处完成（`ADR-S-0018` D-1） | 不是三个定价函数（分函数会让好感折扣漏进黑市）；占位名 `API-ECON-PRICE` 已兑现为 `001`（原行留痕） |
+| **好感档 ≠ 戒备期（两轴分立）** | 好感档 `RelationTier`（int32 0–4，关系轴，任务 +1/拒许可 −1）↔ 戒备期 `bAlertActive`（欠费轴，拒缴置真/缴清清零）；概率表"戒备期"读后者、"敌视且 F3"读前者（`ADR-S-0018` D-2） | **不是同一个枚举**（合成即丢一轴：可好感中立但欠费戒备）；好感档**不建枚举**（int32 + 表行，同 B10 等级先例） |
+| **F 档（派生结论）** | 基地规模 F0–F3 = 双因子（占地格 + Tier 总和）每日 S6 现算的结论（`API-BLD-DAILY-ASSESS`），**不落盘、不是状态机的态**；袭击守卫读它（F2/F3） | 不是存档字段（落盘即第二事实源，拆一件设施 F 档不降）；阈值唯一权威在 `DT_FacilityCfg.ASSESS-*`，`DT_EconCfg` 不建第二份 |
+| **袭击判定（`JOB-RAID-ROLL`）** | 本层第七个 `JOB-*`，T3 相位档、进程级，订阅 `EVT-WRL-003`（黄昏）每游戏夜判一次；守卫（F2/F3 ∧ 归属 ∧ 欠费/戒备）→ 经 `API-CHT-DIE`（`SAMPLING` 域）掷一次 → 同盟挡袭或命中转交（`ADR-S-0018` D-3） | 不在日结算链内（I-9，账单在 S7、袭击在相位档）；不自掷骰（`INV-01`）；级别↔触发映射 ⛔`OPEN-0245`、归属判定 ⛔`OPEN-0244` |
+| **金币账本（`GoldBalance`）** | 金币是角色资源，落 `RUN-CHR-ATTRIBUTES.GoldBalance`（writer `MOD-CHR`），唯一写入口 `API-CHR-015 ApplyGoldDelta`；`MOD-ECON` 交易/缴费、B13 死亡惩罚都经它请求（`ADR-S-0018` D-6） | 不是 `MOD-ECON` 的账本（ECON 自持即第二份金币账）；初始 20 金由创建链 B15 注入、迁移补 0 |
+| **`DT_EconCfg`（第十一张技术配置表）** | 本层技术配置表：`FACTION-*`/`PRICE-*`/`BILL-*`/`RELATION-*`/`RAID-PROB-*`/`QUOTA-*`/`SCALE-*` 七组 + 四组空列（`RAID-COMP-*`/`QUEST-*`/`DRIFT-*`/`PREMIUM-*`）；承载定价/账单/好感/袭击/限购规则参数（`ADR-S-0018` D-8） | 不是业务表（七类业务表无商人表/任务表 ⛔`OPEN-0247`）；F 档阈值不在此（在 `DT_FacilityCfg.ASSESS-*`）；值留空 ⛔`OPEN-0008` |
+
 ## 二、需求层词 → 本层技术对象的拆分对照
 
 需求层一个词常常在本层裂成多个技术对象。**这是本层最容易造出第二事实源的地方**，故逐条锁死。
@@ -96,7 +103,8 @@
 | 「耐久」 | 装备一层 = `SM-EQUIP-DURA`（`40-STATE/47`）+ `API-ITEM-011 ApplyWear`（**全工程唯一 writer**）；设施两层 = `SM-FACILITY-STATE`（`40-STATE/44`，B8）；**两套不共用 HP 条、不共用公式、不共用状态机** | `MOD-ITEM`（装备）／`MOD-BLD`（设施） |
 | 「腐坏 / 到期」 | `RUN-SPOILAGE`（明细面，ITEM 持）+ `API-ITEM-018 BindExpiry`（绑定）+ 折算成绝对截止时刻后投 `RUN-EXPIRY-QUEUE` 的 `EXP-SPOILAGE` 类别（队列归 `MOD-WRL`） | `MOD-ITEM` 持数据、`MOD-FOOD`／`MOD-ECO` 出结算规则、`MOD-BLD` 给减缓倍率值。**本层不设 `JOB-SPOILAGE-TICK`**（`ADR-S-0011` D-5） |
 | 「掉落」 | `API-DUN-LOOT`（输入形状）+ 概率表（需求层未出，`⛔OPEN-0139`） | `MOD-DUN` 出流程，`MOD-ITEM` 出物 |
-| 「价格」 | `API-ECON-PRICE` 单函数三口径（买/卖/黑市） | `MOD-ECON` |
+| 「价格」 | `API-ECON-001 QuotePrice` 单函数三口径（买/卖/黑市，`TYP-PRICE-KIND`；占位名 `API-ECON-PRICE` 已兑现） | `MOD-ECON` |
+| 「保护费 / 好感 / 袭击」 | `RUN-ECON-RELATION`（好感档/欠费/账单/戒备期，`71`）+ `SM-SETTLEMENT-RELATION`（`40-STATE/45`）+ `API-ECON-004`/`006`/`007` + `JOB-RAID-ROLL`（相位档）+ `EXP-BILL`（账单到期）；金币经 `API-CHR-015`、后果转交 BLD/ITEM | `MOD-ECON`（关系与判定）／`MOD-CHR`（金币）／`MOD-BLD`/`MOD-ITEM`（后果） |
 | 「一次攻击」 | `SEQ-ATTACK`（时序）内只调 `API-CHT-DIE` + `API-CHT-DAMAGE`，任何模块不得自算 | `MOD-CHT` |
 | 「抗性 / 免疫 / 易伤 / 固定减伤」 | `RUN-CHT-MITIGATIONS` 注入集合（事实源）+ `API-CHT-004` 注入口 + 管线内的互斥与顺序（派生合成）；**档位是表列取值，不是枚举成员** | `MOD-CHT`（注入与结算唯一）；逐件数值 owner 在 `36a`/`31-spells-*`（B8/B11） |
 | 「叠加 / 同类不叠加」 | `API-CHT-003` 单点无状态求值 + `TYP-STACK-KIND` 二值 + 逐池明细；池名以 `FName` 承载，**本层不建池枚举** | `MOD-CHT` 实现、各 owner 模块投递（CHR／MGC／ITEM／FOOD／BLD） |
