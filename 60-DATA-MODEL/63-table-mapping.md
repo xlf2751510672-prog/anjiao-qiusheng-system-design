@@ -1,15 +1,15 @@
 # 数据模型：需求层七类业务表 → RowStruct 列映射
 
 <!--HEAD id="TAB-*→TYP-*" kind="model" status="契约已定" max_lines="300"
-  upstream="可运行必需 INV-07 INV-08 INV-09 INT-WEIGHT-CAP INT-SLOT INT-STACK INT-QUALITY-TIER INT-RARITY-LADDER INT-SPOILAGE-MODEL INT-SC-TRAILEFFECT INT-PROJECTILE INT-CRAFT-MULT INT-DRIVE INT-TIER INT-FOOTPRINT INT-BODY-SIZE INT-ZONE-DIFFICULTY INT-HOSTILITY INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-DAMAGE-TYPE INT-SPELL-DC INT-SPELL-COOLDOWN INT-BUFF-SLOT INT-HUNGER INT-SANITY INT-ATTR-MOD INT-GAME-DAY INT-FACTION-DIPLOMACY TAB-ITEMS TAB-RECIPES TAB-FACILITIES TAB-CREATURES TAB-SPELLS TAB-FOOD TAB-EQUIPMENT TAB-ASSETS"
+  upstream="可运行必需 INV-07 INV-08 INV-09 INT-WEIGHT-CAP INT-SLOT INT-STACK INT-QUALITY-TIER INT-RARITY-LADDER INT-SPOILAGE-MODEL INT-SC-TRAILEFFECT INT-PROJECTILE INT-CRAFT-MULT INT-DRIVE INT-TIER INT-FOOTPRINT INT-BODY-SIZE INT-ZONE-DIFFICULTY INT-HOSTILITY INT-DIE-ROLL INT-DAMAGE-PIPELINE INT-DAMAGE-TYPE INT-SPELL-DC INT-SPELL-COOLDOWN INT-BUFF-SLOT INT-HUNGER INT-SANITY INT-ATTR-MOD INT-GAME-DAY INT-FACTION-DIPLOMACY INT-WARMTH INT-WETNESS TAB-ITEMS TAB-RECIPES TAB-FACILITIES TAB-CREATURES TAB-SPELLS TAB-FOOD TAB-EQUIPMENT TAB-ASSETS"
   req_src="需/30-DATA/30-SCHEMA.md 需/01-IMPACT.md 需/10-CORE/11-world.md 第 6.2.1 节"
   provides="TYP-* RUN-*" consumes="MOD-ITEM MOD-BLD MOD-FOOD MOD-ECO MOD-ECON MOD-MGC MOD-DUN MOD-SAV MOD-UI"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 10-ARCH/14-data-pipeline.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/64-asset-binding.md 95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md"
-  blocks="OPEN-0008 OPEN-0133"
+  blocks="OPEN-0008 OPEN-0133 OPEN-0239 OPEN-0240"
 -->
 
-> 状态：`[契约已定]`（2026-11-11 · B6）。本目录是第三层（代码）与第四层（持久化）的**唯一交接面**：字段命名在此定，代码与存档都不得自造字段。
-> 口径对齐：需求层 `30-SCHEMA` v2 是**八类表** = 七类业务表 + 第八类 `TAB-ASSETS`。本文件只做**七类业务表**的逐列映射；`TAB-ASSETS` 的逐列映射**唯一落点在 `60-DATA-MODEL/64-asset-binding.md`**（权威在需求层 `ADR-0026`，本层不建第二张绑定表），本文件只留指针。
+> 状态：`[契约已定]`（2026-11-11 · B6；**2026-11-12 · 本层第二十八批同步需求层 v2.1**：`TAB-EQUIPMENT` 补列五件映射 + spoils/shelf_life 驱动列声明 + 行数据上游就绪登记，↑ 需求库 `ADR-0029`）。本目录是第三层（代码）与第四层（持久化）的**唯一交接面**：字段命名在此定，代码与存档都不得自造字段。
+> 口径对齐：需求层 `30-SCHEMA` **v2.1** 是**八类表** = 七类业务表 + 第八类 `TAB-ASSETS`。本文件只做**七类业务表**的逐列映射；`TAB-ASSETS` 的逐列映射**唯一落点在 `60-DATA-MODEL/64-asset-binding.md`**（权威在需求层 `ADR-0026`，本层不建第二张绑定表），本文件只留指针。**v2.1 三处变化对本层的影响**：① `TAB-EQUIPMENT` 补列五件（`material_tier`/`cw`/`wp`/`sc`/`obtain`）⇒ 第 2.7 节同批补五个字段行（11→16 列，全表 89→94 列）；② spoils/shelf_life 驱动列声明（食物以 `TAB-FOOD.shelf_life` 为唯一权威、`spoils` 周期段为派生镜像）⇒ 第 2.1/2.6/2.7 节三处口径注同步，**两列仍各建字段、不合并不改名**（镜像一致性由导入管线校验，属数据面）；③ 四处陈旧表述需求层已自修 ⇒ 本层第 2.1 节 `quality_tier` 行的"陈旧表述已报告"注记转已解决留痕。
 > 三条纪律：**①** 列名一律取需求层原名列，本层不改名、不合并、不补列；**②** 取值域来自需求层时只写 `↑ INT-*`，不重列成员（L1）；**③** 本表全部是**静态内容**，运行时只经 `RUN-CONTENT-SNAPSHOT` 只读取得（`ARC-DATAPIPELINE` D-3），逐列"持久化"列恒 `N` —— 运行时状态在 `62`/`65`/`66` 的 `RUN-*` 侧，不在这里。
 
 ## 1. 清单（B6）
@@ -32,7 +32,7 @@
 - 「谁写」在本表只有一种合法答案 = **数据管线导入流程**（`ARC-DATAPIPELINE` D-1）；运行期任何模块出现"写回内容行"即违例（GWT-DATA-02）。「谁读」写的是消费该字段的**契约入口**，不是模块内部自由读。
 - 「持久化」列全为 `N` 的理由见 `ADR-S-0006` 与 `64` 第 4 节：静态内容不进存档 ⇒ 填数值不触发 `schema_version` 递增（↑ `INV-07`）。
 
-## 2. 逐列映射（89 列，列名 = 需求层原名列）
+## 2. 逐列映射（94 列，列名 = 需求层原名列；v2.1 补列五件后 89→94）
 
 > 模板列序固定：`需求层列名 | 本层字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游`。取值域只给指针，不给值。
 
@@ -47,9 +47,9 @@
 | `slots` | **不建字段** | — | ⛔ 首版不实装：体积轨零字段令 | — | — | N | ⛔ `OPEN-0133`（↑ `INT-SLOT` `[待立项]`；`ADR-S-0011` D-1；关闭后只加字段） |
 | `stack_max` | `StackMax` | `int32` | 件数堆叠上限；`0` = 不可堆叠 | 导入 | `API-ITEM-004` → `TYP-STACK-KEY` | N | ↑ `INT-STACK`（是否含品质段 ⛔`OPEN-0066`） |
 | `rarity` | `Rarity` | `EAnjiaoRarity` | `TYP-RARITY` 五档，**行标签、不落盘** | 导入 | `MOD-ECON`（定价）、母材质着色 | N | ↑ `INT-RARITY-LADDER` |
-| `quality_tier` | `Quality` | `EAnjiaoQuality` | `TYP-QUALITY` **四档**（↑ `INT-QUALITY-TIER` 定义体）；本层不采 `30-SCHEMA` 说明列的"三档"表述 | 导入 | `API-ITEM-004`/`012`（耐久上限式、堆叠键）、B12 定价 | N | ↑ `INT-QUALITY-TIER` ↑ `需/24-equip-item 第 1.3 节`（陈旧表述已报告，本层不裁） |
+| `quality_tier` | `Quality` | `EAnjiaoQuality` | `TYP-QUALITY` **四档**（↑ `INT-QUALITY-TIER` 定义体）；~~本层不采 `30-SCHEMA` 说明列的"三档"表述~~ 需求层 v2.1 已改四档（`ADR-0029` A1），两库口径自此一致 | 导入 | `API-ITEM-004`/`012`（耐久上限式、堆叠键）、B12 定价 | N | ↑ `INT-QUALITY-TIER` ↑ `需/24-equip-item 第 1.3 节`（原报告项已解决，留痕） |
 | `base_value_gold` | `BaseValueGold` | `double` | 基准价值；交易价由 `MOD-ECON` 算，**本层不预判** | 导入 | `API-ECON-PRICE` | N | ↑ `INT-PRICE`（买/卖口径 ⛔`OPEN-0032`） |
-| `spoils` | `bSpoils` + `SpoilPeriodDays` | `bool` + `int32` | 需求层一列两值 ⇒ 本层两字段；周期单位 ↑ `INT-GAME-DAY` | 导入 | `API-ITEM-018` → `RUN-SPOILAGE` | N | ↑ `INT-SPOILAGE-MODEL`（结算方分派见 `ADR-S-0011` D-5） |
+| `spoils` | `bSpoils` + `SpoilPeriodDays` | `bool` + `int32` | 需求层一列两值 ⇒ 本层两字段；周期单位 ↑ `INT-GAME-DAY`。**v2.1 驱动列声明**：`category=食物` 的行本列是 `TAB-FOOD.shelf_life` 的**派生镜像**（不一致时以 shelf_life 为准，导入管线校验）；非食物行以本列为唯一来源 | 导入 | `API-ITEM-018` → `RUN-SPOILAGE` | N | ↑ `INT-SPOILAGE-MODEL`（结算方分派见 `ADR-S-0011` D-5）↑ 需/`30-SCHEMA` v2.1 驱动列声明（`ADR-0029` A1） |
 | `source_refs` | `SourceRowIds` | `TArray<FName>` | 其他表**行 ID**，不填名称 | 导入 | `MOD-UI`（图鉴来源页） | N | ↑ `TAB-CREATURES` ↑ `TAB-FACILITIES` |
 | `use_refs` | `UseRowIds` | `TArray<FName>` | 同上（配方／锻造／料理输入） | 导入 | `MOD-UI`、`MOD-FOOD` | N | ↑ `TAB-RECIPES` |
 | `durability` | `BaseDura` | `int32` | **类别基准耐久**（上限 = 基准 × 材质系数 × 品质系数 × 维修衰减，四项现算、上限不落盘） | 导入 | `API-ITEM-012` → `SM-EQUIP-DURA` | N | ↑ `INT-DURA-MODEL`（装备层）`ADR-S-0011` D-4 |
@@ -138,13 +138,13 @@
 | `buff_id` | `BuffRowId` | `FName` | → buff 定义行；增益位三槽归 B11 | 导入 | `RUN-BUFF-SLOTS`（B11）→ `API-CHT-003` | N | ↑ `INT-BUFF-SLOT` ↑ `FORM-STACK-01` |
 | `slots` | **不建字段** | — | ⛔ 与第 2.1 节同一令：体积轨零字段 | — | — | N | ⛔ `OPEN-0133` |
 | `weight_kg` | `WeightKg` | `double` | 单位 ↑ 需求层通用约定（kg）；与 `TAB-ITEMS` 同列同名同类型 | 导入 | `API-ITEM-005` | N | ↑ `INT-WEIGHT-CAP` |
-| `shelf_life` | `ShelfLifeDays` | `int32` | 游戏日；**与第 2.1 节 `spoils` 的周期段同指一件事** ⇒ 本层不合并、不择一，驱动方见第 3.2 节 | 导入 | `API-ITEM-018` → `RUN-SPOILAGE` | N | ↑ `INT-SPOILAGE-MODEL` ↑ `INT-GAME-DAY` |
+| `shelf_life` | `ShelfLifeDays` | `int32` | 游戏日；**食物类物品腐坏周期的唯一权威列**（v2.1 驱动列声明，`ADR-0029` A1）；第 2.1 节 `spoils` 周期段对食物行是其派生镜像 ⇒ 两列仍各建字段、不合并不改名，镜像一致性由导入管线校验 | 导入 | `API-ITEM-018` → `RUN-SPOILAGE` | N | ↑ `INT-SPOILAGE-MODEL` ↑ `INT-GAME-DAY` ↑ 需/`30-SCHEMA` v2.1 |
 | `raw_risk` | `bRawRisk` | `bool` | 生食风险开关；后果规则不在本层 | 导入 | `MOD-FOOD`（B8） | N | ↑ `需/20-SYSTEM/22-food.md` |
 | `ingredients[]` | `Ingredients` | `TArray<TYP-ITEM-AMOUNT>` | `{行 ID, 数量}` | 导入 | 料理制作（B8） | N | ↑ `TAB-ITEMS` |
 | `facility_id` | `FacilityRowId` | `FName` | → `TAB-FACILITIES` | 导入 | `API-BLD-*` | N | ↑ `TAB-FACILITIES` |
 | `price_gold` | `PriceGold` | `double` | **本层不预判**；一律经 `API-ECON-PRICE` 三口径 | 导入 | `MOD-ECON`（B12） | N | ↑ `INT-PRICE` ↑ `INT-PRICE-BUY` ↑ `INT-PRICE-SELL` |
 
-### 2.7 `TYP-EQUIP-ROW` ← `TAB-EQUIPMENT`（11 列）
+### 2.7 `TYP-EQUIP-ROW` ← `TAB-EQUIPMENT`（16 列；v2.1 补列五件后 11→16，`ADR-0029` A1）
 
 | 需求层列 | 本层字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|---|
@@ -158,7 +158,12 @@
 | `weight_kg` | `WeightKg` | `double` | 实重，直接进负重；与 `TAB-ITEMS` 同列同名同类型 | 导入 | `API-ITEM-005` | N | ↑ `INT-WEIGHT-CAP` |
 | `rarity` | `Rarity` | `EAnjiaoRarity` | `TYP-RARITY` 五档（独特装备一律唯一档） | 导入 | `MOD-ECON`、母材质着色 | N | ↑ `INT-RARITY-LADDER` |
 | `durability` | `BaseDura` | `int32` | 类别基准耐久，与第 2.1 节同语义（装备本体耐久自成一层，不复用设施 L1） | 导入 | `API-ITEM-012` | N | ↑ `INT-DURA-MODEL`（装备层）↑ `OPEN-0096` ✅ |
-| `spoils` | `bSpoils` + `SpoilPeriodDays` | `bool` + `int32` | 同第 2.1 节拆两字段；⛔ 逐件 CW／WP／SC 值**不在本表**（需求层 `30-SCHEMA` 无该列，见第 3.2 节） | 导入 | `API-ITEM-018`/`009`/`010` | N | ↑ `INT-SPOILAGE-MODEL` ↑ `INT-SC-TRAILEFFECT` |
+| `spoils` | `bSpoils` + `SpoilPeriodDays` | `bool` + `int32` | 同第 2.1 节拆两字段；~~⛔ 逐件 CW／WP／SC 值**不在本表**（需求层 `30-SCHEMA` 无该列，见第 3.2 节）~~ **v2.1 已补列**：逐件 CW／WP／SC 值在本表下方三行（`ADR-0029` A1），原报告项解决留痕 | 导入 | `API-ITEM-018`/`009`/`010` | N | ↑ `INT-SPOILAGE-MODEL` ↑ `INT-SC-TRAILEFFECT` |
+| `material_tier` | `MaterialTier` | `EAnjiaoMaterialTier` | `TYP-MATERIAL-TIER` 五档 M0–M4（**复用 B5 既有枚举**，`61` 第 2.5 节，不建第二套）；行标签不落盘 | 导入 | `API-ITEM-012`（耐久上限的材质系数项）、`API-ITEM-014`（维修材料口径） | N | ↑ 需/`24-equip-item 第 1.4 节`（五档系数全表在那一节）↑ 需/`30-SCHEMA` v2.1 补列说明 |
+| `cw` | `Cw` | `int32` | 逐件保暖值（整数）；"—"＝该件无此维度 ⇒ 导入为 `0`；**合计走 `API-ITEM-010` 只读读数**，本字段不求和 | 导入 | `API-ITEM-010 GetThermalReadout()` → B9 `API-ECO-THERMAL` | N | ↑ `INT-WARMTH`（`ADR-0028` 第 9 条）↑ `FORM-STACK-01` |
+| `wp` | `Wp` | `int32` | 逐件防水值（整数）；"—"＝该件无此维度 ⇒ 导入为 `0`；合计同上 | 导入 | 同 `cw` 行 | N | ↑ `INT-WETNESS`（`ADR-0028` 第 9 条）↑ `FORM-STACK-01` |
+| `sc` | `Sc` | `int32` | 逐件气息索敌参数（整数）；鞣制后归 0 的口径在需求层（`OPEN-0175` ✅生态口径），本层只搬值 | 导入 | `API-ITEM-009` → B9 `API-ECO-TRAIL` | N | ↑ `INT-SC-TRAILEFFECT` ↑ 需/`24-equip-item 第 2.4 节` |
+| `obtain` | `Obtain` | `EAnjiaoObtain` | `TYP-OBTAIN` 两成员（`CRAFT` 制作／`LOOT_SHOP` 战利品·商店；**本批新切**，`61` 第 2.6 节）；行标签不落盘 | 导入 | `MOD-ECON`（B12 定价渠道）、`MOD-UI`（图鉴获取途径页）、B13 掉落配额核对 | N | ↑ 需/`30-SCHEMA` v2.1 补列说明（`OPEN-0185`~`0188` ✅ A5 制作收缩配额） |
 
 ### 2.8 内联小结构（跨表复用，不另立业务表）
 
@@ -192,17 +197,26 @@
 
 `TAB-ASSETS` 是需求层第八类表（`ADR-0026`，用户择 A），其逐列映射**唯一落点是 `60-DATA-MODEL/64-asset-binding.md`**（前六列原样 + 后八列本层 `[技术值]`）。本文件不重复那十四列，也不建第二张绑定表；导入流程从 `TAB-ASSETS` 一行进一行生成 `DT_AssetBinding`（`ARC-ASSET` 第 ⑤⑥ 环）。
 
-### 3.2 三条已声明的接缝（都不新立号）
+### 3.2 三条已声明的接缝（都不新立号；**第二十八批两条转已解决**）
 
 | 接缝 | 本层处置 | 为什么不新立号 |
 |---|---|---|
-| 需求层分册（`36a`/`36b`/`35`/`32`/`31-spells-*`）以 `#` 记行、列集 ⊄ `30-SCHEMA`（材质档、CW、WP、SC、获取途径、效果、时长、备注等无对应列） | 本文件**只对 `30-SCHEMA` 的列契约逐列闭合**（GWT-DATA-01）；那些列不派生字段，等需求层阶段二拆表时一并定 | 该执行面已由 `OPEN-0008`（✅已决-执行未开工）承载，再立一号即同一事实两个号 |
-| 腐坏周期两处同指（`TAB-ITEMS.spoils` 的周期段 vs `TAB-FOOD.shelf_life`） | 两列各建字段、**不合并、不择一**；到期投递由 owner 批次（B8/B9）按 ↑ `INT-SPOILAGE-MODEL` 裁定驱动方 | 需求层该接口已 `[已定]`，本层无裁决权（L4 精神：不自造"谁生效"）；本批已写入回执报告项等用户裁定 |
-| 逐件 CW／WP／SC 值无表列 | 本层只经 `API-ITEM-009`/`010` 出**只读读数**，失温档判定与后果一律不实装 | 该面已有 `OPEN-0229`（owner = B9 `MOD-ECO`，用户 2026-11-11 指派），号段与接缝早已落在 `66` 第 4 节 |
+| ~~需求层分册（`36a`/`36b`/`35`/`32`/`31-spells-*`）以 `#` 记行、列集 ⊄ `30-SCHEMA`（材质档、CW、WP、SC、获取途径、效果、时长、备注等无对应列）~~ **已解决（需求库第二十八批 `ADR-0029`，2026-11-12）**：七类业务表全部建成、四分册列对齐（`30-SCHEMA` v2.1 补列五件），本文件第 2.7 节同批补五字段；消耗品效果扩展表（`41-consumables`）列集待需求层下一版立项，仍归 `OPEN-0008` 承载 | ~~本文件只对 `30-SCHEMA` 的列契约逐列闭合；那些列不派生字段，等需求层阶段二拆表时一并定~~ 原处置留痕；现状 = 逐列闭合 + 补列五件已派生，行数据可导入（`DT_*` 资产生成仍归 Windows 侧内容导入） | 该执行面由 `OPEN-0008` 承载（**执行已完成**，需求库总表同批留痕），不另立号 |
+| ~~腐坏周期两处同指（`TAB-ITEMS.spoils` 的周期段 vs `TAB-FOOD.shelf_life`）~~ **已解决（v2.1 驱动列声明）**：食物以 `TAB-FOOD.shelf_life` 为唯一权威列、`spoils` 周期段为派生镜像（非食物以 spoils 为唯一来源） | 两列**仍各建字段、不合并不改名**；镜像一致性由导入管线校验（数据面）；到期投递 owner 不变（B8/B9） | 需求层已裁（`ADR-0029` A1），本层只同步口径，无裁决动作 |
+| ~~逐件 CW／WP／SC 值无表列~~ **已解决（v2.1 补列）**：`cw`/`wp`/`sc` 三列已在 `TAB-EQUIPMENT`，本文件第 2.7 节已派生字段 | 逐件值自表读入；`API-ITEM-009`/`010` 仍只出**只读读数**；**失温档判定与后果仍不属本文件**（`INT-WARMTH`/`INT-WETNESS` 已立项，后果侧归 B9 `API-ECO-THERMAL`，其准入状态以 `97-OPEN-S` 为准） | `OPEN-0229` 已由 `ADR-0028` 第 9 条裁决关闭；本行只更新数据面，不涉结算 |
+
+### 3.2b 第二十八批新登记的两个接缝（需求层 R 组，镜像 `97-OPEN-S`）
+
+| 接缝 | 本层处置 | 上游 |
+|---|---|---|
+| `TAB-FOOD.hunger_recover` 表值与公式复算 48 道不一致 | **表值一律按源稿实点导入**（本层不重算、不择一）；`API-FOOD-*` 消费表值，若日后按公式实现须先等口径收敛 | ⛔`OPEN-0239`（需求库第二十八批新立，`[待系统设计]`） |
+| `TAB-SPELLS.upcast_note` 列与升环取消的残留矛盾 | `UpcastNote` 字段**照映射**（第 2.5 节），283 行恒空 ⇒ 导入空串；**不参与任何结算**（原口径不变）；删列与否等需求层裁决，本层不预删 | ⛔`OPEN-0240`（需求库第二十八批新立，`[待系统设计]`，建议保留空列） |
 
 ### 3.3 值不归本批
 
 第 2 节全部是**列与类型**。行数据、数值、`⛔` 组的值由内容批次填（B8 生产／B9 生态／B12 经济／B13 地牢），十处接缝在 `62`/`65`/`66` 第 4 节原样保留（`ARC-DATAPIPELINE` D-2 与 GWT-DATA-07）。
+
+> **第二十八批状态更新（2026-11-12）**：需求层七类业务表**行数据已建成**（需求库 `ADR-0029`：ITEMS 1267／FACILITIES 126／CREATURES 162／RECIPES 63／FOOD 63／SPELLS 283／EQUIPMENT 217 + 消耗品 46，跨表检查通过）⇒ **七表行数据上游就绪、可导入**；`DT_*` 资产的实际生成与 `⛔` 组之值仍归 Windows 侧内容导入批次（MacBook 不碰 `.uasset`，红线不变）。**本层技术配置表（九张 `DT_*Cfg`）的行值仍留空**——需求层建成的是七类业务表，不是本层技术配置表，两者不得混同。
 
 ## 4. 持久化标记（第四层输入）
 

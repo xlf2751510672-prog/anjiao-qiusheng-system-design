@@ -124,7 +124,7 @@
 | `TYP-ENCUMBRANCE-READOUT` | `FAnjiaoEncumbranceReadout` | `CarriedKg`（`double`，背包 + 穿戴 + 腰带挂载逐件重量求和）、`Capacity`（`TYP-CARRY-CAPACITY`，**原样转交 `API-CHR-005` 的返回值，禁止复算**）、`Band`（`TYP-ENCUMBRANCE-BAND`） | `API-ITEM-005` → `SM-ENCUMBRANCE` |
 | `TYP-DURA-READOUT` | `FAnjiaoDuraReadout` | `InstanceId`、`CurrentDura`、`MaxDura`（现算）、`Band`（`TYP-DURA-BAND`）、`ToolUseCount`（✅已解除〔`ADR-0028`〕`OPEN-0230` 期间只作显示读数、不参与任何判定） | `API-ITEM-012` → `SM-EQUIP-DURA` |
 | `TYP-TRAIL-READOUT` | `FAnjiaoTrailReadout` | `ScTotal`（`int32`，全身气息合计）、`PerSlot`（逐槽明细 `FName` + `int32`）——**只读合计，不求阈值**；结算归 B9 `API-ECO-TRAIL` | `API-ITEM-009` |
-| `TYP-THERMAL-READOUT` | `FAnjiaoThermalReadout` | `CwTotal`、`WpTotal`（`int32`）、`WetState`（`FName` 行 ID）、`PerSlot`——✅已解除〔`ADR-0028`〕`OPEN-0229`：CW／WP 无接口条目、失温结算 **owner = B9 `MOD-ECO`**（用户 2026-11-11 指派）⇒ 本读数**首版产出、B9 起才有合法消费方**，缺 `CW-*`／`WP-*` 行即 `SEQ-BOOT` 断言报号；失温档判定与后果**一律不实现** | `API-ITEM-010` |
+| `TYP-THERMAL-READOUT` | `FAnjiaoThermalReadout` | `CwTotal`、`WpTotal`（`int32`）、`WetState`（`FName` 行 ID）、`PerSlot`——✅已解除〔`ADR-0028`〕`OPEN-0229`：失温结算 **owner = B9 `MOD-ECO`**（用户 2026-11-11 指派）⇒ 本读数**首版产出、B9 起才有合法消费方**；失温档判定与后果**一律不实现**。**第二十八批更新（需求库 `ADR-0029`）**：逐件 CW/WP 值已有业务表列（`TAB-EQUIPMENT.cw`/`wp`，`63` 第 2.7 节已派生字段）⇒ 合计自业务表列求和，**不再依赖 `DT_ItemCfg` 的 `CW-*`／`WP-*` 行给逐件值**；该两组行若仍被其他入口请求，缺行断言口径不变 | `API-ITEM-010` |
 | `TYP-EQUIP-CONTRIBUTIONS` | `FAnjiaoEquipContributions` | `AcSources`（→ `API-CHR-013`）、`AbilityModifiers`（`TYP-ABILITY-MODIFIER` → `API-CHR-004`）、`Mitigations`（`TYP-MITIGATION-ENTRY`，渠道 `EQUIP` → `API-CHT-004`）、`MoveRatios`（`TYP-STACK-CONTRIBUTION`，比率型 → `API-CHT-003`）——**本模块只产出、不求和、不比阈值** | `API-ITEM-013` |
 | `TYP-REPAIR-QUOTE` | `FAnjiaoRepairQuote` | `MaterialRowIds`（`TArray<FName>`）、`MaterialAmounts`（`TArray<int32>`）、`TimeSeconds`（`int32`）、`VigorCost`（`int32`）、`PostRepairMaxDura`（`int32`）——**纯函数求值归本模块，执行（锻打台／缝纫架、工时、驱动、体力节拍）归 B8** | `API-ITEM-014` |
 | `TYP-SLOT-CHECK` | `FAnjiaoSlotCheck` | `bAllowed`（`bool`）、`FailReasonRowId`（`FName`，`SWAP-*`／`PREREQ-*` 行）、`OccupiedExtraSlots`（`TArray<TYP-SLOT>`，双手武器占两槽时的第二槽）——**结构性校验结果不落盘**，每次现算 | `API-ITEM-006` |
@@ -178,13 +178,13 @@
 | `RoundingMode` | `TYP-ROUNDING-MODE`（复用 `62`） | 求值舍入口径（维修体力"同制作三成向上取整"即一行 `CEIL`） | `[契约已定]`（形状）；✅已解除〔`ADR-0028`〕`OPEN-0223` 只卡**体力恢复**那一行，与本表无关 |
 | `SourceRef` | `FString` | 逐行写需求层出处（`需/24-equip-item 第 3.2 节` / `↑ INT-DURA-MODEL` / `↑ OPEN-0229`），使"表里为什么是这个数"可机械审计 | `[契约已定]` |
 
-- **四组空列 = 四个接缝**：`CW-*`／`WP-*` 行（✅已解除〔`ADR-0028`〕`OPEN-0229`：无接口条目、无结算 owner，且 `需/24-equip-item 第 2.6 节` 把 CW 列为**首版全量实装 + 验收口径第一条** ⇒ 它是本批唯一使"首版验收无法闭合"的口子）、`TOOL-WEAR-*` 行（✅已解除〔`ADR-0028`〕`OPEN-0230`）、`MITIG-*` 行（✅已解除〔`ADR-0028`〕`OPEN-0226`，装备逐件抗性档位的数值 owner 未指派；B8 复核：本层不编来源表、首版空集，注入路径待该号关闭）、`PROJ-CAP-*` 的**值**（⛔`OPEN-0026`）。本批**一行都不填**；`SEQ-BOOT` 读到 `API-ITEM-*` 所需行缺失 → 断言失败并报号，**禁止**回退默认值。
+- **四组空列 = 四个接缝**：`CW-*`／`WP-*` 行（✅已解除〔`ADR-0028`〕`OPEN-0229`：`需/24-equip-item 第 2.6 节` 把 CW 列为**首版全量实装 + 验收口径第一条**；**第二十八批更新**：逐件 CW/WP 值改由业务表列 `TAB-EQUIPMENT.cw`/`wp` 供给〔需求库 `ADR-0029` v2.1 补列，`63` 第 2.7 节已派生〕，本两组行不再是逐件值的必经之路）、`TOOL-WEAR-*` 行（✅已解除〔`ADR-0028`〕`OPEN-0230`）、`MITIG-*` 行（✅已解除〔`ADR-0028`〕`OPEN-0226`，装备逐件抗性档位的数值 owner 未指派；B8 复核：本层不编来源表、首版空集，注入路径待该号关闭）、`PROJ-CAP-*` 的**值**（⛔`OPEN-0026`）。本批**一行都不填**；`SEQ-BOOT` 读到 `API-ITEM-*` 所需行缺失 → 断言失败并报号，**禁止**回退默认值。
 - `OPEN-0010`（"格"字三义）与 `OPEN-0133`（体积轨）**不落本表**：前者是术语消歧（改的是 `91-GLOSSARY` 与三个符号名），后者明令**零字段零行**。
 - 与 `DT_PressureCfg`／`DT_CombatCfg`／`DT_GameCalendar` 同理：本表是**本层自有技术配置**，不是需求层 `30-SCHEMA` 的八类业务表，不参与 `TAB-ASSETS` 绑定口径。业务列（重量、价格、类别基准耐久、材质系数、品质系数、稀有度权重）**一律以 `30-SCHEMA` 的列名为准**，本层不改名（需求层 `ADR-0026` 的同一条纪律）。
 
 ## 5. 本批不定义（防越界清单）
 
-- 物品业务表的**列与数值**（重量、价格、类别基准耐久、材质与品质系数、稀有度权重、逐件 CW/WP/SC 值）：↑ `需/30-DATA/30-SCHEMA.md`、`需/36a-armor`、`需/36b-weapons`、`需/32-recipes-materials`；呈现与落地归内容批次（派生管线见 `ARC-DATAPIPELINE` D-2），绑定归 `64`。
+- 物品业务表的**列与数值**（重量、价格、类别基准耐久、材质与品质系数、稀有度权重、逐件 CW/WP/SC 值）：↑ `需/30-DATA/30-SCHEMA.md`（v2.1）、`需/30-DATA/40-equipment.md`（**第二十八批建成**，逐件 cw/wp/sc/material_tier/obtain 在此）、`需/36a-armor`、`需/36b-weapons`、`需/32-recipes-materials`（分册保留逐件全文权威）；呈现与落地归内容批次（派生管线见 `ARC-DATAPIPELINE` D-2），绑定归 `64`。
 - **经济定价与交易**（稀有度 × 品质 → 价格）：归 B12（`69-structs-economy`），本批只把 `TYP-RARITY`／`TYP-QUALITY` 作为**表行常量**引用。
 - **设施侧两层耐久**（L2 耗材税 + L3 状态衰减）：归 B8，状态机是 `SM-FACILITY-STATE`（`40-STATE/44`，保持 `[未开工]`）；两侧**不共用 HP、不共用公式、不共用状态机**（↑ `需/24-equip-item 第 3.5 节`、↑ `ADR-0006`）。
 - **维修的执行侧**（锻打台／缝纫架、工时、驱动、体力扣除节拍）与**弹药回收的产出结算**：归 B8；本批只出 `TYP-REPAIR-QUOTE` 与 `EVT-ITEM-005`。
