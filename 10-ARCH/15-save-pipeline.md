@@ -29,6 +29,7 @@
 - 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处，**B8 起加 `RUN-FACILITY-INSTANCE` 共八处**、**B9 起加 `RUN-WORLD-STATE`／`RUN-ECO-POPULATION` 共十处**、**B10 起加 `RUN-CLS-PROGRESSION`／`RUN-INP-ACTION-GATE` 共十二处**、**B11 起加 `RUN-SPELL-SLOTS`／`RUN-BUFF-SLOTS` 共十四处**、**B12 起加 `RUN-ECON-RELATION` 共十五处**、**B13 起加 `RUN-DUN-INSTANCE`／`RUN-DUN-INSURANCE`／`RUN-UNIQUE-MARKS` 共十八处**）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66`／`67`／`68`／`69`／`70` 七处的 writer 列不变，只有语义列改写）。
 - 服务：`INV-07`（迁移规则唯一）、`INT-SAVE` 硬规则③（新增持久化字段必须带版本迁移规则）。
 - **判定**：全工程 grep `schema_version`／`SchemaVersion` 的比较点，**只有 `MOD-SAV` 的迁移分派一处**用 header 值；出现"按面版本号选迁移函数"即违例（`GWT-SAV-02`）。
+- **18 处逐分册明细（B16 对账，`ADR-S-0023` D-5）**：`62`:1（`RUN-GAME-CLOCK`）／`65`:1（`RUN-RNG-STREAMS`；**`RUN-CHT-VITALS` 无副本**）／`66`:5（五个 `RUN-ITEM-*`）／`67`:1（`RUN-FACILITY-INSTANCE`，一面四节点只一处）／`68`:2／`69`:2／`70`:2／`71`:1／`72`:3 = **18**。逐字段对账表在 `60-DATA-MODEL/74` 第 3.1 节；`91-GLOSSARY` 原"15 处"与本文件第 210/314 行原"七处"均为历史口径，B16 统一为 18（原文留痕不删）。
 
 ### D-3 · 面清单（manifest）是第四层的唯一输入面；**新面三件套缺一即断言**
 
@@ -207,7 +208,7 @@
 - 上游：↑ `INT-SAVE` · `ADR-S-0006` D-5（原子写）
 - 签名：`TYP-MIGRATE-OUTCOME Flush()` → 实际写盘的槽与结果码
 - 前置条件：当前在帧边界且**无任何 `SEQ-*` 链在执行**（D-5 红线）；`API-SAV-007` 通过
-- 后置条件：按 D-4 轮转选自动槽 → 收面（各权威模块交出值拷贝）→ 盖 `RUN-SAVE-HEADER`（含 D-2 的七处冗余副本）→ temp → rename → 更新 `RUN-SAVE-INDEX` → 发 `EVT-SAV-001`
+- 后置条件：按 D-4 轮转选自动槽 → 收面（各权威模块交出值拷贝）→ 盖 `RUN-SAVE-HEADER`（含 D-2 的**18 处**冗余副本；原写"七处"是 B7 当时口径，B16 校正留痕）→ temp → rename → 更新 `RUN-SAVE-INDEX` → 发 `EVT-SAV-001`
 - 幂等 / 副作用：非幂等（每次真的写盘）；副作用 = 一个槽文件 + 一个 `.bak` + 索引一行 + 一个事件
 - 失败语义：写失败 ⇒ **原槽与 `.bak` 均不动**（D-11），发 `EVT-SAV-002` 并返回失败码；Development 下同时断言
 - 调用方清单：**只有一处**——`SEQ-SAVE-WRITE` 步序（`50-SEQ/51` 第 2.3 节）；`API-SAV-DAILY` 与 `API-SAV-003` 都经它，不得各自写盘
@@ -311,7 +312,7 @@
 | `50-SEQ/53` S8 | `API-SAV-DAILY` 由"入口定义处 = B7"转**写实**；`I-7` 补一句"flush 在链尾之后、由 `SEQ-SAVE-WRITE` 执行" | 本批已同步 |
 | `01-MODULE-MAP` `MOD-SAV` 行 | `[未开工]` → `[契约已定]`；UE 形态列补进程级 Subsystem 与实时计时器归属 | 本批已同步 |
 | `02-CONTRACT-REGISTRY` 第二节 | `API-SAV-*` 行填具体号 + 补 `RUN-SAVE-*`／面清单一行 | 本批已同步 |
-| `60-DATA-MODEL/62`／`65`／`66` | 七处 `SchemaVersion` 的**语义列**改为"全局版本冗余副本、只用于校验"（字段、类型、writer、行数**全部不变**）；`62` 第 4 节「全局迁移脚本口径待 B7」改为指向本文件 D-2 与 `ADR-S-0013`；`61` 第 4 节「其余 `RUN-*` → 存档字段 + 版本号 + 迁移规则：待填」改为指向第 2 节面清单 | 本批已同步 |
+| `60-DATA-MODEL/62`／`65`／`66` | 七处 `SchemaVersion`（**B7 当时计数；现为 18 处**，见 D-2 明细）的**语义列**改为"全局版本冗余副本、只用于校验"（字段、类型、writer、行数**全部不变**）；`62` 第 4 节「全局迁移脚本口径待 B7」改为指向本文件 D-2 与 `ADR-S-0013`；`61` 第 4 节「其余 `RUN-*` → 存档字段 + 版本号 + 迁移规则：待填」改为指向第 2 节面清单 | 本批已同步 |
 | `60-DATA-MODEL/61` | 新增第 2.7 节 SAV 子集三条枚举（`TYP-SAVE-SLOT-KIND`／`TYP-SAVE-TRIGGER`／`TYP-MIGRATE-OUTCOME`）；**B10 补第 2.10 节的 `TYP-DIFFICULTY`**，第 2.3 节 header 的 `FName` 占位就此兑现 | 本批已同步；`TYP-DIFFICULTY` **B10 已同步** |
 | `10-ARCH/12` D-2 | `MOD-SAV` 在 GameInstance 白名单里的地位由本批写实（存档会话状态 = 挂起请求集 + 索引缓存） | 已对齐，未改文 |
 | `10-ARCH/13` 第 3 节 | **零新 `JOB-*`**：D-6 的实时计时器**不登记为 `JOB-*`**（它不产生结算、不进任务表），本批在该表加一行例外说明 | 本批已同步 |
@@ -323,7 +324,7 @@
 ## 6. 可验证断言（交实装时转成自动化测试）
 
 - **GWT-SAV-01**（拂晓双触发去重）：Given 首版日结算锚点与拂晓边界同刻（↑ `ADR-S-0008` D-4），When 一次跨日推进同时产生 `PHASE_CHANGE` 与 `DAILY_ANCHOR` 两个请求，Then **只写一次盘、自动槽只轮转一格**，`EVT-SAV-001` 恰发一次（D-5）。
-- **GWT-SAV-02**（版本键唯一）：Given 任一存档，When 静态扫描迁移分派点，Then 只有 `RUN-SAVE-HEADER.SchemaVersion` 参与选函数；**十五处**面级 `SchemaVersion`（B12 起，D-2）只出现在校验分支（D-2）。
+- **GWT-SAV-02**（版本键唯一）：Given 任一存档，When 静态扫描迁移分派点，Then 只有 `RUN-SAVE-HEADER.SchemaVersion` 参与选函数；**18 处**面级 `SchemaVersion`（B13 起；原写"十五处"是 B12 口径，B16 校正留痕，逐分册明细见 D-2 与 `74` 第 3.1 节）只出现在校验分支（D-2）。
 - **GWT-SAV-03**（三件套）：Given 某批次新增一个持久化字段，When 启动，Then 若第 2 节清单缺该行／版本未递增／该级迁移函数缺失，任一成立即断言失败并报出面名（D-3）。
 - **GWT-SAV-04**（槽事实源唯一）：Given 列槽与轮转，When 静态扫描"有哪些槽"的存储点，Then 只有 `RUN-SAVE-INDEX` 一处（D-4）。
 - **GWT-SAV-05**（实时秒隔离）：Given 全部模块，When grep `GetRealTimeSeconds|GetTimeSeconds|FTimerManager`，Then `AnjiaoSim` 命中 = 0，`AnjiaoSave` 命中 = 1（仅 D-6 的计时器）；且该计时器体内无任何 `RUN-*` 赋值（D-6）。
