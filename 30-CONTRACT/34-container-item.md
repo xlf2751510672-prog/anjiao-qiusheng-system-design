@@ -1,9 +1,9 @@
 # 契约组：容器·堆叠·穿戴·耐久·到期契约组
 
-<!--HEAD id="CG-ITEM" kind="contract" status="契约已定" max_lines="200"
+<!--HEAD id="CG-ITEM" kind="contract" status="契约已定" max_lines="210"
   upstream="INT-WEIGHT-CAP INT-STACK INT-SLOT INT-INVENTORY INT-DURA-MODEL INT-QUALITY-TIER INT-RARITY-LADDER INT-SPOILAGE-MODEL INT-SC-TRAILEFFECT INT-PROJECTILE INT-AC INT-ATTR-MOD FORM-STACK-01 INV-02 INV-07 可运行必需"
   req_src="需/40-INTERFACE.md 第四节 需/20-SYSTEM/24-equip-item.md 第 1 节 第 2.6 节 第 3 节 第 5 节 第 7 节 需/10-CORE/11-world.md 第 6.2.1 节"
-  provides="API-ITEM-001 API-ITEM-002 API-ITEM-003 API-ITEM-004 API-ITEM-005 API-ITEM-006 API-ITEM-007 API-ITEM-008 API-ITEM-009 API-ITEM-010 API-ITEM-011 API-ITEM-012 API-ITEM-013 API-ITEM-014 API-ITEM-015 API-ITEM-016 API-ITEM-017 API-ITEM-018 API-ITEM-019 EVT-ITEM-001 EVT-ITEM-002 EVT-ITEM-003 EVT-ITEM-004 EVT-ITEM-005"
+  provides="API-ITEM-001 API-ITEM-002 API-ITEM-003 API-ITEM-004 API-ITEM-005 API-ITEM-006 API-ITEM-007 API-ITEM-008 API-ITEM-009 API-ITEM-010 API-ITEM-011 API-ITEM-012 API-ITEM-013 API-ITEM-014 API-ITEM-015 API-ITEM-016 API-ITEM-017 API-ITEM-018 API-ITEM-019 API-ITEM-020 EVT-ITEM-001 EVT-ITEM-002 EVT-ITEM-003 EVT-ITEM-004 EVT-ITEM-005"
   consumes="MOD-ITEM"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 60-DATA-MODEL/66-structs-container.md 60-DATA-MODEL/61-enums.md 40-STATE/42-encumbrance.md 40-STATE/47-equip-dura.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md"
   blocks="OPEN-0010 OPEN-0026 OPEN-0066 OPEN-0133"
@@ -77,6 +77,16 @@
 - 失败语义：结构性校验不过 → 返回失败原因 ID，**不写表**；`SWAP-*` 行缺失 → 断言报号；穿戴前置不足**不阻止穿戴**，只产出贡献项 + 标记位（后果归 B10／B14）
 - 调用方清单：`MOD-UI`（穿脱）、`MOD-CLS`（职业限定校验）、`SEQ-*`（B10 换装动作锁定）、`MOD-SAV`（读档校验：槽内实例号必须实存）
 - ⛔ 缺口：动作锁定与输入门控归 B10；逐件抗性档位值 ✅已解除〔`ADR-0028`〕`OPEN-0226`（归 B8）
+
+### API-ITEM-020  `QuoteSwap(Slot, InstanceId)`  [契约已定]（**B14 新增只读报价面**，兑现 B10「先报价后起锁」）
+- 上游：↑ `INT-SLOT` · ↑ `需/24-equip-item 第 5.2 节`（换装耗时）· `ADR-S-0021` D-5
+- 签名：`TYP-SWAP-QUOTE QuoteSwap(TYP-SLOT Slot, int64 InstanceId)`（复用 `TYP-SWAP-QUOTE`，`66` 第 2.7 节：`Slot`/`SecondsCost`/`bAllowedInCombat`/`UnmetPrereqIds`）
+- 前置条件：只读；`InstanceId` 实存（`bUnequip` 场景由调用方传当前槽内件）；结构性校验同 `API-ITEM-006`
+- 后置条件：现算换装耗时（查 `DT_ItemCfg.SWAP-*` 行）+「战斗内是否允许」位 + 未满足前置清单；**零写入、零注入、零发沿**（与写入口 `API-ITEM-007`/`008` 的报价输出同形，但本入口不改变任何状态）
+- 幂等 / 副作用：幂等、纯查询、无副作用
+- 失败语义：`SWAP-*` 行缺失 → 断言报号（`OPEN-0008`）；结构性校验不过 → 返回失败原因 ID（不写表）
+- 调用方清单：`MOD-ITEM`（消费 `EVT-UI-005` 换装意图时**先报价**）→ 经 `API-INP-001` 起锁 → 锁内调 `API-ITEM-007`/`008` 执行（`30-CONTRACT/41`／`ADR-S-0021` D-5）；`MOD-UI`（装备栏悬停预览，只读）
+- ⛔ 缺口：换装耗时行值 ⛔`OPEN-0008`；护甲饰品「非战斗才可换」分支消费 `API-INP-005`（完整判据已交，`ADR-S-0021` D-4）
 
 ### API-ITEM-009 / 010  `GetTrailReadout` ｜ `GetThermalReadout`  [契约已定]（010 的消费方自 B9 起 = `API-ECO-THERMAL`，**只交一半**；失温后果判定侧 ✅已解除〔`ADR-0028`〕`OPEN-0229`）
 - 上游：↑ `INT-SC-TRAILEFFECT`（009）· ↑ `需/24-equip-item 第 2.2 节`／第 2.3 节（010，**需求层无对应 `INT-*` 条目**）

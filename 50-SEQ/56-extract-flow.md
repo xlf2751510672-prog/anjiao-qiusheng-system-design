@@ -15,7 +15,7 @@
 
 - **主导**：`MOD-DUN`（`API-DUN-001~008`）。
 - **转交方**：`MOD-CHR`（`API-CHR-015` 金币、`API-CHR-006` 压力读数）· `MOD-CHT`（`API-CHT-005` 治疗、`API-CHT-DIE` 掷骰、`EVT-CHT-002` 跨零沿）· `MOD-ITEM`（`API-ITEM-001`/`002`/`005` 物品入包/丢失/负重）· `MOD-WRL`（`API-WRL-001`/`007`/`009` 时间/换算/难度）· `MOD-CLS`（`API-CLS-002 GrantXpOnce` 层首通）· `MOD-SAV`（`API-SAV-001`/`004`/`009` 存档/读档/终结）· `MOD-INP`（`API-INP-005` 战斗态只读）。
-- **触发沿**：`EVT-CHT-002`（HP 跨零，死亡流程唯一触发）；入场/撤离由玩家意图经 `MOD-UI`（B14）回到模拟层。
+- **触发沿**：`EVT-CHT-002`（HP 跨零，死亡流程唯一触发）；入场/撤离由玩家意图经 `MOD-UI` 回到模拟层（**B14 已写实**：`EVT-UI-002 OnDungeonIntent` → `MOD-DUN` 转调 `API-DUN-001`/`003`，`30-CONTRACT/41`）；死亡三选一由 `EVT-UI-003 OnDeathChoiceIntent` 递入 `Choice`（**唯一调用方仍是本时序 E9**，意图只递选择、不直调 `API-DUN-004`）。
 
 ## 2. 主路径（编号步骤，每步标注调用与归属）
 

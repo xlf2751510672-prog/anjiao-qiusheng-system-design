@@ -334,14 +334,14 @@
 - ⛔ 缺口：无（成员集需求层已 `[已定]`）；`CLASS-*` 行值 ⛔`OPEN-0008`
 - 禁止：① 把「否（可选子职获得）」「否（气非法术）」「否（子职施法者为 3 环）」三种括注**切成三个成员**——它们是 `NONE` 的逐职业注记，落点是 `DT_ClassCfg.CLASS-*` 行的 `bSubclassGrantsCasting` 列与环位列（R7：同一取值不得有第二套符号）；② 加 `UNKNOWN`；③ 在本枚举里承载环位数值（那是表列，不是成员）
 
-#### TYP-COMBAT-STATE  `EAnjiaoCombatState`  [设计中]（判据 ✅已解除〔`ADR-0028`〕`OPEN-0238`）
+#### TYP-COMBAT-STATE  `EAnjiaoCombatState`  [契约已定]（完整判据 B14 已交 ✅已解除〔`ADR-0028`〕`OPEN-0238`）
 - UE 类型：`UENUM(BlueprintType) : uint8`
 - 成员（**只两个**）：`OUT_OF_COMBAT`（非战斗）、`IN_COMBAT`（战斗中）
-- 取值域语义：↑ `INT-SAVE` 硬规则①「战斗中禁止存档」· ↑ `需/11-world 第 6.2.2 节`／`第 6.2.3 节`；**进入/退出判据需求层无定义体** ⇒ ✅已解除〔`ADR-0028`〕`OPEN-0238`（5 份文档六处消费却无一处给判据，R6 违例，L4 已回流）
-- 谁写：无（**纯派生**，由 `MOD-INP` 门控侧现算，`ADR-S-0016` D-2）；谁读：`API-INP-005 GetCombatStateReadout()`（**全工程唯一出口**）→ **`API-SAV-007 CanSaveNow()` 唯一消费方**、`MOD-UI`（存档按钮）
-- 持久化：**N**——派生读数，落盘即第二事实源（同 `TYP-PRESSURE-BAND`／`TYP-CARCASS-STAGE`）
-- ⛔ 缺口：**整条级**——`DT_ActionCfg` 的 `COMBAT-*` 组**整组空列** + 缺行启动断言报号；`API-INP-005` **整条**停 `[设计中]`、不准入实装（同 `API-CHT-006` 整条 ✅已解除〔`ADR-0028`〕`OPEN-0224` 先例）。**本批唯一可实现的判据 = 下界口径**：门控持锁且 `ActiveActionRowId` 属攻击类动作 ⇒ `IN_COMBAT`；脱战延迟／受击锚点／索敌锚点**一律不实现**
-- 禁止：① **本层不得自行择一锚点、不得自定脱战延迟 N 秒**（L3/L4/R12；「单次战斗窗口约 10 min」是 ↑ `需/21-building:1648` 的**弹药消耗测算口径**，不是状态判据）；② 加 `UNKNOWN`／`PENDING`／`POST_COMBAT` 等第三成员（需求层只有两态）；③ 让 `MOD-UI` 自造脱战计时器来点亮存档按钮（`ADR-S-0003` D-2 推论四：按钮亮不亮**只**取决于 `API-SAV-007` 的返回）；④ 把本枚举落盘成状态位
+- 取值域语义：↑ `INT-SAVE` 硬规则①「战斗中禁止存档」· ↑ `INT-COMBAT-STATE`（需求库第二十七批 `ADR-0028` 第 16 条）· ↑ `需/13-combat 第 2.3.9 节`；**进入/退出判据已裁决**：三锚点进入（攻击/受击/索敌）+ 最后锚点后脱战秒数（值走 `COMBAT-*` 行）
+- 谁写：无（**纯派生**，由 `MOD-INP` 门控侧现算，`ADR-S-0016` D-2／`ADR-S-0021` D-4）；谁读：`API-INP-005 GetCombatStateReadout()`（**全工程唯一出口**）→ **`API-SAV-007 CanSaveNow()` 唯一闸门消费方**、`MOD-UI`（存档按钮）、撤离守卫/换装/回气/记忆窗口
+- 持久化：**N**——派生读数，落盘即第二事实源（同 `TYP-PRESSURE-BAND`／`TYP-CARCASS-STAGE`）；**锚点事实字段**（`LastCombatAnchorSimSeconds`／`CombatEntryAnchorSimSeconds`）落盘在 `RUN-INP-ACTION-GATE`，但态本身不存
+- ⛔ 缺口：脱战秒数 `[初值]` 待校准（`OPEN-0008`，值走 `COMBAT-*` 行）；锚点②③「敌对」筛选 ⛔`INT-HOSTILITY` 占位。**完整判据已交**（原"整条级接缝、首版只交下界"留痕不删，R10）
+- 禁止：① **本层不得自创锚点**（判据已由需求层裁决，本层只写实）；② 加 `UNKNOWN`／`PENDING`／`POST_COMBAT` 等第三成员（需求层只有两态）；③ 让 `MOD-UI` 自造脱战计时器来点亮存档按钮（`ADR-S-0003` D-2 推论四：按钮亮不亮**只**取决于 `API-SAV-007` 的返回）；④ 把本枚举落盘成状态位
 
 #### TYP-ACTION-LOCK-STATE  `EAnjiaoActionLockState`  [契约已定]
 - UE 类型：`UENUM(BlueprintType) : uint8`
@@ -352,11 +352,11 @@
 - ⛔ 缺口：`ACTION-EXEC-*` 行值 ⛔`OPEN-0008`/`OPEN-0016`；**三段拆分（执行／冷却／收招）⛔`OPEN-0205`** ⇒ 本批只有单段执行窗口，**不建第三态**
 - 禁止：① 加 `COOLDOWN`／`RECOVERY` 态（⛔`OPEN-0205` 未裁；且冷却是**独立计时**、不是锁定态，↑ `需/13-combat:78`）；② 把态落盘成字段（grep `ActionLockState` 出现在 `RUN-*` 即违例）；③ 让采集侧（`AnjiaoPresentation`）持锁（`ADR-S-0003` D-1：门控只有一份，在 `AnjiaoSim`）
 
-- **本节零 `INT-*` 新增**（L10）。**挂四个 ⛔**：`OPEN-0238`（`TYP-COMBAT-STATE` 的判据，**整条级**）· `OPEN-0237`（攻击间隔基准值与合成式 ⇒ 卡 `DT_ActionCfg.ACTION-INTERVAL-*` 与 `69` 的 `CooldownEndByAction`，**不卡本节任何成员集**）· `OPEN-0236`（武器专精档位序 ⇒ 卡 `DT_ClassCfg.MASTERY-*`，**不卡本节**）· `OPEN-0016`/`OPEN-0008`（行值，**不卡成员名**）。
+- **本节零 `INT-*` 新增**（L10）。**接缝**：`OPEN-0238`（`TYP-COMBAT-STATE` 判据 ✅已决，B14 完整判据已交，脱战秒数 `[初值]` 待校准）· `OPEN-0237`（攻击间隔 ✅已决 ⇒ 冷却段写入归后续批次，**不卡本节任何成员集**）· `OPEN-0236`（武器专精档位序 ⇒ 卡 `DT_ClassCfg.MASTERY-*`，**不卡本节**）· `OPEN-0016`/`OPEN-0008`（行值，**不卡成员名**）。
 - **`TYP-REST-KIND` B3 已建**（第 2.2 节），本批 `API-CLS-011 ResetFeatureUses` **只引用不新建**。
 - **不建四条枚举**：`TYP-CLASS`／`TYP-SUBCLASS`／`TYP-XP-SOURCE`／`TYP-LEVEL`——需求层未立项取值域，冻结即抢跑（L3/R6，同 `TYP-HOSTILITY` 零成员先例）；`TYP-LEVEL` 更是把 `int32` 值域包装成枚举、零信息量（`ADR-S-0016` D-8）。职业／子职／风格／能力／经验来源／动作类型一律 **`FName` 行 ID**。
 - **先攻零枚举**：用户 2026-11-12 裁定「本作没有先攻概念」⇒ ⛔`OPEN-0235`（✅已决，L4 回流）；本层**不建** `TYP-INITIATIVE`／任何先攻成员，`91-GLOSSARY` 记「先攻（已作废）」词条（`ADR-S-0016` D-7）。
-- ⚠ **本节与既有枚举的两处消歧**（R7）：① `TYP-DIFFICULTY`（游戏模式两档，落盘）≠ `TYP-REGION-DIFFICULTY`（区域危险档，B2，不落盘）；② `TYP-ACTION-LOCK-STATE`（动作**能不能做**）≠ `TYP-COMBAT-STATE`（**能不能存档**）——前者由执行窗口派生、后者本批只由前者推出下界，**两者不得互填**，也不得把「持锁」直接当「战斗中」的唯一判据写死（✅已解除〔`ADR-0028`〕`OPEN-0238` 裁决后可能另有锚点）。
+- ⚠ **本节与既有枚举的两处消歧**（R7）：① `TYP-DIFFICULTY`（游戏模式两档，落盘）≠ `TYP-REGION-DIFFICULTY`（区域危险档，B2，不落盘）；② `TYP-ACTION-LOCK-STATE`（动作**能不能做**）≠ `TYP-COMBAT-STATE`（**能不能存档**）——前者由执行窗口派生、后者由三锚点 + 脱战派生（完整判据 B14 已交），**两者不得互填**，也不得把「持锁」直接当「战斗中」的唯一判据写死（受击/索敌锚点可在非持锁期间进入战斗）。
 
 ### 2.11 法术与增益子集（B11 已定）
 

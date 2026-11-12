@@ -16,7 +16,7 @@
 ## 1. 参与方（只写 `MOD-*` / `API-*` / `EVT-*`）
 
 - **发起**：玩家动作（`MOD-INP` 采集侧，`AnjiaoPresentation`，**B14 才实现**）→ `TYP-ACTION-INTENT` → `API-INP-001`。**本链无 `JOB-*` 发起方**；怪物攻击的发起归 **B13**（同一组契约、另一条发起路径）。
-- **门控**：`MOD-INP` 门控侧（`AnjiaoSim`，World 级单例）——准入、执行窗口、站定理由、战斗态读数。
+- **门控**：`MOD-INP` 门控侧（`AnjiaoSim`，World 级单例）——准入、执行窗口、站定理由、战斗态读数。**战斗态锚点**（B14，`ADR-S-0021` D-4）：锚点①攻击由门控在 A1 起锁时自察；锚点②受击由伤害管线在 `API-CHT-DAMAGE` 结算后（目标为玩家且来源敌对）**直调** `API-INP-007 ReportCombatAnchor(DAMAGE_TAKEN,...)`；锚点③索敌由 `MOD-ECO` 直调（`EVT-ECO-003` 同刻）。门控**零订阅**（不订阅 `EVT-CHT-001`/`EVT-ECO-003`）。
 - **命中与伤害权威**：`MOD-CHT`（`API-CHT-006` → `API-CHT-DAMAGE` → `API-CHT-005`）。**本链只调 `006`，管线由它内部转交**。
 - **弹药与装备读数**：`MOD-ITEM`（`API-ITEM-017` 唯一消耗入口、`API-ITEM-012` 损毁读数）。
 - **击杀后果**：`MOD-ECO`（`API-ECO-003`：尸体生成 + 腐坏绑定 + 种群 −− + 枯竭窗口 + 投 `EXP-RESPAWN`，**五件事全在它内部**）。

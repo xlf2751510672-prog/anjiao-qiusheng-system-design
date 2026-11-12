@@ -19,10 +19,10 @@
 | 节点 | 类型 | 定义 | 持久化 | 唯一 writer | 状态 |
 |---|---|---|---|---|---|
 | `RUN-CLS-PROGRESSION` | `USTRUCT`（逐角色一份） | 第 2.1 节 | **Y** | `MOD-CLS` | `[契约已定]`（值 ⛔`OPEN-0008`/`OPEN-0019`；武器专精效果侧 ✅已解除〔`ADR-0028`〕`OPEN-0236`） |
-| `RUN-INP-ACTION-GATE` | `USTRUCT`（World 级一份） | 第 2.2 节 | **Y** | `MOD-INP`（门控侧，`AnjiaoSim`） | `[契约已定]`（执行窗口可交；**冷却截止一项 ✅已解除〔`ADR-0028`〕`OPEN-0237` 本批永不写入**） |
-| 查询值与事件载荷（读数列于第 2.3 节，**两条事件载荷**） | `USTRUCT`（临时） | 第 2.3 节 | **N** | `MOD-CLS` / `MOD-INP` 派生 | `[契约已定]`（`TYP-COMBAT-STATE-READOUT` **只交下界口径** ✅已解除〔`ADR-0028`〕`OPEN-0238`） |
+| `RUN-INP-ACTION-GATE` | `USTRUCT`（World 级一份） | 第 2.2 节 | **Y** | `MOD-INP`（门控侧，`AnjiaoSim`） | `[契约已定]`（执行窗口可交；**冷却截止一项 ✅已解除〔`ADR-0028`〕`OPEN-0237` 写入归后续批次**；**B14 加两战斗态锚点字段**，`SEC-INP` 7→8，`ADR-S-0021` D-4） |
+| 查询值与事件载荷（读数列于第 2.3 节，**两条事件载荷**） | `USTRUCT`（临时） | 第 2.3 节 | **N** | `MOD-CLS` / `MOD-INP` 派生 | `[契约已定]`（`TYP-COMBAT-STATE-READOUT` **完整判据 B14 已交** ✅已解除〔`ADR-0028`〕`OPEN-0238`） |
 | `DT_ClassCfg` | DataTable RowStruct | 第 3.1 节 | N（随包静态） | 内容表管线 B6 + `MOD-CLS` 读 | `[契约已定]`（形状）；`XP-*`／`MASTERY-*` ⛔ 不准填值 |
-| `DT_ActionCfg` | DataTable RowStruct | 第 3.2 节 | N（随包静态） | 内容表管线 B6 + `MOD-INP` 读 | `[契约已定]`（形状）；`ACTION-INTERVAL-*`／`COMBAT-*` ⛔ **整组空列** |
+| `DT_ActionCfg` | DataTable RowStruct | 第 3.2 节 | N（随包静态） | 内容表管线 B6 + `MOD-INP` 读 | `[契约已定]`（形状）；`ACTION-INTERVAL-*` 写入归后续批次、`COMBAT-*` 脱战秒数 `[初值]` ⛔`OPEN-0008` |
 
 ## 2. 定义体（七列格式：字段 / UE 类型 / 单位取值域 / 谁写 / 谁读 / 持久化 / 上游）
 
@@ -55,11 +55,13 @@
 | `StandStillSinceSimSeconds` | `int64` | 站定起点**绝对秒**；**任何移动即重写为哨兵**（重新起算）。「够不够 0.5 秒」是派生（`now − 本值 ≥ STAND-*` 行阈值） | `MOD-INP`（移动沿） | `API-INP-004`（出 `TYP-ADVANTAGE-SOURCE.STAND_SHORT`）、`API-CHT-006` 调用方 | **Y** | ↑ `INT-STAND-STILL` · `需/13-combat 第 2.3.2 节`（站定 `[已定]`，边界 ⛔`OPEN-0024`） |
 | `CooldownEndByAction` | `TMap<FName, int64>` | 键 = 动作行 ID、值 = 冷却截止**绝对秒**；哨兵 = 该动作无冷却限制。✅已解除〔`ADR-0028`〕`OPEN-0237`：**本批永不写入本表**（基准值与合成式两读互斥、未裁）⇒ 首版**只有执行窗口、无冷却段**，缺行即 `SEQ-BOOT` 断言报号 | `MOD-INP`（裁决后才写） | `API-INP-001`（准入）、`API-INP-003` | **Y**（形状先交） | ↑ `需/13-combat 第 2.3.4 节`（执行 + 冷却 `[已定]`）· ✅已解除〔`ADR-0028`〕`OPEN-0237` · `ADR-S-0016` D-1 |
 | `ReactionCooldownEndSimSeconds` | `int64` | 反应类动作冷却截止**绝对秒**（哨兵 = 无限制）；周期走 `ACTION-EXEC-*` 的反应行（↑ `需/13-combat 第 2.3.3 节` 每 6 秒 `[初值]`）。**与 `CooldownEndByAction` 分开存**：反应类是全角色一份、不按动作行分键 | `MOD-INP` | `API-INP-001`/`003` | **Y** | ↑ `需/13-combat 第 2.3.3 节` · ⛔`OPEN-0016` |
+| `LastCombatAnchorSimSeconds` | `int64` | **最后战斗态锚点绝对秒**（B14 新增）；三锚点（攻击/受击/索敌）任一刷新它；**−1 = 无锚点**（哨兵，读档后态派生 `OUT_OF_COMBAT`）；战斗态 = `now − 本值 < COMBAT-*` 脱战秒数 ⇒ `IN_COMBAT` | `MOD-INP`（`API-INP-001` 攻击锚点／`007` 受击/索敌锚点） | `API-INP-005` | **Y** | ↑ `INT-COMBAT-STATE` · `ADR-S-0021` D-4 |
+| `CombatEntryAnchorSimSeconds` | `int64` | **本次战斗进入锚点绝对秒**（B14 新增）；由 `OUT_OF_COMBAT` 转 `IN_COMBAT` 时写入，重甲持续战斗时长 = `now − 本值`（派生）；**−1 = 无进入锚点**（哨兵） | `MOD-INP`（`API-INP-001`/`007`） | `API-INP-005`（`SinceSimSeconds`） | **Y** | ↑ `INT-COMBAT-STATE`（重甲计时起点）· `ADR-S-0021` D-4 |
 | `SchemaVersion` | `int32` | 同 2.1 | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 > **不落盘的门控侧派生量**：动作锁定态、战斗态、站定是否达标、执行剩余比例、冷却剩余时长。**零倒计时字段**（一律绝对 `SimSeconds`，`ADR-S-0008` D-3）。**无发号器**——门控是 World 级单例、动作以行 ID 寻址。
 > **窗口不拆三段**：执行／冷却／收招三段拆分 ⛔`OPEN-0205`（需求层未裁）⇒ 本批**只交单段执行窗口**；将来加字段须**递增 `schema_version`**（`ADR-S-0016` D-1 推论四／`ADR-S-0013` D-3）。
-> **战斗态不落盘、也不在本结构持判据**：`TYP-COMBAT-STATE` 由门控派生（`API-INP-005`），**进入/退出判据 ✅已解除〔`ADR-0028`〕`OPEN-0238`** ⇒ `DT_ActionCfg.COMBAT-*` 整组空列、本结构**不建脱战计时字段**（`ADR-S-0016` D-2 推论四）。
+> **战斗态不落盘状态位、锚点事实落盘**：`TYP-COMBAT-STATE` 由门控派生（`API-INP-005`），**完整判据 B14 已写实**（✅已解除〔`ADR-0028`〕`OPEN-0238`，`INT-COMBAT-STATE` `[已定]`：三锚点进入 + 最后锚点后脱战）⇒ `DT_ActionCfg.COMBAT-*` 行承载脱战秒数（`[初值]` 待校准）；**两锚点事实字段 `LastCombatAnchorSimSeconds`／`CombatEntryAnchorSimSeconds` 落盘**（受击/索敌锚点可在非持锁期间发生、此时可存档 ⇒ 必须落盘，`ADR-S-0021` D-4），但**战斗态本身仍是派生读数、不另存状态位**。
 
 ### 2.3 查询值与事件载荷（**一律不落盘**）
 
@@ -69,7 +71,7 @@
 | `TYP-ACTION-QUOTE` | 动作准入报价 | `bool bAllowed`、`FName BlockReasonRowId`、`int64 ExecEndSimSeconds`、`int64 CooldownEndSimSeconds`（✅已解除〔`ADR-0028`〕`OPEN-0237` 恒哨兵 + Development 断言）、`bool bStandStillRequired` | `API-INP-001` | `MOD-UI`、`SEQ-*`、四家发起方（采集侧/ECO/BLD/FOOD） |
 | `TYP-ACTION-LOCK-READOUT` | 动作锁定读数 | `TYP-ACTION-LOCK-STATE State`（派生）、`FName ActiveActionRowId`、`int64 ExecEndSimSeconds`、`int32 RemainingRatioPermille`（千分比定点） | `API-INP-003` | `MOD-UI`（进度条与按钮禁用）、`MOD-INP` 采集侧 |
 | `TYP-STAND-STILL-READOUT` | 站定读数 | `bool bStandingStill`、`int64 StandStillSinceSimSeconds`、`int32 RequiredDurationSimSeconds`（查 `STAND-*` 行）、`bool bSatisfied`（派生；**边界 ⛔`OPEN-0024`**） | `API-INP-004` | `API-CHT-006` 调用方（出 `TYP-ADVANTAGE-SOURCE.STAND_SHORT`）、`MOD-UI` |
-| `TYP-COMBAT-STATE-READOUT` | 战斗态读数（**只交下界口径**） | `TYP-COMBAT-STATE State`、`int64 SinceSimSeconds`、`bool bBlocksSave`（派生）；**判据 ✅已解除〔`ADR-0028`〕`OPEN-0238`：本批唯一可实现的进入条件 = 门控持锁且 `ActiveActionRowId` 属攻击类动作**，脱战延迟／受击锚点／索敌锚点一律不实现 | `API-INP-005` | **`API-SAV-007 CanSaveNow()` 唯一消费方**、`MOD-UI`（存档按钮） |
+| `TYP-COMBAT-STATE-READOUT` | 战斗态读数（**完整判据 B14 已交**） | `TYP-COMBAT-STATE State`、`int64 SinceSimSeconds`（= `CombatEntryAnchorSimSeconds`）、`bool bBlocksSave`（派生）；**判据 ✅已解除〔`ADR-0028`〕`OPEN-0238`（`INT-COMBAT-STATE` `[已定]`）：三锚点进入（攻击/受击/索敌）+ 最后锚点后 `COMBAT-*` 脱战秒数**；重甲持续战斗时长 = `now − SinceSimSeconds`（派生） | `API-INP-005` | **`API-SAV-007 CanSaveNow()` 唯一闸门消费方**、`MOD-UI`（存档按钮）、`API-DUN-003`（撤离守卫）、换装链/回气/记忆窗口 |
 | `TYP-LEVEL-READOUT` | 等级读数 | `FName ClassRowId`、`int32 Level`、`int32 LevelCap`（派生）、`int32 XpTotal`、`int32 XpToNext`（派生） | `API-CLS-001` | `MOD-UI`、`MOD-CHR`（升级 HP 回满 ✅已解除〔`ADR-0028`〕`OPEN-0225`） |
 | `TYP-CASTER-READOUT` | 施法者类别读数 | `TYP-CASTER-KIND Kind`、`int32 MaxRing`（派生）、`TYP-ABILITY CastingAbility`、`bool bSubclassGrantsCasting`；**半施法者取整只出规则形状**（入参 = 全施法者同等级数量，由 B11 提供），本批不算最终环位 | `API-CLS-009` | B11 `MOD-MGC`（法术位）、`MOD-UI` |
 | `TYP-FEATURE-READOUT` | 职业能力读数 | `FName FeatureRowId`、`int32 UsesSpent`、`int32 UsesCap`（派生）、`int32 UsesRemaining`（派生）、`TYP-REST-KIND ResetOn` | `API-CLS-006` | `MOD-UI`、`SEQ-ATTACK` |
@@ -111,17 +113,17 @@
 | 行组 | 归谁读 | 列要点 | 状态 |
 |---|---|---|---|
 | `ACTION-EXEC-*` | `API-INP-001`/`002`/`003` | 逐动作**执行时长**（秒）+ 是否攻击类（`bIsAttack`，供 `API-INP-005` 的下界口径用）+ 是否锁移动 | `[契约已定]` 形状（↑ `需/13-combat:78`「约 2 秒」；值 ⛔`OPEN-0008`/`OPEN-0016`） |
-| ⛔ `ACTION-INTERVAL-*` | `API-INP-001` | 攻击间隔基准值 + 合成式（加式还是乘式） | ✅已解除〔`ADR-0028`〕`OPEN-0237`（两条 `[已定]` 互斥、未在接口层合成）/`OPEN-0016`，**整组空列**；`CooldownEndByAction` **本批永不写入** |
+| `ACTION-INTERVAL-*` | `API-INP-001` | 攻击间隔基准值（= 该动作冷却时长，↑ `需/13-combat 第 3.2.6 节` 逐武器间隔初值表）+ 乘法式合成（`×(1−X%)×(1−Y%)`） | ✅已解除〔`ADR-0028`〕`OPEN-0237`（需求库第二十七批已裁：间隔=冷却、执行独立、乘法式成立）；**写入实现归后续批次**，本批 `CooldownEndByAction` 仍不写入；行值 `[初值]` ⛔`OPEN-0008`/`OPEN-0016` |
 | `ACTION-RELOAD-*` | `API-INP-001`/`003` | 远程装填时长（**装填是攻击间隔的一部分**，↑ `需/36b-weapons:220`） | `[契约已定]` 形状（重弩 2.5 秒 ↑ `需/36b-weapons:217`〔`OPEN-0191` ✅〕；值 ⛔`OPEN-0008`） |
 | `STAND-*` | `API-INP-004` | 站定时长阈值 + 豁免位（弩免站定 ↑ `OPEN-0191` ✅） | `[契约已定]` 形状（阈值 ↑ `需/13-combat 第 2.3.2 节` `[已定]`；**成立边界 ⛔`OPEN-0024`** ⇒ 只留列、判定归调用方） |
 | `SWAP-LOCK-*` | `API-INP-001`（换装准入） | 槽位 → 换装动作行 ID 的映射 + **指向 `DT_ItemCfg.SWAP-*` 行的引用列**（`SwapRowId`）；**耗时与"战斗内是否允许"的唯一真源在 `MOD-ITEM` 的 `SWAP-*` 行**（`ADR-S-0011` 第 81 行、`TYP-SWAP-QUOTE` 见 `66` 第 2.7 节），本表**不复制秒数、不复制准入位** | `[契约已定]` 形状（↑ `需/24-equip-item 第 5.2 节` 换装耗时表；值 ⛔`OPEN-0008`）。⚠ **本批零调用方**：`TYP-SWAP-QUOTE` 只由写入口 `API-ITEM-007`/`008` 产出、**无只读报价面** ⇒ "先报价后起锁"的顺序归 **B14 换装链**（`20-MODULE/33` 第 8.1 节）；护甲饰品的「**非战斗**才可换」分支**本批不消费战斗态读数**（✅已解除〔`ADR-0028`〕`OPEN-0238`） |
-| ⛔ `COMBAT-*` | `API-INP-005` | 战斗态**进入/退出判据**（脱战延迟秒数、受击锚点、索敌锚点） | ✅已解除〔`ADR-0028`〕`OPEN-0238`（5 份文档六处消费却无定义体，R6 违例），**整组空列**；`API-INP-005` **整条**停 `[设计中]`、首版只交下界口径 |
+| `COMBAT-*` | `API-INP-005` | 战斗态**脱战秒数**（最后锚点后 N 秒无新锚点即脱战，↑ `INT-COMBAT-STATE` 5 秒 `[初值]`）；进入锚点（攻击/受击/索敌）是规则、已在 `API-INP-005`/`007` 写实，本行只承载脱战秒数 | `[契约已定]` 形状（✅已解除〔`ADR-0028`〕`OPEN-0238`，`INT-COMBAT-STATE` `[已定]`；脱战秒数值 `[初值]` ⛔`OPEN-0008` 待校准）；`API-INP-005` **完整判据 B14 已交** |
 
 > **法术位表不在本文件**（归 B11 `SEC-MGC`）；`API-CLS-009` 只出施法者类别 + 最高环位 + 半施法者取整的**规则形状**（↑ `INT-HALF-CASTER` `[已定]`：减半后四舍五入、至少 0、12 级内最高 3 环），入参「全施法者同等级数量」由 B11 提供 ⇒ **避免依赖倒置**（`MOD-CLS` 不反向依赖 `MOD-MGC`）。
 
 ## 4. 不许出现的写法
 
-- 复述需求层数值（应写 `↑`）；给未定项拍值（L3）——本文件红线：**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0237` 填攻击间隔基准值或合成式**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0238` 自定脱战延迟 N 秒或任何战斗态进入/退出判据**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0236` 填武器专精档位序**、**不得给 ⛔`OPEN-0016`/`OPEN-0019`/`OPEN-0008` 提前落任何行值**。
+- 复述需求层数值（应写 `↑`）；给未定项拍值（L3）——本文件红线：**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0237` 提前写冷却段实现（归后续批次）**、**不得给 ✅已解除〔`ADR-0028`〕`OPEN-0236` 填武器专精档位序**、**不得给 ⛔`OPEN-0016`/`OPEN-0019`/`OPEN-0008` 提前落任何行值**（含 `COMBAT-*` 脱战秒数）。战斗态判据已由需求层裁决（`INT-COMBAT-STATE`），本文件只存锚点事实字段、不自创判据。
 - 把派生量塞进任一 `RUN-*`：`LevelCap`／`XpToNext`／`ProficiencyBonus`／`CasterKind`／`MaxRing`／`FeatureUsesRemaining`／`ActionLockState`／`CombatState`／`bStandStillSatisfied`／`CooldownRemaining`／`RemainingRatio`（grep 到即违例）。
 - 重定义 `RUN-CHR-ATTRIBUTES`／`DistributablePoints`（在 `62`，writer **`MOD-CHR`**）· `TYP-ATTACK-INTENT`／`TYP-STACK-CONTRIBUTION`（在 `65`）· `TYP-CELL-KEY`（在 `62`）· `RUN-SPOILAGE`（在 `66`）；给成长面或门控另立发号器；把 HP 上限或法术位塞进本文件。
 - 用 `TObjectPtr<AActor>`／`AActor*`／数组下标当身份；用 `FString` 传职业／子职／风格／能力／动作／熟练／难度／施法者类别。

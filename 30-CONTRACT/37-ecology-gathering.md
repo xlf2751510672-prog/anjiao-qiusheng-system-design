@@ -3,7 +3,7 @@
 <!--HEAD id="CG-ECO" kind="contract" status="契约已定" max_lines="200"
   upstream="INT-BODY-SIZE INT-SC-TRAILEFFECT INT-ZONE-DIFFICULTY INT-SPOILAGE-MODEL INT-HOSTILITY INT-GATHER-METHOD INT-CARCASS-SPOIL INT-GAME-DAY INT-DIE-ROLL INT-QUALITY-TIER INV-01 INV-04 ADR-S-0015 可运行必需"
   req_src="需/20-SYSTEM/23-ecology.md 第 1.4 节 第 1.4.1 节 第 1.4.2 节 第 1.5 节 第 1.6 节 第 1.7 节 需/40-INTERFACE.md INT-SPOILAGE-MODEL 待立项清单 需/20-SYSTEM/24-equip-item.md 第 2.4 节 需/10-CORE/11-world.md 第 6.2.1 节"
-  provides="API-ECO-001 API-ECO-003 API-ECO-005 API-ECO-008 API-ECO-009 API-ECO-GATHER API-ECO-TRAIL API-ECO-CARCASS API-ECO-THERMAL API-ECO-DAILY EVT-ECO-001 EVT-ECO-002"
+  provides="API-ECO-001 API-ECO-003 API-ECO-005 API-ECO-008 API-ECO-009 API-ECO-GATHER API-ECO-TRAIL API-ECO-CARCASS API-ECO-THERMAL API-ECO-DAILY EVT-ECO-001 EVT-ECO-002 EVT-ECO-003"
   consumes="MOD-ECO"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0015-ecology-settlement.md 60-DATA-MODEL/68-structs-ecology.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/63-table-mapping.md 60-DATA-MODEL/66-structs-container.md 30-CONTRACT/34-container-item.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/31-time-space.md 50-SEQ/53-daily-tick.md"
   blocks="OPEN-0008 OPEN-0234"
@@ -107,6 +107,7 @@
 |---|---|---|---|
 | `EVT-ECO-001` `OnCarcassSettled` | `TYP-CARCASS-SETTLED`（实例号 + 行 ID + 结算前阶段 + 绝对时刻） | `MOD-ECO`（`API-ECO-CARCASS` 的到期沿，唯一发布点） | `MOD-UI`（尸体阶段提示）、`MOD-BLD`（堆肥／炼金线入料校验） |
 | `EVT-ECO-002` `OnPopulationDepleted` | `TYP-POPULATION-DEPLETED`（区块键 + 物种行 ID + 枯竭到期绝对秒） | `MOD-ECO`（`API-ECO-003` 进入枯竭沿，唯一发布点） | `MOD-UI`（枯竭提示）、`MOD-ECON`（B12 枯竭→收购价，`INT-DEMAND-DRIFT` `[待立项]` 接缝） |
+| `EVT-ECO-003` `OnCreatureAggro` | `TYP-CREATURE-AGGRO`（生物实例号 + 物种行 ID + 目标角色实例号 + 索敌进入绝对模拟秒；**只带事实，不带追踪距离/伤害**） | `MOD-ECO`（索敌进入沿，唯一发布点，**B14 新增**） | `MOD-INP` 门控侧（**同刻直调** `API-INP-007 ReportCombatAnchor(ENEMY_AGGRO,...)`，战斗态锚点③，`ADR-S-0021` D-4）· `MOD-UI`（索敌提示）。⚠ 「敌对」筛选沿用 `FName Hostility` 占位 + ⛔`INT-HOSTILITY`（取值域未立项）；门控**不订阅本事件**（直调，保持零订阅） |
 
 **发布纪律**：① 载荷只带**事实**（谁、什么、何时），**不带结算结果**——`EVT-ECO-001` 不带"这次产出多少肉"（那是 `GATHER` 的返回值）。② **中间阶段沿不发事件**（待腐/腐坏是派生读数，后果在处理时求值，见 `CARCASS` 后置）；尸体"可处理"本身也不发事件（派生读数），`EVT-ECO-001` 发在**到期结算**那一次回调。③ 快进跨多个到期项 → **逐项各发一条**（与 `EVT-ITEM-004`/`EVT-FOOD-002` 同口径：腐坏是玩家要逐件看见的事实）；同一区块快进中多次进入枯竭只发最终一条 `EVT-ECO-002`。④ 载荷**一律不落盘**（`68` 第 2.3 节）。⑤ **基地卫生取消**（`OPEN-0234`）⇒ 本组不发任何"腐坏尸体扣理智"事件、`MOD-FOOD` 的 `EVT-FOOD-002` 不再订阅 `MOD-ECO` 卫生（`39` 第 136 行同批同步）。
 

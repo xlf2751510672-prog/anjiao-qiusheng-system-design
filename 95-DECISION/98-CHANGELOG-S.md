@@ -1,4 +1,4 @@
-<!--HEAD id="DOC-CHANGELOG-S" kind="map" status="框架已定" max_lines="440"
+<!--HEAD id="DOC-CHANGELOG-S" kind="map" status="框架已定" max_lines="460"
   upstream="INT-SAVE"
   req_src="需/50-DECISION/53-CHANGELOG.md"
   provides="-" consumes="-"
@@ -6,6 +6,21 @@
 -->
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
+
+## 2026-11-13 · 本层第三十三批（B14 UI/HUD 最小反馈 + MOD-INP 采集侧：十四模块全数转正 + 战斗态完整判据 + 设置面独立 + 意图通路）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **契约批**：`MOD-UI` 整卡转正 + `MOD-INP` 采集侧半边写实 ⇒ 整卡转正（**十四模块全数 `[契约已定]`**）+ 新建 UI 意图契约组 + 设置面分册 + 战斗态完整判据写实。**零 `⛔` 填值**（战斗态已决写实、U 组具体内容留接缝）、**零新 `JOB-*`/`EXP-*`**、**零 `SpawnActor`**、**零新增 `INT-*`**、**零 L4 回流**（U 组缺口需求库第三十一批已立号）；`schema_version` **7→8**（`SEC-INP` 加两战斗态锚点字段）；`RUN-SETTINGS` 独立文件、独立小版本、不进迁移链。 |
+| **上游锚点** | `INT-HUNGER` `INT-VIGOR` `INT-SANITY` `INT-WEIGHT-CAP` `INT-GAME-DAY` `INT-DAMAGE-PIPELINE` `INT-SAVE` `INT-COMBAT-STATE` `INT-ACTION-SPEED` `INT-STAND-STILL` `INT-SLOT` `FORM-STACK-01` `INV-07`；需求库 `13-combat 第 2.3.9 节`（战斗态）、`11-world 第 6.2.1/6.2.2/6.2.3 节`、`24-equip-item 第 5.2 节`、`40-INTERFACE INT-COMBAT-STATE`；✅`OPEN-0238`（战斗态判据）已决写实、✅`OPEN-0237`（攻击间隔）已决写入归后续批次；U 组 `OPEN-0248`/`0249`/`0250`/`0251`/`0253` 留接缝 |
+| **新建 3 份** | ① `30-CONTRACT/41-ui-intent.md`（UI 意图契约组：`EVT-UI-001~005`，号段本批自声明，零 `API-UI-*`；`GWT-UI-01~08`）② `60-DATA-MODEL/73-structs-ui-settings.md`（同族第十分册：`RUN-SETTINGS` 三组容器〔`SettingsVersion`/`MasterVolume`/`KeyOverrides`/`UiPrefs`〕+ 五条意图载荷 + `TYP-UI-DUNGEON-KIND`/`TYP-UI-SAVE-KIND` 两枚举；独立文件独立小版本不进迁移链）③ `95-DECISION/51-ADR/ADR-S-0021-ui-input-collector.md`（D-1 只读消费面 / D-2 意图通路 provides 收窄 / D-3 采集/移动组件 / D-4 战斗态完整判据 + SEC-INP 7→8 / D-5 换装先报价后起锁 / D-6 设置面独立 / D-7 冻结面板零渲染；否决 A~F） |
+| **核心交付 4 份** | ④ `20-MODULE/32` 整卡转正（UMG 原生、纯只读消费面 + 意图通路、HUD 四项可读 + 地牢面板 + 保险/三选一；`GWT-UI-M1~M4`）⑤ `20-MODULE/33` 采集侧半边写实 ⇒ 整卡转正（Enhanced Input/IMC/移动组件，零 `RUN-*`/零 `API-*`；待接清单 1/2/3/4/5/9 收口）⑥ `30-CONTRACT/40` 战斗态完整判据（`API-INP-005` 三锚点进入 + 最后锚点后脱战、新增 `API-INP-007 ReportCombatAnchor` 锚点直调，门控零订阅；`GWT-INP-05/06` 更新）⑦ `10-ARCH/15` `SEC-INP` 加两锚点字段三件套（清单 #17 行 + `schema_version` **7→8** + `Migrate_v7_to_v8` 补哨兵 −1）+ `RUN-SETTINGS` 行写实 + D-7 下界报告项关闭 + `GWT-SAV-11` 完整判据 |
+| **口径同步 5 份** | ⑧ `30-CONTRACT/34` 补 `API-ITEM-020 QuoteSwap` 只读报价面（兑现 B10「先报价后起锁」）⑨ `30-CONTRACT/37` 补 `EVT-ECO-003` 索敌沿（战斗态锚点③来源）⑩ `60-DATA-MODEL/69` 门控加两锚点字段 + `COMBAT-*`/`ACTION-INTERVAL-*` 行写实 ⑪ `60-DATA-MODEL/61` `TYP-COMBAT-STATE` 转正 + 接缝汇总/消歧更新 ⑫ `50-SEQ/56`/`54` 意图触发步/受击锚点直调 + `10-ARCH/13` 零新 JOB 留痕 |
+| **治理面 8 份** | `02-REGISTRY`（41 组新建 + 40/34/37 组状态 + 横切件设置面/存档面/枚举/调度行 + 自足头补 `INT-COMBAT-STATE`）· `01-MODULE-MAP`（`MOD-UI`/`MOD-INP` 行转正 + 十四模块计数 + `MOD-SAV` 21 面/8）· `04-BACKLOG`（B14 行 + 第四章指针 B15，预算 170→180）· `00-ENTRY`（当前批次 B15 + 计数 + 战斗态已决）· `05-HANDOFF`（快照 + B15 施工包 + 话术）· `97-OPEN-S`（U 组 B14 处置 + 战斗态已决 + `ADR-S-0021` 行 + 第三十三批同步段）· `91-GLOSSARY`（意图通路/设置面/战斗态完整判据三词条）· 本文件 · `03-TRACEABILITY`（脚本重生成 = 89 节点/130 条反向映射） |
+| **需求库侧** | **零规则改动**（战斗态已决、U 组留接缝，本层只写实）；**零 L4 回流**（U 组缺口需求库第三十一批已立号，本批无新立号）；需求库计数 214 不变 |
+| **机械校验（L9）** | `python3 tools/check.py` **退出码 0**（89 份文件 / 需求层活接口 57 全覆盖）；L5 行数预算按既有先例上调两份（`04-BACKLOG` 170→180、`30-CONTRACT/34` 200→210，同 B10/B11/B13 增预算手法）；L1-NUM 数值行已全数挂 `↑`/`OPEN-`/`ADR-S` 引用 |
+| **追溯回执（L8）** | 本次触碰上游 = `INT-HUNGER`/`INT-VIGOR`/`INT-SANITY`/`INT-WEIGHT-CAP`/`INT-GAME-DAY`/`INT-DAMAGE-PIPELINE`/`INT-SAVE`/`INT-COMBAT-STATE`/`INT-ACTION-SPEED`/`INT-STAND-STILL`/`INT-SLOT`/`FORM-STACK-01`/`INV-07` + `OPEN-0238`/`0237`/`0248`/`0249`/`0250`/`0251`/`0253`/`0008`/`0016`。按 `03-TRACEABILITY` 反向索引逐个复查：UI 意图落点（`41`/`32`/`73`/`02`/`01`）已同步；战斗态完整判据落点（`40`/`33`/`37`/`69`/`61`/`15`/`54`/`56`）已写实；设置面落点（`73`/`15`/`32`/`02`）已交；换装报价落点（`34`/`40`/`41`）已补；存档面落点（`15` #17 + `Migrate_v7_to_v8`）已交。**已检查全部触碰上游的落点，需同步者均已同步** |
+| **未做（如实记录）** | ① B15 尚未开工（施工包已列，待开）；② U 组 HUD 布局/镜头/引导/键位/设置项具体内容仍 ⛔`OPEN-0249`/`0250`/`0251`/`0248`/`0253`（`[待系统设计]`，本批只交工程形状）；③ 冷却段（`OPEN-0237` 已决）写入实现归后续批次，本批 `CooldownEndByAction` 仍不写入；④ 脱战秒数 `[初值]` 待校准（`OPEN-0008`）、锚点②③「敌对」筛选 ⛔`INT-HOSTILITY` 占位；⑤ `DT_*` 资产生成与十二张技术配置表行值仍归 Windows 侧内容导入批次；⑥ **B14 系统层提交待用户确认后 push**（需求库第三十一批 `11001c5` + 系统层 B13 `747fdea` 已 push） |
 
 ## 2026-11-13 · 本层第三十二批（B13 地牢与撤离：实例生成 + 四路压力接缝 + 撤离权威 + 保险结算 + 掉落消费 + 死亡三层容错）
 
