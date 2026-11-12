@@ -1,16 +1,16 @@
 # 契约组：成长与地牢契约组
 
-<!--HEAD id="CG-PROG" kind="contract" status="契约已定" max_lines="200"
-  upstream="INT-LEVEL-CAP INT-PROFICIENCY INT-HALF-CASTER INT-ZONE-DIFFICULTY INT-SAVE INT-DIE-ROLL FORM-STACK-01 INV-01 可运行必需"
-  req_src="需/40-INTERFACE.md 第七节 需/10-CORE/15-class.md 第 5.1 节 第 5.2 节 第 5.3 节 第 5.4 节 需/10-CORE/13-combat.md 第 2.3.4 节 第 2.3.8 节 需/10-CORE/11-world.md 第 6.2.1 节 需/10-CORE/12-character.md 第 3.1.2b 节"
-  provides="API-CLS-001 API-CLS-002 API-CLS-003 API-CLS-004 API-CLS-005 API-CLS-006 API-CLS-007 API-CLS-008 API-CLS-009 API-CLS-010 API-CLS-011 API-CLS-012 API-CLS-013 EVT-CLS-001 EVT-CLS-002 API-DUN-*"
-  consumes="MOD-CLS MOD-DUN"
-  load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 60-DATA-MODEL/69-structs-progression-input.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/65-structs-combat.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/40-input-action.md 10-ARCH/15-save-pipeline.md"
-  blocks="OPEN-0008 OPEN-0018 OPEN-0019 OPEN-0139 OPEN-0203"
+<!--HEAD id="CG-PROG" kind="contract" status="契约已定" max_lines="320"
+  upstream="INT-LEVEL-CAP INT-PROFICIENCY INT-HALF-CASTER INT-ZONE-DIFFICULTY INT-SAVE INT-DIE-ROLL INT-RARITY-LADDER INT-GAME-DAY INT-WEIGHT-CAP INT-SANITY FORM-STACK-01 INV-01 INV-02 可运行必需"
+  req_src="需/40-INTERFACE.md 第七节 需/10-CORE/15-class.md 第 5.1 节 第 5.2 节 第 5.3 节 第 5.4 节 需/10-CORE/13-combat.md 第 2.3.4 节 第 2.3.8 节 需/10-CORE/11-world.md 第 6.1 节 第 6.2.1 节 第 6.2.3 节 需/10-CORE/12-character.md 第 3.1.2b 节 需/20-SYSTEM/26-dungeon.md 第 2~8 节 需/20-SYSTEM/24-equip-item.md 第 4.6 节 第 6.4 节"
+  provides="API-CLS-001 API-CLS-002 API-CLS-003 API-CLS-004 API-CLS-005 API-CLS-006 API-CLS-007 API-CLS-008 API-CLS-009 API-CLS-010 API-CLS-011 API-CLS-012 API-CLS-013 EVT-CLS-001 EVT-CLS-002 API-DUN-001 API-DUN-002 API-DUN-003 API-DUN-004 API-DUN-005 API-DUN-006 API-DUN-007 API-DUN-008 EVT-DUN-001 EVT-DUN-002 EVT-DUN-003"
+  consumes="MOD-CLS MOD-DUN MOD-ITEM MOD-CHR MOD-CHT MOD-WRL MOD-SAV MOD-INP"
+  load_with="00-ENTRY 02-CONTRACT-REGISTRY 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md 95-DECISION/51-ADR/ADR-S-0020-dungeon-extract.md 60-DATA-MODEL/69-structs-progression-input.md 60-DATA-MODEL/72-structs-dungeon.md 60-DATA-MODEL/61-enums.md 60-DATA-MODEL/62-structs.md 60-DATA-MODEL/65-structs-combat.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 30-CONTRACT/40-input-action.md 10-ARCH/15-save-pipeline.md 50-SEQ/56-extract-flow.md"
+  blocks="OPEN-0008 OPEN-0018 OPEN-0019"
 -->
 
 > 本文件的定义体是 `API-*` / `EVT-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。号段 `API-CLS-001~099`／`EVT-CLS-001~099` **由本批（B10）自己声明**（L10）；`02` 第 128 行预引用的占位名 `API-CLS-XP` 就此兑现为 **`API-CLS-002 GrantXp`**（占位名不回收、原行留痕）。
-> 状态：整组 `[设计中]`（2026-11-12 · B10）——**CLS 半边 `[契约已定]`**（`API-CLS-001`~`013` + `EVT-CLS-001`/`002`），**DUN 半边仍 `[未开工]`**（`API-DUN-*` 骨架零改动，归 **B13**；同 B8 `36` 的 BLD/MGC 半边手法）。口径依据（成长面只存事实、派生量零落盘、职业/子职/经验来源/等级一律 `FName` 行 ID 不建枚举、先攻零节点、`DistributablePoints` 唯一 writer = `MOD-CHR`）在 `ADR-S-0016`，字段名在 `69-structs-progression-input`，枚举成员在 `61-enums` 第 2.10 节，本文件不重抄。
+> 状态：整组 `[契约已定]`（2026-11-13 · B13）——**CLS 半边 `[契约已定]`**（`API-CLS-001`~`013` + `EVT-CLS-001`/`002`，B10），**DUN 半边 `[契约已定]`**（`API-DUN-001`~`008` + `EVT-DUN-001`~`003`，B13 写实 ⇒ 整组转正；同 B8 `36` 的 BLD/MGC 半边手法）。CLS 口径依据（成长面只存事实、派生量零落盘、职业/子职/经验来源/等级一律 `FName` 行 ID 不建枚举、先攻零节点、`DistributablePoints` 唯一 writer = `MOD-CHR`）在 `ADR-S-0016`，字段名在 `69-structs-progression-input`，枚举成员在 `61-enums` 第 2.10 节；DUN 口径依据（实例 World 级一份、四路压力只组合、撤离权威与死亡三层容错、保险按实际带出、掉落消费唯一源、两面三件套 6→7）在 `ADR-S-0020`，字段名在 `72-structs-dungeon`，枚举成员在 `61-enums` 第 2.13 节，本文件不重抄。
 > ⚠ **准入范围**：本组有两处路径不准入实装——✅已解除〔`ADR-0028`〕`OPEN-0236`（战士 Lv12 武器专精**档位序未裁**）使 `API-CLS-008` **只回"选了哪一档"、不回任何效果**，`DT_ClassCfg.MASTERY-*` 整组空列；✅已解除〔`ADR-0028`〕`OPEN-0225`（HP 上限式的"力量加成"项两读）使**升级 HP 回满**这一条调用停在 `[设计中]`（`API-CLS-003` 的每级固定值读数照常可交，`API-CHT-005` 签名不动）。**先攻零入口**（⛔`OPEN-0235` ✅已决·用户 2026-11-12 裁定取消）：本组**不含**任何先攻加值／排序／遭遇开始掷骰入口。
 
 ## 1. 上游接口 → 本组契约映射
@@ -26,7 +26,9 @@
 | `INT-ZONE-DIFFICULTY` → 经验曲线 | `[已定]` | `API-CLS-002`（XP 查 `DT_ClassCfg.XP-*`／`XP-SRC-*` 行） | 数据在 ↑ `需/15-class 第 5.3/5.4 节`；曲线 `[已定]`、**七来源值 `[初值]`** ⛔`OPEN-0019` |
 | ⛔ **武器专精档位序** | 需求层 Lv12 只写「+1 档」，档位序与效果未裁 | `API-CLS-008` **只回选择** | `OPEN-0236`；`MASTERY-*` 整组空列 + 缺行断言报号；**不得借用 `需/23-ecology:113` 的生物骰梯当玩家武器梯**（`ADR-S-0016` 否决项 F） |
 | ⛔ **先攻** | 需求层 `15-class:138` 原文 `[已定]`，但**用户裁定取消** | **不在本组**（零入口） | `OPEN-0235` ✅已决；「被偷袭时 AC +2」保留（走 `FEATURE-*` → `API-CHT-004`），「遭遇开始 3s」窗口起点并入 ⛔`OPEN-0018` |
-| `SEQ-EXTRACT` / 逐层掉落概率表 / 保险定价 | 需求层 `26-dungeon 第 5 节` 已定 / `OPEN-0139` ✅已决（需求库第三十一批 D-12，565 接缝转骰式）/ `OPEN-0203` ✅已决（D-9，200/300+13%·8%/15% 按实际带出） | **DUN 半边，归 B13** | 掉落/保险锚点**已解除**（B13 可写实，不再留 ⛔）；`API-DUN-*` 骨架待 B13 写实 |
+| `SEQ-EXTRACT` / 逐层掉落概率表 / 保险定价 | 需求层 `26-dungeon 第 5 节` 已定 / `OPEN-0139` ✅已决（需求库第三十一批 D-12，565 接缝转骰式）/ `OPEN-0203` ✅已决（D-9，200/300+13%·8%/15% 按实际带出） | **DUN 半边，B13 已写实**：`API-DUN-001~008` + `EVT-DUN-001~003`（第 4/5 节） | 掉落/保险锚点**已解除并写实**；掉落唯一数值源 `24-equip-item 第 4.6 节`（经 `TYP-CREATURE-ROW.Drops`），保险按实际带出基准价值；口径在 `ADR-S-0020` |
+| `INT-ZONE-DIFFICULTY` / `INT-DIE-ROLL` / `INT-RARITY-LADDER`（地牢侧） | `[已定]` | `API-DUN-001`（种子经 `GENERATION` 域）/`002`（三层难度映射）/`006`（掉落经 `LOOT` 域） | 三层对齐生态（浅 Ⅱ-Ⅲ／中 Ⅲ-Ⅳ／深 Ⅳ-Ⅴ）；稀有度随层上移；**零自掷骰**（`INV-01`） |
+| `INT-SAVE`（地牢侧） | `[已定]` | `RUN-DUN-INSTANCE`+`RUN-DUN-INSURANCE` → `SEC-DUN`（#21）；`RUN-UNIQUE-MARKS` → `SEC-UNIQUE`（#20）；`schema_version` **6→7**（两面共用一次递增） | `ADR-S-0020` D-6；`Migrate_v6_to_v7` 补实例空/保险窗口哨兵/唯一性空集；`SEC-ECON` #19 冻结保留不动 |
 
 **通用约定**：① 本组只持 `RUN-CLS-PROGRESSION`（writer 唯一 `MOD-CLS`），**对 `RUN-CHR-ATTRIBUTES` 的赋值点 = 0**（`ADR-S-0016` D-4）；② 一切"上限／剩余／加值／环位"都是**派生**，查 `DT_ClassCfg` 行现算，**零落盘**；③ 职业／子职／风格／能力／熟练／经验来源一律 **`FName` 行 ID**，禁 `FString`、禁枚举、禁数组下标；④ 时刻一律**绝对模拟秒**，禁倒计时字段；**秒级**量直接映射 `SimSeconds` 增量（1 模拟秒 = 1 实时秒是 `[技术值]`，`ADR-S-0008` D-1），`API-WRL-007` 只管**天／游戏日**换算（`91-GLOSSARY` 第 109 行 B10 收窄口径）；⑤ 本组**零 `SpawnActor`**、**零 `JOB-*` 新增**（成长无周期节拍，升级是事件驱动）。
 
@@ -139,6 +141,84 @@
 | `EVT-CLS-001` `OnLevelChanged` | `TYP-LEVEL-CHANGED`（旧等级 + 新等级 + `XpTotal` + 绝对模拟秒；**只带事实，不带派生上限**） | `MOD-CLS`（`API-CLS-002`，**每升一级恰一次**） | `MOD-CHT`（升级 HP 回满 ✅已解除〔`ADR-0028`〕`OPEN-0225`）· B11 `MOD-MGC`（法术位重算）· `MOD-UI`（B14）。⚠ **可分配点不走本沿**：`API-CLS-002` 升级时**直接调 `API-CHR-014`** 请求加点（writer 唯一 = `MOD-CHR`，`ADR-S-0016` D-4） |
 | `EVT-CLS-002` `OnFeatureUsesReset` | `TYP-FEATURE-RESET`（`TYP-REST-KIND` + 被清零的能力行 ID 集 + 绝对模拟秒） | `MOD-CLS`（`API-CLS-011`，**每次休息恰一次**） | `MOD-UI`（B14 能力图标刷新）· B15 休息时序（对账） |
 
+## 4. DUN 半边定义体（B13 写实 · `MOD-DUN`）
+
+**通用约定**（DUN 侧共守，逐条不再重复）：① 本侧只持 `RUN-DUN-INSTANCE`/`RUN-DUN-INSURANCE`（writer 唯一 `MOD-DUN`）与 `RUN-UNIQUE-MARKS` 的首通/鲸尸字段（唯一清单 writer `MOD-ITEM`，`ADR-S-0020` D-6）；② 一切"保费/收益基数/压力当前值/撤离窗口/稀有度梯度"都是**派生**，查 `DT_DunCfg` 行 + 各单路读数现算，**零落盘**；③ 层序 = `int32` 1–3、房间/撤离点/唯一装备 = `FName` 行 ID，禁 `FString`、禁枚举（层序）、禁数组下标；④ 时刻一律**绝对模拟秒**，禁倒计时字段；⑤ 本侧**零 `SpawnActor`**（袭击队已移除，`ADR-S-0019` D-4）、**零新 `JOB-*`/`EXP-*`**、**零自掷骰**（`INV-01`）、**零金币字段**（经 `API-CHR-015`）、**零 HP 直写**（扣减 `API-CHT-DAMAGE`/治疗 `API-CHT-005`，`INV-02`）；⑥ 掉落**唯一数值源** `24-equip-item 第 4.6 节`（经 `TYP-CREATURE-ROW.Drops`），不建第二份概率/件数（R1）。
+
+### 4.1 进入与实例
+
+#### API-DUN-001 / 002  `EnterDungeon` ｜ `GetDungeonReadout`  [契约已定]
+- 上游：↑ `INT-DIE-ROLL` `INT-ZONE-DIFFICULTY` · ↑ `需/26-dungeon 第 2/3 节`（进入前置=买生命险入场券、三层结构）· `ADR-S-0020` D-1/D-2
+- 签名：`TYP-DUN-ENTER-OUTCOME EnterDungeon(TConstArrayView<int64> InsuredEquipmentIds)`；`TYP-DUN-READOUT GetDungeonReadout()`
+- 前置条件：当前 `bActive=false`（不在远征中）；金币足额支付生命险固定部分（读 `API-CHR-015` 余额）；`InsuredEquipmentIds` ≤ 2 件且均为实存装备实例号（装备险可选）；入口已发现（入口刷新归 `11-world`/实装期，本入口只消费"已进入"事实）
+- 后置条件：经 `API-CHT-DIE`（`GENERATION` 域）掷 `InstanceSeed` → 写 `RUN-DUN-INSTANCE`（`bActive=true`/`CurrentLayer=1`/房间装配按 `DT_DunCfg.GEN-*`/`ROOM-*` 生成/撤离点按 `EXIT-*`/`ExpeditionStartSimSeconds=now`）→ 经 `API-CHR-015` 扣生命险固定部分（200，涨价窗口内 300，查 `API-DUN-008`）→ 写 `RUN-DUN-INSURANCE`（登记件/件数）→ 发 `EVT-DUN-001` → 经 `API-SAV-001 RequestSave`（进出地牢自动存档②）；`GetDungeonReadout` 的层序/四路压力/可否撤离均现算
+- 幂等 / 副作用：`001` **非幂等**（写实例/保险 + 扣金币 + 发沿 + 存档请求），远征中重复调用 ⇒ 拒绝；`002` 幂等无副作用
+- 失败语义：远征中再入 ⇒ 断言 + 无副作用；金币不足 ⇒ 返回失败 + 无副作用（**不静默免票**）；登记件 > 2 或实例号不存在 ⇒ 断言 + 整批拒绝；`GEN-*`/`ROOM-*`/`EXIT-*` 缺行 ⇒ `SEQ-BOOT` 断言报号（`OPEN-0008`）
+- 调用方清单：`SEQ-EXTRACT`（`50-SEQ/56`，入场步）；`002` 由 `MOD-UI`（B14）、`SEQ-EXTRACT` 读
+- ⛔ 缺口：生成规模/房间/撤离点行值 ⛔`OPEN-0008`（`[初值]`）；生成算法 `[待实装期]`（只存种子）
+
+### 4.2 撤离与死亡
+
+#### API-DUN-003  `Extract()`  [契约已定]
+- 上游：↑ `需/26-dungeon 第 5 节`（主动撤离保留全部已带出、无额外损失）· `ADR-S-0020` D-3
+- 签名：`TYP-DUN-EXTRACT-OUTCOME Extract()`
+- 前置条件：`bActive=true`；存在开放撤离点（`ExitPoints` 中 `bOpen=true`）；**非战斗态**（读 `API-INP-005`，战斗中不可撤离，同 `INT-SAVE` 硬规则①精神）
+- 后置条件：保留全部已带出战利品（已在 `RUN-INVENTORY`，无需移动）→ 调 `API-DUN-005` 结算保险比例部分（按实际带出基准价值）→ 写 `bActive=false`/清实例 → 发 `EVT-DUN-002` → 经 `API-SAV-001 RequestSave`
+- 幂等 / 副作用：非幂等（结算 + 清实例 + 发沿）；非远征态调用 ⇒ 拒绝
+- 失败语义：无开放撤离点 ⇒ 返回失败 + 无副作用；战斗态 ⇒ 返回失败（读 `API-INP-005`）；保险结算失败 ⇒ 链不回滚、报 `EVT-SAV-002`（存档点唯一一致点）
+- 调用方清单：`SEQ-EXTRACT`（撤离步）；`MOD-UI`（B14 撤离按钮经意图回到模拟层）
+- ⛔ 缺口：撤离点数量/开闭规则 ⛔`OPEN-0008`（`[初值]`）
+
+#### API-DUN-004  `ResolveDeath(Choice)`  [契约已定]
+- 上游：↑ `需/11-world 第 6.1 节`（三层容错）`第 6.2.3 节`（简单三选一）· `INV-02` `INT-SAVE` 硬规则② · `ADR-S-0020` D-3
+- 签名：`TYP-DEATH-OUTCOME ResolveDeath(TYP-DEATH-CHOICE Choice)`
+- 前置条件：由 `SEQ-EXTRACT` 消费 `EVT-CHT-002` 跨零沿后调用（**第一层防死结界已由法术侧在归零瞬间拦截**，本入口只处理"已确认死亡"）；`Choice` 仅简单模式有效（硬核忽略 `Choice`、走终结链）
+- 后置条件（数值 ↑ `需/11-world 第 6.1/6.2.3 节`、`需/26-dungeon 第 6 节`，`ADR-S-0020` D-3/D-4）：**硬核**：生命险已买 ⇒ 安全区魔法矩阵复活（经 `API-CHT-005` 治疗侧回满）+ 调 `API-DUN-005`（死亡未带出=0、比例部分 0、固定不退）+ 写涨价窗口（`DeathSurchargeDeadlineSimSeconds=now+2 游戏日`，经 `API-WRL-007`；窗口内再死刷新）+ 未带出/未参保战利品经 `API-ITEM-002` 丢失；生命险耗尽/未买 ⇒ 经 `API-SAV-009 MarkTerminated`（第三层硬核禁用）。**简单**：`LOAD_RECENT` ⇒ 经 `API-SAV-004` 读最近自动档；`CONTINUE_IN_PLACE` ⇒ 经 `API-CHT-005` 回满 + 经 `API-CHR-015` 扣 20% 金币（每次死亡递增 10%，递增计数事实）+ 经 `API-ITEM-002` 随机丢 1 件背包物品（骰经 `API-CHT-DIE` `SAMPLING` 域）；`RETURN_MENU` ⇒ 回主菜单（存档点一致）。发 `EVT-DUN-003`
+- 幂等 / 副作用：非幂等（复活/扣金币/丢物品/终结 + 发沿）；**同一死亡沿只调一次**（`SEQ-EXTRACT` 守卫）
+- 失败语义：硬核误传 `Choice` ⇒ 忽略（走终结链，不报错）；简单模式对硬核槽调 `MarkTerminated` 由 `API-SAV-009` 断言（本入口不重复判）；金币/物品扣除失败 ⇒ 链不回滚、报号
+- 调用方清单：`SEQ-EXTRACT`（死亡步，**唯一调用方**）；`MOD-UI`（B14 三选一界面经意图回模拟层）
+- ⛔ 缺口：无（三层容错与三选一数值需求层已定）；**内部衰竭同等待遇**（`OPEN-0228` ✅，死亡只看 HP 归零）
+
+### 4.3 保险与掉落
+
+#### API-DUN-005 / 008  `SettleInsurance` ｜ `QuoteInsurance`  [契约已定]
+- 上游：↑ `需/26-dungeon 第 6 节`（`OPEN-0203` ✅，200/300+13%·8%/15% 按实际带出）· `ADR-S-0020` D-4
+- 签名：`TYP-INSURANCE-SETTLE-OUTCOME SettleInsurance()`；`TYP-INSURANCE-QUOTE QuoteInsurance(int32 InsuredCount)`
+- 前置条件：`005` 在撤离或死亡复活时调用（`bActive=true`）；`008` 任意时刻可报价（入场前/入场中）
+- 后置条件（比例/固定值 ↑ `需/26-dungeon 第 6 节`，`OPEN-0203` ✅，`ADR-S-0020` D-4）：`005` 现算**收益基数** = 实际带出战利品基准价值之和（查 `63` 第 2.1 节 `BaseValueGold`，非卖价；含金币直接计入；死亡未带出=0）→ 生命险比例 = round(基数 × 13%)、装备险比例 = round(基数 × 8%/15% 按件数) → 经 `API-CHR-015` 扣比例部分 → 参保装备保留（`InsuredEquipment` 不丢失）、清登记 → 返回结算回报；`008` 现算固定部分（窗口内 300 否则 200，查 `DeathSurchargeDeadlineSimSeconds`）+ 比例部分（按预估基数，入场前基数=0 则只报固定）
+- 幂等 / 副作用：`005` 非幂等（扣金币 + 清登记），同一远征只结算一次（`SEQ-EXTRACT` 守卫）；`008` 幂等无副作用
+- 失败语义：金币不足扣比例 ⇒ 返回失败 + 报号（**不静默欠费**，固定部分入场已收）；非远征态调 `005` ⇒ 断言
+- 调用方清单：`005` = `API-DUN-003`（撤离）/`API-DUN-004`（死亡复活）；`008` = `API-DUN-001`（入场收固定）/`MOD-UI`（B14）
+- ⛔ 缺口：无（定价已决写实 `DT_DunCfg.INS-*`，`OPEN-0203` ✅）；**比例 13%/8%/15% `[初值]` 交玩测、固定 200/300 用户拍板**（改须用户同意，`ADR-S-0020` D-4）
+
+#### API-DUN-006  `ConsumeLoot(CreatureRowId, NodeKey)`  [契约已定]（兑现占位名 `API-DUN-LOOT`，`63:105`）
+- 上游：↑ `INT-DIE-ROLL` `INT-RARITY-LADDER` · ↑ `需/24-equip-item 第 4.6 节`（唯一数值源 `OPEN-0176` ✅）`第 6.4 节`（8 件饰品分层）· `OPEN-0139` ✅（骰式）· `ADR-S-0020` D-5
+- 签名：`TYP-LOOT-OUTCOME ConsumeLoot(FName CreatureRowId, FName NodeKey)`
+- 前置条件：`bActive=true`；`NodeKey` 未在 `ExhaustedNodes`（不补刷守卫）；`CreatureRowId` 是 `TYP-CREATURE-ROW` 已登记行
+- 后置条件（骰式 ↑ `OPEN-0139` ✅，`ADR-S-0020` D-5）：读 `TYP-CREATURE-ROW.Drops`（`{行 ID, 数量, 概率}`，概率段是骰子表达式）→ 逐条经 `API-CHT-DIE`（`LOOT` 域）掷骰（d100≤N，100% 必掉）→ 命中经 `API-ITEM-001 AcquireItem` 入包（唯一装备经 `AcquiredUniqueRowIds` 去重，`MOD-ITEM` writer）→ 推进 `ExhaustedNodes`（`NodeKey` 入集，只增不减）→ 返回入包件清单
+- 幂等 / 副作用：非幂等（掷骰 + 入包 + 推进耗尽集）；同一 `NodeKey` 重复调用 ⇒ 短路返回空（已耗尽，不补刷）
+- 失败语义：`NodeKey` 已耗尽 ⇒ 返回空集（合法，不报错）；`Drops` 缺行 ⇒ 断言报号（`OPEN-0008`）；**不建第二份概率/件数**（R1）
+- 调用方清单：`SEQ-EXTRACT`（搜刮步）/`SEQ-ATTACK`（击杀后搜刮，**击杀沿 `API-ECO-003` 已由 B10 调一次，本入口不重复**）
+- ⛔ 缺口：逐层概率表行值已转骰式（`OPEN-0139` ✅，数据在 `37-creatures-*`）；掉落位结构映射 ⛔`OPEN-0008`（`ROOM-*` 行 `[初值]`）
+
+#### API-DUN-007  `RegisterFirstClear(LayerKey)`  [契约已定]
+- 上游：↑ `需/15-class 第 5.3 节`（层首通一次性 XP）· `ADR-S-0016` D-8 推论五 · `ADR-S-0020` D-5
+- 签名：`bool RegisterFirstClear(FName LayerKey)`
+- 前置条件：`bActive=true`；该层房间全部 `bCleared=true`（含层底守门人）
+- 后置条件：经 `API-CLS-002 GrantXpOnce(SourceRowId, LayerKey)` 授予一次性 XP（幂等）→ 把 `LayerKey` 追加进 `DungeonFirstClearKeys`（与 `OnceXpKeys` 同源对账）→ 返回是否首次
+- 幂等 / 副作用：**幂等**（键已在集内 ⇒ 零授予、零写入、返回 false）；副作用 = 调 `GrantXpOnce` + 写键集
+- 失败语义：该层未全清 ⇒ 返回 false + 无副作用；`LayerKey` 空 ⇒ 断言
+- 调用方清单：`SEQ-EXTRACT`（层清理完成步）
+- ⛔ 缺口：层首通 XP 来源值 ⛔`OPEN-0019`（`[初值]`，七来源之一）；行值 ⛔`OPEN-0008`
+
+## 5. DUN 侧事件（EVT-DUN-*）
+
+| EVT-* | 载荷（`TYP-*`，禁止塞裸数值） | 发布方 | 订阅方 |
+|---|---|---|---|
+| `EVT-DUN-001` `OnDungeonEntered` | `TYP-DUN-ENTERED`（`InstanceSeed` + 入场绝对模拟秒 + 登记件数；**只带事实，不带派生保费/压力阈值**） | `MOD-DUN`（`API-DUN-001`，每次入场恰一次） | `MOD-UI`（B14 地牢面板）· `MOD-SAV`（存档时机）· `MOD-ECO`（地牢生态刷新） |
+| `EVT-DUN-002` `OnDungeonExtracted` | `TYP-DUN-EXTRACTED`（撤离点行 ID + 撤离绝对模拟秒 + 保留件数事实） | `MOD-DUN`（`API-DUN-003`，每次撤离恰一次） | `MOD-UI`（B14）· `MOD-SAV` |
+| `EVT-DUN-003` `OnDungeonDeath` | `TYP-DUN-DEATH`（`TYP-DEATH-CHOICE` + 是否复活 + 是否终结 + 死亡绝对模拟秒；**不带派生保费/惩罚金额**） | `MOD-DUN`（`API-DUN-004`，每次死亡恰一次） | `MOD-UI`（B14）· `MOD-SAV`（终结标记时机） |
+
 ## 8. 可验收断言（GWT-CLS-*）
 
 - **GWT-CLS-01**（派生量不落盘）：Given 全工程，When grep `RUN-*` 中名为 `LevelCap|XpToNext|ProficiencyBonus|CasterKind|MaxRing|FeatureUsesRemaining|Initiative` 的字段，Then 命中 = 0；成长面持久化只有 `69` 第 2.1 节的九个事实字段。
@@ -152,6 +232,18 @@
 - **GWT-CLS-09**（三轨等价 + 休息幂等）：Given 同一起点，When 分别走 ①逐帧推进 ②`API-WRL-008` 快进 ③存 → 读档，Then 三者的 `Level`/`XpTotal`/`FeatureUses`/`EVT-CLS-*` 条数逐项相等；Given 同一休息周期，When 连调两次 `API-CLS-011`，Then 第二次短路、`EVT-CLS-002` 只一条。
 - **GWT-CLS-10**（一次性来源幂等 + 已授予集单点）：Given 同一 `OnceKey`，When 连调两次 `GrantXpOnce`，Then 第二次 `XpGranted = 0`、`bAlreadyGranted = true`、`XpTotal`/`Level`/`OnceXpKeys` 零变化、无沿；Given 全工程，When grep `MOD-FOOD`／`MOD-BLD`／`MOD-DUN`／`MOD-WRL` 内自建的"已授予过 XP"集合，Then 命中 = 0（该事实唯一在 `RUN-CLS-PROGRESSION.OnceXpKeys`）；Given 一次性来源行，When 误用 `GrantXp`，Then 断言 + 零副作用。
 
+## 8b. 可验收断言（GWT-DUN-*，B13）
+
+- **GWT-DUN-01**（实例种子复现 + 派生不落盘）：Given 同一 `InstanceSeed`，When 实装期算法分别在建实例与读档后复现，Then 层序/房间装配/撤离点逐项相等；Given 全工程，When grep `RUN-DUN-*` 中名为 `RarityGradient|PressureValue|ExtractWindow|PremiumAmount|CarriedBaseValue|bCanExtract` 的字段，Then 命中 = 0（地牢侧持久化只有 `72` 第 2.1/2.2 节的事实字段）。
+- **GWT-DUN-02**（writer 唯一 + 唯一清单分家）：Given 全工程，When grep `RUN-DUN-INSTANCE`/`RUN-DUN-INSURANCE` 赋值点，Then 全部命中 `MOD-DUN`；When grep `AcquiredUniqueRowIds` 赋值点，Then 全部命中 `MOD-ITEM`（`MOD-DUN` = 0）；`DungeonFirstClearKeys`/`WhaleEventCount` 赋值点全部命中 `MOD-DUN`。
+- **GWT-DUN-03**（四路压力只组合）：Given 全工程，When grep `MOD-DUN` 内的时间/理智/负重/口粮单路数值实现，Then 命中 = 0；四路读数只出现在 `API-WRL-001`/`API-CHR-006`/`API-ITEM-005`/`MOD-FOOD` 调用记录，本模块只组合成撤离窗口。
+- **GWT-DUN-04**（撤离权威 + 死亡单调用方）：Given 一次主动撤离，When 跑 `API-DUN-003`，Then 已带出战利品全保留、无额外损失；Given 一次死亡沿，When 跑 `SEQ-EXTRACT`，Then `API-DUN-004` 恰被调一次、`EVT-DUN-003` 恰一条；硬核生命险耗尽 ⇒ `API-SAV-009` 恰一次。
+- **GWT-DUN-05**（保险单一基数 + 死亡不退固定，比例 ↑ `需/26-dungeon 第 6 节` `OPEN-0203` ✅）：Given 同一次远征实际带出基准价值 V，When 撤离结算，Then 生命险比例 = round(V×13%)、装备险 = round(V×8%/15%)；Given 死亡未带出（V=0），When 结算，Then 比例部分 = 0、固定部分已收不退；Given 全工程，When grep `MOD-DUN` 内 `GoldBalance` 赋值点，Then 命中 = 0（金币只经 `API-CHR-015`）。
+- **GWT-DUN-06**（掉落唯一源 + 不补刷 + 零自掷）：Given 全工程，When grep `MOD-DUN` 内自建的掉落概率/件数表，Then 命中 = 0（唯一源 `TYP-CREATURE-ROW.Drops`）；When grep `FRand|FMath::RandRange`，Then 命中 = 0（掷骰只经 `API-CHT-DIE` `LOOT`/`GENERATION` 域）；Given 同一 `NodeKey`，When 连调两次 `API-DUN-006`，Then 第二次返回空集（已耗尽，不补刷）。
+- **GWT-DUN-07**（零旁路 + 袭击移除）：Given 本模块实现体，When grep `SpawnActor|EVT-ECON-003 订阅|CurrentHp 直写|RUN-ITEM-* 赋值`，Then 四处命中均 = 0（袭击队已移除、HP 经 `API-CHT-005`、物品经 `API-ITEM-001`/`002`）。
+- **GWT-DUN-08**（三轨等价 + 迁移纯字段）：Given 同一存档，When 分别走 ①逐帧推进一次远征 ②快进 ③存→读档，Then 实例层序/保险窗口/唯一性键集/`EVT-DUN-*` 条数逐项相等；Given `Migrate_v6_to_v7`，When 静态扫描其体，Then 不含随机入口/结算入口/写盘，且不从 `DT_DunCfg`/`Drops` 反推任何实例/保险/唯一性条目（`ADR-S-0013` D-5）。
+- **GWT-DUN-09**（层首通幂等）：Given 同一 `LayerKey`，When 连调两次 `API-DUN-007`，Then 第二次返回 false、`DungeonFirstClearKeys` 零变化、`API-CLS-002 GrantXpOnce` 零授予（键已在 `OnceXpKeys`）。
+
 ## 9. 不许出现的写法
 
 - 复述需求层数值（应写 `↑ INT-*` 或指到 `DT_ClassCfg` 的一行）；给未定项拍值（L3）——本组红线：**不得给 `OPEN-0236` 填武器专精档位序或效果**、**不得给 `OPEN-0019` 填七来源 XP 值**、**不得给 `OPEN-0008` 提前落任何行值**、**不得给 `OPEN-0225` 合成 HP 上限式**。
@@ -160,4 +252,5 @@
 - 写 `RUN-CHR-ATTRIBUTES` 的任何字段（writer 唯一 `MOD-CHR`）；自算熟练加值（唯一 `API-CHT-002`）；自实现叠加求值（唯一 `API-CHT-003`）；自掷随机数（`INV-01`）；自建扣血或治疗通道（`INV-02`，唯一 `API-CHT-DAMAGE`／`API-CHT-005`）。
 - 在本组持战斗态或动作锁定（归 `MOD-INP` 门控侧，`30-CONTRACT/40`）；自定脱战延迟或战斗态判据（✅已解除〔`ADR-0028`〕`OPEN-0238`）；出最终攻击间隔（✅已解除〔`ADR-0028`〕`OPEN-0237`，只出 `RATIO` 贡献项）。
 - 新开 `JOB-*` 或 `EXP-*`（成长无周期节拍）；`SpawnActor`（`AnjiaoSim` grep = 0）；把休息触发点写在本批（归 **B15**）；把法术位表写在本组（归 **B11** `SEC-MGC`）；反向依赖 `MOD-MGC` 推定兼职合成等级。
-- 写 `API-DUN-*` 任何定义体（归 **B13**，本批骨架零改动）；写 `UCLASS` 名与宿主细节（归 `20-MODULE/25` 第 4 节）；写状态迁移守卫（归 `40-STATE`）；写步序（归 `50-SEQ/54`）。
+- **CLS 半边**写 `API-DUN-*` 定义体（DUN 半边定义体在第 4/5 节，归 `MOD-DUN`，`ADR-S-0020`）；写 `UCLASS` 名与宿主细节（CLS 归 `20-MODULE/25` 第 4 节、DUN 归 `20-MODULE/31` 第 4 节）；写状态迁移守卫（归 `40-STATE`）；写步序（CLS 归 `50-SEQ/54`、DUN 归 `50-SEQ/56`）。
+- **DUN 半边红线**（`ADR-S-0020`）：自掷骰（唯一 `API-CHT-DIE`）／自持金币（经 `API-CHR-015`）／直写 HP（扣减 `API-CHT-DAMAGE`、治疗 `API-CHT-005`）／自建防死结界（法术侧）／建第二份掉落概率/件数（唯一源 `24-equip-item 第 4.6 节`）／自算四路压力单路数值／`SpawnActor` 或消费 `EVT-ECON-003`（袭击队已移除，`ADR-S-0019` D-4）／写 `AcquiredUniqueRowIds`（writer `MOD-ITEM`）／给 ⛔`OPEN-0008` 填生成规模行值／改保险固定部分 200/300（须用户同意）／把派生量（保费/基数/压力/撤离窗口）塞进 `RUN-DUN-*`／建 `TYP-DUN-LAYER` 枚举／建任何先攻节点（⛔`OPEN-0235` ✅）。

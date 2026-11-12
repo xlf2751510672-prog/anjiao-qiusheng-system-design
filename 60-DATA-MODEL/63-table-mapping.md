@@ -27,7 +27,7 @@
 | `TYP-DROP-ENTRY` | `FAnjiaoDropEntry` | `USTRUCT`（`{行 ID, 数量, 概率}`） | 第 2.8 节 | N | ↑ `INT-DIE-ROLL` |
 | `RUN-CONTENT-SNAPSHOT` | `FAnjiaoContentSnapshot` | 只读快照（进程级聚合，七表各一格） | 第 2.9 节 | **N** | `ARC-DATAPIPELINE` D-3 ↑ `INV-08` |
 
-- **七张表 = 七个 `DT_*.uasset`**：`DT_Items` / `DT_Recipes` / `DT_Facilities` / `DT_Creatures` / `DT_Spells` / `DT_Food` / `DT_Equipment`，加 `DT_AssetBinding`（由需求层 `TAB-ASSETS` 生成，见 `64`）与**十一张本层技术配置表**（`DT_GameCalendar` B2／`DT_PressureCfg` B3／`DT_CombatCfg` B4／`DT_ItemCfg` B5，形状在 `62`/`65`/`66`；`DT_FacilityCfg`／`DT_FoodCfg` B8，形状在 `67`；`DT_EcoCfg` B9，形状在 `68`；`DT_ClassCfg`／`DT_ActionCfg` B10，形状在 `69` 第 3 节；`DT_MgcCfg` B11，形状在 `70` 第 3 节；**`DT_EconCfg` B12**，形状在 `71` 第 3 节）。**共十九张，无第二套加载路径。**（计数由 B12 补齐：B11 止于"十张／共十八张"，B12 新增一张。）**七类业务表的 `SPELLS` 归本文件第 2.5 节 `TYP-SPELL-ROW` 派生、不新建业务表**；`DT_MgcCfg` 只承载法术位/恢复/冷却/专注/增益/记忆等规则参数（`ADR-S-0017` D-7）；`DT_EconCfg` 只承载定价/账单/好感/袭击/限购等规则参数（`ADR-S-0018` D-8），**七类业务表无商人表/任务表**（⛔`OPEN-0247`）。
+- **七张表 = 七个 `DT_*.uasset`**：`DT_Items` / `DT_Recipes` / `DT_Facilities` / `DT_Creatures` / `DT_Spells` / `DT_Food` / `DT_Equipment`，加 `DT_AssetBinding`（由需求层 `TAB-ASSETS` 生成，见 `64`）与**十二张本层技术配置表**（`DT_GameCalendar` B2／`DT_PressureCfg` B3／`DT_CombatCfg` B4／`DT_ItemCfg` B5，形状在 `62`/`65`/`66`；`DT_FacilityCfg`／`DT_FoodCfg` B8，形状在 `67`；`DT_EcoCfg` B9，形状在 `68`；`DT_ClassCfg`／`DT_ActionCfg` B10，形状在 `69` 第 3 节；`DT_MgcCfg` B11，形状在 `70` 第 3 节；`DT_EconCfg` B12，形状在 `71` 第 3 节；**`DT_DunCfg` B13**，形状在 `72` 第 3 节）。**共二十张，无第二套加载路径。**（计数由 B13 补齐：B12 止于"十一张／共十九张"，B13 新增一张。）**七类业务表的 `SPELLS` 归本文件第 2.5 节 `TYP-SPELL-ROW` 派生、不新建业务表**；`DT_MgcCfg` 只承载法术位/恢复/冷却/专注/增益/记忆等规则参数（`ADR-S-0017` D-7）；`DT_EconCfg` 只承载定价/账单/好感/袭击/限购等规则参数（`ADR-S-0018` D-8），**七类业务表无商人表/任务表**（⛔`OPEN-0247`）。
   > ⚠ **一处 B7 遗留、本批只报不补**：`10-ARCH/15` 第 225 行的 `API-SAV-007` 引用了 `DT_SaveCfg` 的 `SAVE-GATE-*` 行，但**全库没有任何地方给出它的 RowStruct 形状**⇒ 它既不在上面的十张里、也没有定义处。这是 **B7 的 loose end**（不是需求层缺口，**不立 `OPEN-*`**），补形状归 `MOD-SAV` 的后续批次或 B16；本批**不发明列名**（L3）。
 - 「谁写」在本表只有一种合法答案 = **数据管线导入流程**（`ARC-DATAPIPELINE` D-1）；运行期任何模块出现"写回内容行"即违例（GWT-DATA-02）。「谁读」写的是消费该字段的**契约入口**，不是模块内部自由读。
 - 「持久化」列全为 `N` 的理由见 `ADR-S-0006` 与 `64` 第 4 节：静态内容不进存档 ⇒ 填数值不触发 `schema_version` 递增（↑ `INV-07`）。
@@ -102,7 +102,7 @@
 | `damage_dice` | `DamageDice` | `TYP-DICE-EXPR` | **复用 B4 骰子表达式类型**，不自写随机 | 导入 | `API-CHT-DIE` → `API-CHT-DAMAGE` | N | ↑ `INT-DIE-ROLL` ↑ `INT-DAMAGE-PIPELINE` |
 | `hostility` | `Hostility` | `FName`（行 ID 占位） | **字段照映射、枚举成员零建**：取值域待需求层重列 | 导入 | `MOD-ECO` | N | ⛔ `INT-HOSTILITY`（需求层 `[待立项]`，本层不裁决取值域） |
 | `yield_total_kg` | `YieldTotalKg` | `double` | 单位 ↑ 需求层通用约定（kg） | 导入 | `API-ECO-*`（尸体产出） | N | ↑ `INT-WEIGHT-CAP` |
-| `drops[]` | `Drops` | `TArray<TYP-DROP-ENTRY>` | `{行 ID, 数量, 概率}`；概率段是骰子表达式，不写百分数 | 导入 | `API-DUN-LOOT`（表值待需求层 `OPEN-0139`） | N | ↑ `INT-DIE-ROLL` ↑ `TAB-ITEMS` |
+| `drops[]` | `Drops` | `TArray<TYP-DROP-ENTRY>` | `{行 ID, 数量, 概率}`；概率段是骰子表达式，不写百分数（`OPEN-0139` ✅已转骰式，需求库第三十一批 D-12） | 导入 | `API-DUN-006 ConsumeLoot`（兑现占位名 `API-DUN-LOOT`，B13；经 `API-CHT-DIE` `LOOT` 域消费，唯一数值源 `24-equip-item 第 4.6 节`） | N | ↑ `INT-DIE-ROLL` ↑ `TAB-ITEMS` |
 | `respawn_days` | `RespawnPeriodDays` | `int32` | 游戏日；换算只经 `API-WRL-002`/`API-WRL-012` 出口 | 导入 | `JOB-DAILY-TICK` 侧的刷新（B9） | N | ↑ `INT-GAME-DAY` |
 | `notes` | `Notes` | `FString` | 不参与任何结算（呈现或调试用） | 导入 | `MOD-UI` 调试面板 | N | ↑ `TAB-CREATURES` |
 

@@ -1,4 +1,4 @@
-<!--HEAD id="DOC-CHANGELOG-S" kind="map" status="框架已定" max_lines="420"
+<!--HEAD id="DOC-CHANGELOG-S" kind="map" status="框架已定" max_lines="440"
   upstream="INT-SAVE"
   req_src="需/50-DECISION/53-CHANGELOG.md"
   provides="-" consumes="-"
@@ -6,6 +6,21 @@
 -->
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
+
+## 2026-11-13 · 本层第三十二批（B13 地牢与撤离：实例生成 + 四路压力接缝 + 撤离权威 + 保险结算 + 掉落消费 + 死亡三层容错）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **契约批**：`MOD-DUN` 整卡转正 + `30-CONTRACT/38` DUN 半边写实 ⇒ **整组转正** + `SEQ-EXTRACT` 转正 + `SEC-UNIQUE`/`SEC-DUN` 存档面。**零 `⛔` 填值**（保险/掉落已决写实）、**零新 `JOB-*`/`EXP-*`**、**零 `SpawnActor`**（袭击队已移除）、**零新增 `INT-*`**、**零 L4 回流**（保险/掉落已决、未发现新缺口）；`schema_version` **6→7**（两面共用一次递增）；`SEC-ECON` #19 冻结保留不动。 |
+| **上游锚点** | `INT-ZONE-DIFFICULTY` `INT-DIE-ROLL` `INT-RARITY-LADDER` `INT-GAME-DAY` `INT-WEIGHT-CAP` `INT-SANITY` `INT-SAVE` `INV-01` `INV-02` `INV-07` `INV-08`；需求库 `26-dungeon 第 2~8 节`、`11-world 第 6.1/6.2.1/6.2.3 节`、`24-equip-item 第 4.6/6.4 节`、`15-class 第 5.3 节`；✅`OPEN-0139`（掉落骰式）/`OPEN-0203`（保险定价）/`OPEN-0176`（掉落唯一源）已决写实 |
+| **新建 2 份** | ① `60-DATA-MODEL/72-structs-dungeon.md`（同族第九分册：`RUN-DUN-INSTANCE`〔种子/层序/房间装配/耗尽集/撤离点/入场时刻〕+ `RUN-DUN-INSURANCE`〔涨价窗口/登记件/件数〕+ `RUN-UNIQUE-MARKS`〔唯一清单/鲸尸/首通，一面两 writer〕+ `DT_DunCfg` 六组行；**全派生不落盘、零倒计时、无发号器**）② `95-DECISION/51-ADR/ADR-S-0020-dungeon-extract.md`（D-1 实例 World 级一份 / D-2 四路压力只组合 / D-3 撤离权威与死亡三层容错＋简单三选一 / D-4 保险按实际带出基准价值 / D-5 掉落消费唯一源 / D-6 两面三件套 6→7 / D-7 行 ID + int32 不冻结枚举、`DT_DunCfg` 第十二张；否决 A~G） |
+| **核心交付 4 份** | ③ `30-CONTRACT/38` DUN 半边写实（`API-DUN-001 EnterDungeon`/`002 GetDungeonReadout`/`003 Extract`/`004 ResolveDeath`/`005 SettleInsurance`/`006 ConsumeLoot`〔兑现占位名 `API-DUN-LOOT`〕/`007 RegisterFirstClear`/`008 QuoteInsurance` + `EVT-DUN-001~003`；`GWT-DUN-01~09`；CLS 半边不动）④ `20-MODULE/31` 整卡转正（World 级 `UAnjiaoDungeonSubsystem` + `UAnjiaoDungeonRules`，零 `SpawnActor`/零自掷/零金币字段/零 HP 直写；`GWT-DUN-M1~M4`）⑤ `50-SEQ/56` `SEQ-EXTRACT` 转正（E1~E10 + 失败回滚 + I-1~I-8）⑥ `10-ARCH/15` `SEC-UNIQUE` #20（一面两 writer）+ `SEC-DUN` #21（一面两节点）三件套（清单两行 + `schema_version` **6→7** + `Migrate_v6_to_v7`；待交面清零；冗余副本 15→18 处；`API-SAV-009` 调用方写实） |
+| **口径同步 3 份** | ⑦ `30-CONTRACT/33` `API-CHT-005` 治疗侧补 `SEQ-EXTRACT` 调用方（死亡回满）⑧ `60-DATA-MODEL/61` 第 2.13 节三枚举（`TYP-DUN-ROOM-KIND` 五成员/`TYP-DUN-EXIT-KIND` 两成员/`TYP-DEATH-CHOICE` 三成员）+ 清单表 + 技术配置表十一→十二张 ⑨ `60-DATA-MODEL/63` 技术配置表十一→十二张（`DT_DunCfg`，共二十张）+ `API-DUN-LOOT` 占位兑现为 `API-DUN-006` |
+| **治理面 8 份** | `02-REGISTRY`（38 组转正 + 八行映射 + §二 `RUN-DUN-*`/`RUN-UNIQUE-MARKS`/`DT_DunCfg`/存档面/调度/枚举行）· `01-MODULE-MAP`（`MOD-DUN` 行 + 十二模块计数 + `MOD-SAV` 21 面/7）· `04-BACKLOG`（B13 行 + 第四章指针 B14）· `00-ENTRY`（当前批次 B14 + 计数）· `05-HANDOFF`（快照 + B14 施工包 + 话术）· `97-OPEN-S`（地牢锚点三行已写实 + `ADR-S-0019`/`0020` 行）· 本文件 · `03-TRACEABILITY`（脚本重生成） |
+| **需求库侧** | **零规则改动**（保险/掉落已决，本层只写实）；**零 L4 回流**（未发现新缺口） |
+| **机械校验（L9）** | `python3 tools/check.py` **退出码 0**；L5 行数预算按既有先例上调三份（`04-BACKLOG` 160→170、`61-enums` 470→490、本文件 420→440，同 B10/B11 增预算手法）；L1-NUM 数值行已全数挂 `↑`/`OPEN-`/`ADR-S` 引用 |
+| **追溯回执（L8）** | 本次触碰上游 = `INT-ZONE-DIFFICULTY`/`INT-DIE-ROLL`/`INT-RARITY-LADDER`/`INT-GAME-DAY`/`INT-WEIGHT-CAP`/`INT-SANITY`/`INT-SAVE` + `OPEN-0139`/`0176`/`0203`/`0008`/`0018`/`0221`。按 `03-TRACEABILITY` 反向索引逐个复查：地牢接口落点（`38`/`31`/`56`/`72`/`15`/`61`/`63`/`02`/`01`）已同步；掉落消费落点（`63` 第 2.4 节 `Drops` → `API-DUN-006`）已兑现；保险定价落点（`72` `DT_DunCfg.INS-*` → `API-DUN-005`/`008`）已写实；死亡治疗落点（`33` `API-CHT-005` → `SEQ-EXTRACT`）已补；存档面落点（`15` #20/#21 + `Migrate_v6_to_v7`）已交。**已检查全部触碰上游的落点，需同步者均已同步** |
+| **未做（如实记录）** | ① B14 尚未开工（施工包已列，待开）；② 生成规模/房间/撤离点行值仍 ⛔`OPEN-0008`（`[初值]`）、生成算法 `[待实装期]`（只存种子）；③ `DT_*` 资产生成与十二张技术配置表行值仍归 Windows 侧内容导入批次（`DT_DunCfg` 保险定价行已决写实、生成规模行留空）；④ 两库提交尚未 push（待用户确认） |
 
 ## 2026-11-13 · 本层第三十一批（需求库 ADR-0030 同步：阵营机制冻结 + 12 锚点解除 + 熟练度四阶/长休跨夜 + B13 施工包修订）
 

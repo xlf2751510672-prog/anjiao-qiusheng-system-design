@@ -26,7 +26,7 @@
 ### D-2 · 版本键**只有一个**：`RUN-SAVE-HEADER.schema_version`
 
 - 迁移分派、逐级链、"只进不退"全部只认 header 里这一个 `int32`（↑ `ADR-S-0013` D-1；起始值与命名等价见 `ADR-S-0006` D-3）。
-- 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处，**B8 起加 `RUN-FACILITY-INSTANCE` 共八处**、**B9 起加 `RUN-WORLD-STATE`／`RUN-ECO-POPULATION` 共十处**、**B10 起加 `RUN-CLS-PROGRESSION`／`RUN-INP-ACTION-GATE` 共十二处**、**B11 起加 `RUN-SPELL-SLOTS`／`RUN-BUFF-SLOTS` 共十四处**、**B12 起加 `RUN-ECON-RELATION` 共十五处**）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66`／`67`／`68`／`69`／`70` 七处的 writer 列不变，只有语义列改写）。
+- 各面自带的 `SchemaVersion` 字段（`RUN-GAME-CLOCK`／`RUN-RNG-STREAMS`／`RUN-ITEM-INSTANCE`／`RUN-INVENTORY`／`RUN-EQUIPPED`／`RUN-SPOILAGE`／`RUN-ITEM-PRESET` 共七处，**B8 起加 `RUN-FACILITY-INSTANCE` 共八处**、**B9 起加 `RUN-WORLD-STATE`／`RUN-ECO-POPULATION` 共十处**、**B10 起加 `RUN-CLS-PROGRESSION`／`RUN-INP-ACTION-GATE` 共十二处**、**B11 起加 `RUN-SPELL-SLOTS`／`RUN-BUFF-SLOTS` 共十四处**、**B12 起加 `RUN-ECON-RELATION` 共十五处**、**B13 起加 `RUN-DUN-INSTANCE`／`RUN-DUN-INSURANCE`／`RUN-UNIQUE-MARKS` 共十八处**）自此**改语义为"写入时盖上的全局版本冗余副本"**：只用于读档校验（≠ header 即断言并报 `EVT-SAV-002`），**不参与任何迁移分派、不作为独立版本链**（writer 仍是 `MOD-SAV`，故 `62`／`65`／`66`／`67`／`68`／`69`／`70` 七处的 writer 列不变，只有语义列改写）。
 - 服务：`INV-07`（迁移规则唯一）、`INT-SAVE` 硬规则③（新增持久化字段必须带版本迁移规则）。
 - **判定**：全工程 grep `schema_version`／`SchemaVersion` 的比较点，**只有 `MOD-SAV` 的迁移分派一处**用 header 值；出现"按面版本号选迁移函数"即违例（`GWT-SAV-02`）。
 
@@ -107,7 +107,7 @@
 
 ## 2. 面清单（manifest）· 第四层的唯一输入面
 
-### 2.1 已交形状的面（B2~B6 汇总 · B7 版本盖章 · **B8 新增 #13/#14** · **B9 新增 #15** · **B10 新增 #16/#17** · **B11 新增 #18** · **B12 新增 #19**）
+### 2.1 已交形状的面（B2~B6 汇总 · B7 版本盖章 · **B8 新增 #13/#14** · **B9 新增 #15** · **B10 新增 #16/#17** · **B11 新增 #18** · **B12 新增 #19** · **B13 新增 #20/#21**）
 
 | # | 面 ID | 载荷节点（定义处） | 唯一 writer | 交付批次 | 备注 |
 |---|---|---|---|---|---|
@@ -130,8 +130,10 @@
 | 17 | `SEC-INP` | `RUN-INP-ACTION-GATE`（`69` 第 2.2 节，**World 级一份**） | `MOD-INP`（门控侧，`AnjiaoSim`） | **B10** | **与 #16 同批交、共用一次 `schema_version` 递增**（`ADR-S-0016` D-6，同 B8 #13/#14 先例；两面 writer 分家故不并成一面）；只存当前动作行 ID + 四个**绝对 `SimSeconds`** 截止／起点，**零倒计时**；`SM-ACTION-LOCK` 两态由 `ActiveActionRowId` **派生**（`40-STATE/43` 零持久化字段）；✅已解除〔`ADR-0028`〕`OPEN-0237` ⇒ `CooldownEndByAction` **形状先交、本批永不写入**（读档恒空集）；✅已解除〔`ADR-0028`〕`OPEN-0238` ⇒ **无脱战计时字段**；⛔`OPEN-0205` ⇒ **执行／冷却／收招不拆三段**；**无发号器**（World 级单例、动作以行 ID 寻址） |
 | 18 | `SEC-MGC` | `RUN-SPELL-SLOTS` + `RUN-BUFF-SLOTS`（`70` 第 2.1/2.2 节，**逐角色一份**） | `MOD-MGC` | **B11** | **一面两节点**（同 writer `MOD-MGC`，同 #15 `SEC-WORLD` 手法，`ADR-S-0017` D-6）；↑ `第 6.2.1 节`「法术与增益」类（法术位／单法术冷却绝对截止／增益位内容）；**法术位存"已用"`SpentSlots`**（剩余 = 上限 − 已用派生，迁移补空集即满）+ 记忆 `MemorizedSpellRowIds` + 专注 `ConcentrationSpellRowId`；增益 = 三独立来源槽 `SourceSlots` + 法术列表 `SpellBuffs`；**冷却/恢复/增益的到期项不在此**（在 #2 `SEC-EXPIRY`，`EXP-COOLDOWN`/`EXP-RECOVERY`/`EXP-BUFF`）；每环上限/剩余/记忆容量/专注态/增益剩余/贡献项数值**全派生不落盘**；**无发号器**（逐角色一份以身份寻址、增益以 `SourceId` 寻址）；**零先攻字段**（⛔`OPEN-0235`）；⛔`OPEN-0241`/`0242`/`0243` 只影响判定与调度，不影响面形状 |
 | 19 | `SEC-ECON` 🧊冻结保留 | `RUN-ECON-RELATION`（`71` 第 2.1 节，**World 级一份，内含逐阵营条目**） | `MOD-ECON` | **B12**〔🧊 第三十一批冻结〕 | 🧊 **冻结保留**（需求库第三十一批 `ADR-0030` D-8 / 本层 `ADR-S-0019`）：阵营固定中立 ⇒ 关系面**落盘值冻结**（好感 2/欠费 0/账单哨兵/各键集空集），**面与 `schema_version=6` 不变、不新增迁移**；`API-ECON-003~007`/`DAILY`/`JOB-RAID-ROLL` 停。原文留痕：一面单节点（writer `MOD-ECON`，`ADR-S-0018` D-5）；**金币余额不在此**（在 #3 `GoldBalance`，writer `MOD-CHR`，**保留**）；F 档/倍率/概率/上限/金额全派生不落盘；恢复须另走 ADR |
+| 20 | `SEC-UNIQUE` | `RUN-UNIQUE-MARKS`（`72` 第 2.3 节，**World 级一份，全存档唯一性事实**） | `MOD-DUN`（首通/鲸尸）／`MOD-ITEM`（唯一清单） | **B13** | **一面两 writer**（同 #15 `SEC-WORLD` 手法，`ADR-S-0020` D-6）：`AcquiredUniqueRowIds`（唯一稀有度已获取清单）writer `MOD-ITEM`、`WhaleEventCount`（鲸尸次数）/`DungeonFirstClearKeys`（层首通键）writer `MOD-DUN`；↑ `第 6.2.1 节`「唯一性标记」类（支撑"全存档限 1 件""单存档 2–3 次"）；三项**只增不减**、上限派生不落盘；**无发号器**（行 ID/键寻址）；与 #21 同批共用一次 `schema_version` 递增 |
+| 21 | `SEC-DUN` | `RUN-DUN-INSTANCE` + `RUN-DUN-INSURANCE`（`72` 第 2.1/2.2 节，**World 级一份，当前实例 + 逐角色保险事实**） | `MOD-DUN` | **B13** | **一面两节点**（同 writer `MOD-DUN`，同 #18 `SEC-MGC` 手法，`ADR-S-0020` D-6）；↑ `26-dungeon` 远征进度（种子/层序/房间装配/不补刷耗尽集/撤离点/入场时刻）+ 保险事实（涨价窗口截止/装备险登记件/件数）；**金币余额不在此**（在 #3 `GoldBalance`，writer `MOD-CHR`）、**战利品本体不在此**（在 #8/#9，writer `MOD-ITEM`）、**HP/理智当前值不在此**（在 #6/#4）；稀有度梯度/四路压力/撤离窗口/保费/收益基数**全派生不落盘**；**无发号器**（实例以种子为身份、战利品复用 #8 `NextInstanceId`）；与 #20 同批共用一次递增 |
 
-### 2.2 待交批次的面（↑ `需/11-world 第 6.2.1 节` 的八类范围，本批**零字段**；**B12 起剩两面**）
+### 2.2 待交批次的面（↑ `需/11-world 第 6.2.1 节` 的八类范围；**B13 起待交面清零**）
 
 | 需求层存档类别 | 本层待交面 | 权威模块 | 交付批次 |
 |---|---|---|---|
@@ -140,8 +142,8 @@
 | ~~关系与经济（两阵营好感档／欠费期数／已接任务与进度／黑市限购已用）~~ | **已由 B12 交**：四项全在 #19 `SEC-ECON`（`RUN-ECON-RELATION`，`71` 第 2.1 节）；**金币余额 → #3 `SEC-CHR-ATTR` 的 `GoldBalance`**（writer `MOD-CHR`，同批一次递增）；**账单到期项 → #2 `SEC-EXPIRY` 的 `EXP-BILL`**（B2 已交）；任务键集空集接缝 ⛔`OPEN-0247` | `MOD-ECON`／`MOD-CHR`（金币） | **B12 已交**（本行留痕不删，R10 同型） |
 | ~~角色（等级与经验／技能熟练／职业与子职／战斗风格／已用能力次数）~~ | **已由 B10 交**：五项全在 #16 `SEC-CLS`（`RUN-CLS-PROGRESSION`，`69` 第 2.1 节）；**可分配属性点 → #3 `SEC-CHR-ATTR`**（B3 已交，writer 本批改 `MOD-CHR`）；动作锁定与站定另立 #17 `SEC-INP`（需求层八类未单列"输入"类，本层按 writer 独立成面，**同 #14 手法、已报用户不因此立号**） | `MOD-CLS`／`MOD-CHR`（可分配点）／`MOD-INP`（门控） | **B10 已交**（本行留痕不删，R10 同型） |
 | ~~法术与增益（法术位／单法术冷却的绝对截止／增益位内容）~~ | **已由 B11 交**：法术位（已用）/记忆/专注 + 增益三槽/法术列表 → #18 `SEC-MGC`（`RUN-SPELL-SLOTS` + `RUN-BUFF-SLOTS`，`70` 第 2.1/2.2 节）；**冷却/恢复/增益到期项 → #2 `SEC-EXPIRY`**（B2 已交） | `MOD-MGC` | **B11 已交**（本行留痕不删，R10 同型） |
-| 唯一性标记（`唯一` 稀有度已获取清单／鲸尸事件次数／地牢层首通） | `SEC-UNIQUE` | `MOD-ITEM`（清单）／`MOD-DUN`（首通） | B13 |
-| 地牢（远征中的层序与房间装配状态） | `SEC-DUN` | `MOD-DUN` | B13 |
+| ~~唯一性标记（`唯一` 稀有度已获取清单／鲸尸事件次数／地牢层首通）~~ | **已由 B13 交**：三项全在 #20 `SEC-UNIQUE`（`RUN-UNIQUE-MARKS`，`72` 第 2.3 节，一面两 writer：清单 `MOD-ITEM`／首通鲸尸 `MOD-DUN`） | `MOD-ITEM`（清单）／`MOD-DUN`（首通/鲸尸） | **B13 已交**（本行留痕不删，R10 同型） |
+| ~~地牢（远征中的层序与房间装配状态）~~ | **已由 B13 交**：实例 + 保险事实全在 #21 `SEC-DUN`（`RUN-DUN-INSTANCE` + `RUN-DUN-INSURANCE`，`72` 第 2.1/2.2 节）；**金币 → #3、战利品本体 → #8/#9、HP/理智 → #6/#4**（均前批已交） | `MOD-DUN` | **B13 已交**（本行留痕不删，R10 同型） |
 
 - **为什么本批不建这些字段**：需求层已给"存什么"，但每一面的**字段形状属该面的权威模块**（`ARC-OWNERSHIP` D-5）；本管线越界造字段 = 替 B8~B13 发明状态（违 L3，且会与它们自己的 `RUN-*` 撞名）。
 - 待交面在交付前**不出现在存档文件里**，`SEQ-LOAD` 也不断言其缺席——断言只针对"**文件里有、清单没有**"（D-3 的反向断言）与"**清单登记为已交、但迁移函数缺失**"两种。
@@ -176,7 +178,9 @@
 
 | `Migrate_v5_to_v6` | **B12** | ① 补 **#19 `SEC-ECON`**（`RUN-ECON-RELATION`）：逐阵营 `RelationTier` 补 **2**（中立 = 声明过的默认档，`ADR-S-0013` D-5）、`ArrearsPeriods` 补 **0**、`BillDeadlineSimSeconds` 补**哨兵 −1**（无账单）、`bAlertActive` 补 **false**、`InquiryDoneKeys`/`TaskKeys` 补**空集**、`AllianceBlockDeadlineSimSeconds` 补**哨兵 −1**（可用）、`QuotaUsed` 补**空 `TMap`**（零已用）、`QuotaWindowAnchorSimSeconds` 补**哨兵 −1**（窗口未初始化 ⛔`OPEN-0246`）② 补 **#3 `SEC-CHR-ATTR` 的 `GoldBalance`**（`62` 第 2.8 节）：补 **0**（声明零值；初始 20 金由创建链 B15 注入，**不在迁移里造**）③ **无新发号器**（关系面 World 级一份以阵营行 ID 寻址，`ADR-S-0018` D-5）④ 把 header 与 **#19 一处冗余 `SchemaVersion` 副本**（`71` 第 2.1 节）写成 6，返回 `OK`。**红线**：**不得**从 `DT_EconCfg` 的行数据反推任何好感档/账单/限购（"用内容表补进度面"＝凭空造一段外交关系）；**不得**给 `RelationTier` 补非 2 的档（中立是唯一声明默认）；**不得**给 `GoldBalance` 补初始 20 金（那是创建链的事）；**账单到期项不在本级**（`SEC-EXPIRY` #2 自 v1 已在，`RUN-EXPIRY-QUEUE` 不因本面新增而迁移） |
 
-- **当前构建版本 = 6**（B12 起）。旧档（v1）读入后是一个**没有任何设施的基地**、旧档（v2）读入后是一个**没有任何已探索区块与野生种群的世界**、旧档（v3）读入后是一个**1 级 0 经验、未选职业与风格、能力一次没用过、门控空闲**的角色、旧档（v4）读入后是一个**满法术位、无记忆法术、无专注、无增益**的角色、旧档（v5）读入后是一个**两阵营中立、零欠费、无账单、零金币**的世界——这是正确的：v1~v5 存档分别产生于建造/生态/成长门控/法术/经济系统交付之前。**"未选职业""无记忆法术""中立零金币"不是坏档**：`ClassRowId` 空（`69` 第 2.1 节）、`MemorizedSpellRowIds` 空（`70` 第 2.1 节）、`RelationTier=2`/`GoldBalance=0`（`71`/`62`）都是声明过的合法取值（创建链 `SEQ-CHAR-CREATE` 归 B15、记忆窗口 ⛔`OPEN-0243`、初始金币由创建链注入），`API-CLS-001`/`API-MGC-003`/`API-ECON-003` 照常返回读数、不断言。
+| `Migrate_v6_to_v7` | **B13** | ① 补 **#21 `SEC-DUN`**（`RUN-DUN-INSTANCE`）：`bActive` 补 **false**（无远征）、`InstanceSeed` 补**哨兵 0**、`CurrentLayer` 补 **0**、`RoomAssembly`/`ExhaustedNodes`/`ExitPoints` 补**空集**、`ExpeditionStartSimSeconds` 补**哨兵 −1** ② 补 **#21 `SEC-DUN`**（`RUN-DUN-INSURANCE`）：`DeathSurchargeDeadlineSimSeconds` 补**哨兵 −1**（无涨价 = 常态 200）、`InsuredEquipment` 补**空集**、`InsuredCount` 补 **0** ③ 补 **#20 `SEC-UNIQUE`**（`RUN-UNIQUE-MARKS`）：`AcquiredUniqueRowIds`/`DungeonFirstClearKeys` 补**空集**、`WhaleEventCount` 补 **0** ④ **无新发号器**（实例以种子为身份、战利品复用 #8 `NextInstanceId`，`ADR-S-0020` D-1/D-6）⑤ 把 header 与 **#20/#21 三处冗余 `SchemaVersion` 副本**（`72` 第 2.1/2.2/2.3 节各一处）写成 7，返回 `OK`。**红线**：**不得**从 `DT_DunCfg`/`TYP-CREATURE-ROW.Drops` 的行数据反推任何实例/保险/唯一性条目（"用内容表补进度面"＝凭空造一次远征或一件已获取唯一装备）；**不得**给 `bActive` 补 true、**不得**给 `AcquiredUniqueRowIds` 预填任何唯一装备（空集即"从未获取"）；**`SEC-ECON` #19 冻结保留不动**（本级不改其值，`ADR-S-0019`）；**金币/战利品本体/HP 不在本级**（#3/#8/#9/#6 自前批已在，不因本面新增而迁移） |
+
+- **当前构建版本 = 7**（B13 起）。旧档（v1）读入后是一个**没有任何设施的基地**、旧档（v2）读入后是一个**没有任何已探索区块与野生种群的世界**、旧档（v3）读入后是一个**1 级 0 经验、未选职业与风格、能力一次没用过、门控空闲**的角色、旧档（v4）读入后是一个**满法术位、无记忆法术、无专注、无增益**的角色、旧档（v5）读入后是一个**两阵营中立、零欠费、无账单、零金币**的世界、旧档（v6）读入后是一个**无远征、无保险涨价、无任何唯一性标记**的世界——这是正确的：v1~v6 存档分别产生于建造/生态/成长门控/法术/经济/地牢系统交付之前。**"未选职业""无记忆法术""中立零金币""无远征无唯一标记"不是坏档**：`ClassRowId` 空（`69` 第 2.1 节）、`MemorizedSpellRowIds` 空（`70` 第 2.1 节）、`RelationTier=2`/`GoldBalance=0`（`71`/`62`）、`bActive=false`/`AcquiredUniqueRowIds` 空（`72` 第 2.1/2.3 节）都是声明过的合法取值（创建链 `SEQ-CHAR-CREATE` 归 B15、记忆窗口 ✅`OPEN-0243` 已决、初始金币由创建链注入），`API-CLS-001`/`API-MGC-003`/`API-ECON-003`/`API-DUN-002` 照常返回读数、不断言。
 - 后续每批新增持久化字段 ⇒ 本表加一行 + 递增当前构建版本（D-3）；**只进不退**（`ADR-S-0013` D-1）。
 
 ## 3. 契约定义体（`API-SAV-*`｜格式同 `30-CONTRACT/34`：签名／前置／后置／幂等／失败／调用方）
@@ -253,7 +257,7 @@
 ### API-SAV-009 `MarkTerminated`  [契约已定]
 - 上游：↑ `INT-SAVE` 硬规则② · ↑ `第 6.2.3 节`（硬核：标记"已终结"、不可读档继续、可开新档）
 - 签名：`bool MarkTerminated(int32 SlotId)`
-- 前置条件：该槽难度为硬核；调用方 = 死亡流程（**B13**），**本组不判死亡**（`EVT-CHT-002` 只发跨零沿，结论归死亡流程）
+- 前置条件：该槽难度为硬核；调用方 = 死亡流程（**B13 已写实**，`50-SEQ/56` E9 / `API-DUN-004`），**本组不判死亡**（`EVT-CHT-002` 只发跨零沿，结论归死亡流程）
 - 后置条件：写 `bTerminated = true`、`SlotKind` 转 `TERMINATED_READ_ONLY`，此后 `API-SAV-004` 对该槽恒拒
 - 幂等 / 副作用：幂等（重复标记结果相同）；副作用 = 改 header + 索引行
 - 失败语义：对简单档调用 ⇒ 断言（简单档的处置是"三选一"，不是终结）
@@ -308,7 +312,7 @@
 | `10-ARCH/12` D-2 | `MOD-SAV` 在 GameInstance 白名单里的地位由本批写实（存档会话状态 = 挂起请求集 + 索引缓存） | 已对齐，未改文 |
 | `10-ARCH/13` 第 3 节 | **零新 `JOB-*`**：D-6 的实时计时器**不登记为 `JOB-*`**（它不产生结算、不进任务表），本批在该表加一行例外说明 | 本批已同步 |
 | `10-ARCH/14`／`ADR-S-0012` | 兑现 B6 交下的三条：快照不是存档槽、填数值不递增版本、发号器必须落盘（D-9／D-3／D-10） | 已对齐 |
-| B11/B12/B13 | 第 2.2 节的待交面（B8 已交 #13/#14、B9 已交 #15、B10 已交 #16/#17、B11 已交 #18、**B12 已交 #19，剩两面**）：各自"加一行清单 + 递增版本 + 交迁移函数"（D-3 三件套）；**B12 的 `SEC-ECON` 一面单节点 + `GoldBalance` 列 + `schema_version` 5→6 + `Migrate_v5_to_v6` 已交**（`ADR-S-0018` D-5）；**死亡三选一的时序归 B13**（`ADR-S-0016` D-3 推论二） | 已在 `04-BACKLOG` 第二章逐行登记 |
+| B11/B12/B13 | 第 2.2 节的待交面（B8 已交 #13/#14、B9 已交 #15、B10 已交 #16/#17、B11 已交 #18、B12 已交 #19、**B13 已交 #20/#21，待交面清零**）：各自"加一行清单 + 递增版本 + 交迁移函数"（D-3 三件套）；**B13 的 `SEC-UNIQUE` #20（一面两 writer）+ `SEC-DUN` #21（一面两节点）+ `schema_version` 6→7 + `Migrate_v6_to_v7` 已交**（`ADR-S-0020` D-6，两面共用一次递增）；**死亡三选一时序 B13 已写实**（`50-SEQ/56`，`ADR-S-0016` D-3 推论二）；`SEC-ECON` #19 冻结保留不动 | 已在 `04-BACKLOG` 第二章逐行登记 |
 | B16（第四层） | 唯一输入面 = 本文件第 2 节清单 + `60-DATA-MODEL` 各面的"持久化 = Y"列；**不得**从内容表字段派生存档列（`ADR-S-0012` D-4） | 本批已定 |
 | 需求层 | **零改动**。本批未发现新的需求层缺口：`INT-SAVE` 已 `[已定]`，`6.2.1~6.2.4` 四节齐备；`save_version`（需求层词）与本层 `schema_version`（实现名）按**等价**处理并登记进 `91-GLOSSARY`，**不因此立号**（R7 消歧在本层内可完成，非跨库冲突） | 无 |
 
