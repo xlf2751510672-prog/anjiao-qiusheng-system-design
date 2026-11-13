@@ -27,7 +27,7 @@
 | 步 | 装 | 验证 | 期望 |
 |---|---|---|---|
 | 2-3 | Launcher + UE 5.8 | 引擎目录存在 `Engine\Binaries\Win64\UnrealEditor.exe` | 存在 |
-| 5-6 | VS 2022 + 工作负载 | `& "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSVC -property installationVersion` | ≥ 17.14 |
+| 5-6 | VS 2026 + 工作负载（原 VS 2022 钉值已改判，`ADR-S-0024`） | `& "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSVC -property installationVersion` | ≥ 18.0 |
 | 6 | MSVC / Windows SDK | VS Installer → 单个组件，勾选项状态为已安装 | 与 ADR D-1 第 6 行一致 |
 | 7-8 | Git + LFS | `git --version` ; `git lfs version` | 均有版本输出 |
 | 9 | Python 3 | `python --version` | ≥ 3.11 |

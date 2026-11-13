@@ -30,7 +30,7 @@
 | 件 | 钉值 | 依据 |
 |---|---|---|
 | 引擎 | **UE 5.8**（`.uproject` `EngineAssociation = "5.8"`），两台机器同一小版本 | Epic 官方 5.8 支持表；UE 5.8 于 2026-06 发布 |
-| IDE | **Visual Studio 2022 17.14+**（首发推荐）；VS 2026 18.0+ 引擎支持但**不作首发前提** | 官方文档列 5.8 支持 VS 2022 17.14+ / 2026 18.0+；社区反馈 VS 2026 初期兼容问题多，入门建议 VS 2022 "plug and play" |
+| IDE | ~~Visual Studio 2022 17.14+（首发推荐）~~ → **Visual Studio 2026 18.0+**（用户 2026-11-13 拍板改判，见 `ADR-S-0024`；原"入门建议 VS 2022 plug and play"留痕作废） | 官方文档列 5.8 支持 VS 2022 17.14+ / 2026 18.0+（`Windows_SDK.json` `MinimumVisualStudio2026Version=18.0`）；本机 VS 2026 18.11 + MSVC 14.50.35717 已落首选区间 |
 | 工具集 | **MSVC v14.50** + **Windows SDK 10.0.26100+** | 官方 Setting Up Visual Studio 推荐值 |
 | 交付平台 | Windows 64-bit，Development Editor + Development/Shipping Game | 单人搜刮生存，无需跨平台首发 |
 
@@ -71,4 +71,4 @@
 
 - 本层：`10-ARCH/11-process-topology.md`（已按本 ADR 写实）、`10-ARCH/12-runtime-objects.md`、`10-ARCH/13-tick-scheduling.md` 的 `JOB-*` 宿主选择、`60-DATA-MODEL/*` 的归属 Module、`04-BACKLOG` B1 结清、B2 起解除阻塞
 - 上游：`INV-01` `INV-02` `INV-07` `INT-GAME-DAY` `INT-SAVE` `INT-DIE-ROLL`
-- 待用户后续确认（不阻塞 B2）：VS 2022 还是 VS 2026、工程名是否叫 `Anjiao`
+- 待用户后续确认（不阻塞 B2）：~~VS 2022 还是 VS 2026~~（已决：VS 2026，`ADR-S-0024`）、工程名是否叫 `Anjiao`
