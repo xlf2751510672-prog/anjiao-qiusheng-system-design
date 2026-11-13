@@ -7,6 +7,18 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-13 · 本层第四十四批（C1 剩余段落地：装配根 + 拓扑判据 · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **实装回填批**（非契约批）：Windows 侧交 C1 剩余段（装配根 + B-1~B-5/D-7/GWT-TOPO-02 判据，`ADR-S-0026` D-2/D-3）。用户本会话拍板"只做 C1 剩余段"。**零游戏规则/数值/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 9。 |
+| **上游锚点** | `ADR-S-0026` D-2/D-3（C1 判据 = `ARC-TOPOLOGY` B-1~B-5·D-7·`GWT-TOPO-02`；`[已实现]` 须附代码路径）· `ADR-S-0002` 结论2/§3（六 Module 依赖方向）· `ARC-TOPOLOGY` B-1~B-5/D-4/D-6/D-7（边界/World 划分/单装配根）· `ARC-OWNERSHIP` D-1（进程/世界双作用域）· `ARC-RNG`（骰子服务非 UObject ⇒ 注册表支持 `TSharedPtr<void>`） |
+| **UE 工程交付（Windows 侧，非本库）** | UE 库提交 `c231998`（13 文件 +630）：① `Source/AnjiaoCore/Public/Services/AnjiaoServiceRegistry.h` + `Private/Services/AnjiaoServiceRegistry.cpp`——进程/世界双作用域服务注册，UObject 弱引用 + 非 UObject `TSharedPtr<void>`，缺值 `ReportMissing` 报号不猜值；② `Source/AnjiaoGame/Private/AnjiaoAssemblyRoot.h` + `.cpp`——D-7 唯一装配根，`ANJIAO_BIND_API_PROCESS/WORLD` 宏唯一赋值点，**C1 绑定表空=接缝留空（L3），C2~C12 在此单点补**；③ `Source/AnjiaoGame/Public/AnjiaoGameMode.h` + `Private/AnjiaoGameMode.cpp`（`InitGame`→`AssembleWorld`、`EndPlay`→`DisassembleWorld`）+ `Public/AnjiaoGameInstance.h` + `Private/AnjiaoGameInstance.cpp`（`Init`→`AssembleProcess`、`Shutdown`→`DisassembleProcess`，零 RUN-* 态）；④ `Config/DefaultEngine.ini` 双地图指向 `M_Principal` + `GlobalDefaultGameMode`/`GameInstance`（随批提交 AndroidFileServer 编辑器自动默认，用户授权）；⑤ `Content/Maps/M_Principal.umap`（LFS 指针，`IsPartitioned=false` 经 MCP 编辑器内验证）；⑥ `Scripts/topo_check.py`。**判据实证**：`python -X utf8 Scripts/topo_check.py` 八判据全过退出码 0（B-1~B-5/D-7/GWT-TOPO-02/D-4）；Editor 目标 `Build.bat` Result: Succeeded、六 Module DLL 产出；PIE 冒烟日志证 `Game class=AnjiaoGameMode`、世界装配根在 `M_Principal` 执行。 |
+| **本层改动 4 份 + 03 重生成** | ① `04-BACKLOG`：C1 行 → `[已实现]`（附代码路径，`[已验证]` 待用户验收）+ 第四章指针 C1→C2 ② `00-ENTRY` 下一步一句同步 ③ `05-HANDOFF` 第一节加 C1 bullet + 第二节当前批次/B18 行 + 第四节话术（实测 96/100 行）④ 本文件回执。`97-OPEN-S` **零新缺口、无需同步**（L8 回执 2）。`03-TRACEABILITY` 由 `--trace` 重生成（零节点变化）。 |
+| **机械校验（L9）** | `python -X utf8 tools/check.py` 退出码 0（98 份；跨库跳过=本机无需求库）；未上调任何 `max_lines`。 |
+| **追溯回执（L8）** | 本次触碰上游 = `ADR-S-0026`/`0002` + `ARC-TOPOLOGY`/`ARC-OWNERSHIP`/`ARC-RNG`（工程落地，零契约签名改动）⇒ 已检查下游落点，0 处需同步。无新 ADR/OPEN（实装回填，不走 L4）。 |
+| **未做（如实记录）** | ① **Game 目标 monolithic 链接失败**：本机引擎为 Installed(Rocket) 构建，有 Editor 库但缺 Game 目标 `UnrealGame` monolithic `.lib`（计数 0）⇒ 六 Module 在两目标均编译零错误，但 Game 目标链接报 LNK2019/2001（引擎内部符号）。**属环境限制非 C1 代码缺陷**；C1 构建标准 = Editor 目标（D-3"日常只用第一档"、B18 `GWT-TOOL-01` 先例）。② `BuildCookRun` 打包冒烟 / `Scripts/smoke.ps1` 留后续（Game 目标既不能链接，打包冒烟同受阻）。③ **进程作用域装配仅 standalone 触发**：PIE 用编辑器 GameInstance，`AssembleProcess` 不在 PIE 跑（代码路径已编译、世界作用域已 PIE 实证）；standalone 冒烟留后续。④ C1 绑定表空（C2~C12 补）、角色 Pawn 生成权威留 C4/C8+（`DefaultPawnClass` 保持引擎默认不猜值）。⑤ 两库 push 待用户确认（UE `c231998`、系统层本批；另文档库遗留 `48739d0` 未 push）。 |
+
 ## 2026-11-13 · 本层第四十三批（Windows 工具链补记：UE MCP + VibeUE 用户授权编辑器工具侧 · 运行数据批）
 
 | 项 | 内容 |

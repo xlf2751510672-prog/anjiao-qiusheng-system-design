@@ -51,7 +51,7 @@
 
 | 批次 | 交付件 | 施工包 | 上游锚点 | 完成判据（引用既有，不重抄） | 状态 |
 |---|---|---|---|---|---|
-| **C1** | UE 工程 + 仓库/LFS/冒烟（B18 尾巴）+ 6 个 Module 骨架 + `.Build.cs` 边界 + 装配根 | WP-5 + `10-ARCH/11,12,17` | ↑`可运行必需` · `ADR-S-0002`/`0026` | `ARC-TOPOLOGY` **B-1~B-5** 全过（含 `AnjiaoSim` 依赖表不含 UMG/Slate）+ **D-7** 装配点 grep = 1 处 + `GWT-TOPO-02`；LFS 生效 | `[未开工]` ★边界最先 · **工程段已交**（第四十二批：UE 工程 + 仓库/LFS/Build.bat 冒烟 + 六 Module `.Build.cs` 骨架，UE `a538f80`）；**装配根 + B-1~B-5/D-7/GWT-TOPO-02 判据待后续**，不整批 `[已实现]` |
+| **C1** | UE 工程 + 仓库/LFS/冒烟（B18 尾巴）+ 6 个 Module 骨架 + `.Build.cs` 边界 + 装配根 | WP-5 + `10-ARCH/11,12,17` | ↑`可运行必需` · `ADR-S-0002`/`0026` | `ARC-TOPOLOGY` **B-1~B-5** 全过（含 `AnjiaoSim` 依赖表不含 UMG/Slate）+ **D-7** 装配点 grep = 1 处 + `GWT-TOPO-02`；LFS 生效 | `[已实现]` ★边界最先 · **工程段第四十二批交**（UE 工程 + 仓库/LFS/Build.bat 冒烟 + 六 Module `.Build.cs` 骨架，UE `a538f80`）；**装配根 + 判据第四十四批交**（UE `c231998`，13 文件 +630）。**代码路径**：`Source/AnjiaoCore/Public/Services/AnjiaoServiceRegistry.h` + `Private/Services/AnjiaoServiceRegistry.cpp`（进程/世界双作用域服务注册，UObject 弱引用 + 非 UObject `TSharedPtr<void>`，缺值 `ReportMissing` 报号）· `Source/AnjiaoGame/Private/AnjiaoAssemblyRoot.h` + `.cpp`（D-7 唯一装配根，`ANJIAO_BIND_API_*` 唯一赋值点，**C1 绑定表空=接缝留空 L3，C2~C12 在此单点补**）· `Source/AnjiaoGame/Public/AnjiaoGameMode.h` + `Private/AnjiaoGameMode.cpp`（`InitGame`→`AssembleWorld`）· `Source/AnjiaoGame/Public/AnjiaoGameInstance.h` + `Private/AnjiaoGameInstance.cpp`（`Init`→`AssembleProcess`，零 RUN-* 态）· `Config/DefaultEngine.ini`（双地图 `M_Principal` + GameMode/GameInstance）· `Content/Maps/M_Principal.umap`（LFS，`IsPartitioned=false`）· `Scripts/topo_check.py`。**判据实证**：`topo_check.py` 八判据退出码 0（B-1~B-5/D-7/GWT-TOPO-02/D-4）；Editor 目标 `Build.bat` Succeeded、六 DLL；PIE 冒烟证 `Game class=AnjiaoGameMode`、世界装配根在 `M_Principal` 执行。**`[已验证]` 待用户验收**；Game 目标 monolithic 链接受 Installed(Rocket) 引擎缺 `UnrealGame` `.lib` 限制（环境非缺陷）、`BuildCookRun` 留后续 |
 | **C2** | 数据管线：`TYP-*` RowStruct + `DT_*` 加载 + 启动期只读快照 | WP-5 + `10-ARCH/14` + `60-DATA-MODEL/63,64` | `INV-08` · `ADR-S-0012` | `GWT-DATA-01/02/04/06`（逐列有字段或 ⛔ 处置、运行时改表路径不存在、作废列不派生、改表值不递增版本号） | `[未开工]` |
 | **C3** | `MOD-WRL`：时钟与空间基准 + 日节拍调度 | WP-2 `20-MODULE/21` + WP-3 `31` | `INT-GAME-DAY` `INT-UNIT-SCALE` `INT-ZONE-DIFFICULTY` | `GWT-TICK-02`（推进一日之长 ⇒ 日序 +1、昼/夜事件各恰 1 次） | `[未开工]` |
 | **C4** | `MOD-CHR`：属性纯函数 + 三压力状态机 + 快照 | WP-2 `22` + WP-3 `32` + WP-4 `40-STATE/41` | `INT-ATTR-MOD` `INT-HUNGER/VIGOR/SANITY` `INT-AC` | `GWT-CHR-01`（免构造 Actor 全覆盖单测）+ `GWT-ATTR-05`（快进与逐帧等价）+ `08`（缺值断言报号） | `[未开工]` |
@@ -148,8 +148,8 @@
 当前批次 = B16 已完成 ⇒ 第四层文档已交、第二层收口（2026-11-13 第三十五批；第三十六批体检修复同步）。
            14 模块全数 [契约已定]、第四层派生视图 74 已交（21 面/187 字段/18 副本/v1→v9，schema_version=9）、五条基础链全绿（GWT-FIVE-CHAINS-01/02）。
            逐批交付明细（B0~B16 各批新建/转正/判据/接缝）= 本表第二章批次表（唯一进度事实源）+ 98-CHANGELOG-S，本节不再重抄。
-下一步   = 第三层代码实装 C 段（ADR-S-0026，本表第二之二章）——当前批次 = C1 [未开工]：
-           ⓪ C1~C12 代码实装（一行 = 一次会话；边界最先 → 红线 C5/C7 → 依赖拓扑序 → C12 五链收口）；B18 剩余工程仓库/LFS/冒烟尾巴并入 C1；
+下一步   = 第三层代码实装 C 段（ADR-S-0026，本表第二之二章）——C1 [已实现]（第四十四批，UE c231998；[已验证] 待用户验收），当前批次 = C2 [未开工]：
+           ⓪ C1~C12 代码实装（一行 = 一次会话；边界最先 → 红线 C5/C7 → 依赖拓扑序 → C12 五链收口）；C1 工程段+装配根+判据已交，余 C2~C12；
            ① B17 资产替换队列（灰盒 L1→正式 L2/L3，分六波，贯穿）；
            ② B18 Windows 工作站落地（用户侧：跑 10-ARCH/17 第 2 节校验并回填 ADR-S-0005 D-1）；
            ③ 内容导入批次：十三张技术配置表行值 + 七类业务表行数据 → DT_* 资产生成（Windows 侧，⛔OPEN-0008 等行值接缝在此关闭）。
