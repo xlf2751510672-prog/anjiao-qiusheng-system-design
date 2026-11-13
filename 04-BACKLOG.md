@@ -122,53 +122,17 @@
 
 ## 四、当前批次指针（换设备看这里）
 ```
-当前批次 = **B16 已完成 ⇒ 第四层文档已交、第二层收口**（2026-11-13 · 第三十五批；第三十六批体检修复同步：字段对账 193→187、迁移幽灵副本更正、治理计数刷新）；上一批 = B15 进游戏链贯通（五条基础链全绿）：
-           50-SEQ/52 SEQ-CHAR-CREATE 整卡转正（C1~C8：新游戏建 World → 属性点购 → 种族〔仅人类零字段〕→ 职业〔首发战士〕→ 技能熟练选2+战斗风格 → 起始装备与金币 → 初始状态与派生量 → 难度落 header+角色 Pawn 生成+首次写盘；各面经既有写入口、本链零字段零随机零 HP 直写）；
-           新建 50-SEQ/57 SEQ-REST（短休 S1~S6：准入→快进→半量体力→生命骰回HP→能力次数清零→发沿存档；长休 L1~L9：准入〔帐篷/睡袋+专注〕→跨夜快进→代谢×0.5→HP/理智恢复→HD全回→能力清零→全环位绕阈值→发沿〔增益/专注经既有订阅清空〕→存档；零新 JOB-*/EXP-*）；
-           新建 ADR-S-0022（D-1 创建五步与初始面注入 / D-2 Pawn 生成权威归 B15 / D-3 休息链与清零分工 / D-4 UI 三条意图 / D-5 生命骰落盘 SEC-CHR-ATTR 8→9 / D-6 命中链按 OPEN-0224 已决转正 / D-7 五链判据与第二层收口；否决 A~G）；
-           30-CONTRACT/33 API-CHT-006 转正（暴击五条：nat20自动命中/范围是能力参数/骰数×2固定加值不翻/必定暴击仍过命中/nat1仅失手，「大失误」作废）+ 50-SEQ/54 SEQ-ATTACK 整链转正 + 65 TYP-ATTACK-INTENT 加实例号两列；
-           30-CONTRACT/32 补 API-CHR-016（生命骰唯一写入口，固定值不掷骰）+ 62 加 HitDiceSpent + 10-ARCH/15 SEC-CHR-ATTR 三件套（schema_version 8→9 + Migrate_v8_to_v9 补0）；
-           30-CONTRACT/41 补 EVT-UI-006~008（创建/休息/加点意图）+ 73 载荷与 TYP-UI-CREATE-KIND；38 API-CLS-011 与 36 API-MGC-005 长休批量 caller 写实；22/32 模块卡同步；51 陈旧表述校正（十二张表/待交面清零/W3完整判据/新游戏指向创建链）；
-           判据 = GWT-CREATE-01~06 + GWT-REST-01~07 + GWT-FIVE-CHAINS-01/02 + GWT-CHT-07 + GWT-ATTACK-08；
-           **五条基础链全绿**（①进游戏 ②建角色 ③采集 ④战斗 ⑤存档）⇒ **第二层收口，转第三层落地**（B16 第四层派生 / B17 资产替换 / B18 Windows 落地）；
-           零新 JOB-*/EXP-*、零 L4 回流；引导 ⛔OPEN-0251、行值 ⛔OPEN-0008/0016/0019 留接缝；**"契约齐备"≠"已实装"**（[已实现] 由 Windows 侧回填、[已验证] 由用户验收）
-上一批   = **B14 已完成**（2026-11-13 · UI/HUD 最小反馈 + MOD-INP 采集侧）：MOD-UI/MOD-INP 双转正⇒十四模块全契约已定、41 意图组、73 设置面分册、ADR-S-0021、战斗态完整判据（API-INP-005/007、SEC-INP 7→8）、API-ITEM-020 换装报价、EVT-ECO-003 索敌沿
-再往前   = **B13 已完成**（2026-11-13 · 地牢与撤离）：38 DUN 半边整组转正 + 72 分册 + ADR-S-0020 + 31 整卡 + 56 SEQ-EXTRACT + SEC-UNIQUE #20/SEC-DUN #21（6→7）；保险按实际带出、掉落消费唯一源、死亡三层容错+三选一
-再往前   = **B12 已完成**（2026-11-12 · 经济与聚落关系：定价服务 + 好感状态机 + 袭击判定）：
-           30-CONTRACT/35 写实转正（API-ECON-001 QuotePrice 唯一定价单函数三口径 / 002 ExecuteTrade / 003 GetRelationReadout / 004 PayProtection / 005 ApplyFactionTaskReward〔任务接缝零调用方〕/ 006 GetRaidReadout / 007 ResolveInquiry + API-ECON-DAILY〔S7〕，EVT-ECON-001~004，号段本批自声明；占位名 API-ECON-PRICE 兑现为 001）；
-           新建 60-DATA-MODEL/71（同族第八分册：RUN-ECON-RELATION 单节点〔逐阵营好感档/欠费/账单截止/戒备期/问询键/同盟挡袭/限购/任务键〕+ DT_EconCfg 七组行四组空列；F 档/倍率/概率/上限/金额全派生不落盘、零倒计时、无发号器）；
-           新建 ADR-S-0018（D-1 定价单函数三口径 / D-2 好感落盘事实与派生轴、两轴分立 / D-3 袭击 JOB-RAID-ROLL T3 相位档唯一掷骰 / D-4 后果只转交、袭击队归 B13 / D-5 SEC-ECON #19 三件套 5→6 / D-6 金币归 MOD-CHR〔API-CHR-015〕/ D-7 黑市转已定、四缺口留接缝 / D-8 行 ID + int32 不冻结枚举、DT_EconCfg 第十一张；否决 A~G）；
-           20-MODULE/30 整卡转正（进程级 UAnjiaoEconomySubsystem + UAnjiaoEconomyRules，零 SpawnActor/零自掷/零金币字段/零增益槽）；40-STATE/45 SM-SETTLEMENT-RELATION 转正（好感五档落盘、戒备期与欠费独立轴）；
-           10-ARCH/15 SEC-ECON #19 三件套（一面单节点 + 金币 GoldBalance 随 #3 + schema_version 5→6 + Migrate_v5_to_v6，已交 19 面／待交 2 面、冗余副本 15 处）；10-ARCH/13 新增 JOB-RAID-ROLL（本层第七个 JOB-*、零新 EXP-*、账单复用 EXP-BILL）；30-CONTRACT/32 补 API-CHR-015 + 62 加 GoldBalance；61 第 2.12 节三枚举；63 十→十一张；53 S7 写实；
-           判据 = GWT-ECON-01~10 + GWT-ECON-M1~M4；
-           准入面：卖价范围保守〔OPEN-0032〕、归属守卫只读已登记〔OPEN-0244〕、级别只交候选〔OPEN-0245〕、月度窗口刷新停设计中〔OPEN-0246〕、任务奖励零调用方〔OPEN-0247〕，其余全数可交；金币归 MOD-CHR、后果转交 BLD/ITEM、袭击队归 B13
-上一批   = **B11 已完成**（2026-11-12 · 法术：法术位/专注/冷却/DC/升环 + 增益位结构，法术与料理共用）：
-           30-CONTRACT/36 的 **MGC 半边写实**（15 条 API-MGC-*：001 SpellSaveDC/002 SpellAttackBonus/003 GetSpellSlotReadout/004 SpendSlot/005 SettleSlotRecovery/006 RequestSlotRecovery/007 SetMemorizedSpells/008 GetConcentrationReadout/009 QuoteCast/010 CastSpell/011 DispelDisease/012 ApplyBuff/013 RevokeBuff/014 GetBuffReadout/015 GetBuffContributions，4 条 EVT-MGC-*，**号段由本批自声明**，L10）⇒ **整组转 [契约已定]**（BLD 半边 B8 已交）；
-           新建 60-DATA-MODEL/70（62／65／66／67／68／69 的**同族第七分册**：RUN-SPELL-SLOTS(writer MOD-MGC，逐角色：SpentSlots 已用 + MemorizedSpellRowIds 记忆 + ConcentrationSpellRowId 专注) + RUN-BUFF-SLOTS(writer MOD-MGC：SourceSlots 三独立槽 + SpellBuffs 法术列表) **两节点一面**；每环上限/剩余/记忆容量/专注态/冷却剩余/增益剩余/贡献项数值**全派生不落盘**、**零倒计时**；DT_MgcCfg 七组行 SLOT-CAP-*/SLOT-RECOVERY-*/CONCENTRATION-*/BUFF-*/MEMORIZE-*/CD-*/SPELL-FLAG-*）；
-           新建 ADR-S-0017（D-1 法术位存"已用"派生剩余 / D-2 冷却·恢复·增益全走统一到期队列、新增 EXP-RECOVERY 第八类、零新 JOB-* / D-3 专注互斥唯一与受击单次下界 / D-4 增益三独立槽＋法术列表、唯一入料口 API-MGC-012、合算唯一 API-CHT-003 / D-5 DC 与法术攻击纯函数转调、MOD-CLS 不反向依赖 / D-6 SEC-MGC 一面两节点 schema_version 4→5 / D-7 升环零入口、反应/仪式分类走技术配置行、DT_MgcCfg 第十张 / D-8 法术·增益·环位 FName 行 ID + int32 不冻结枚举；否决项 A 存剩余/B 复用 EXP-COOLDOWN/C 新开 JOB/D 自定专注窗口/E 法术增益设槽/F FOOD·ITEM 自持槽/G 补 TAB-SPELLS 列）；
-           20-MODULE/24 整卡转正（World 级 UAnjiaoMagicSubsystem + UAnjiaoMagicRules，**零 JOB-*、零 SpawnActor**）；40-STATE/46 的 SM-CONCENTRATION **两态派生态机**（NONE/CONCENTRATING 由 ConcentrationSpellRowId 派生、零状态位）；20-MODULE/27 料理增益位面写实（API-FOOD-006 增益请求 → API-MGC-012 唯一入料口）；
-           61-enums 第 2.11 节三枚举（TYP-BUFF-SLOT-KIND 三槽／TYP-BUFF-SOURCE 四来源／TYP-CONCENTRATION-STATE 两态派生）+ TYP-EXPIRY-CATEGORY 七→八（RECOVERY）；
-           10-ARCH/15 SEC-MGC 三件套（面清单 #18 一面两节点 + schema_version 4→5 + Migrate_v4_to_v5 补空集，**已交 18 面／待交 3 面**、版本冗余副本 14 处）；10-ARCH/13 §3.1 新增 EXP-RECOVERY（零新 JOB-*）；63 技术配置表九→十张（DT_MgcCfg）；
-           判据 = GWT-MGC-01~10 + GWT-MGC-M1~M4；
-           **准入面（第三十六批刷新）**：~~专注只交单次 ≥30% 下界（⛔OPEN-0241）、恢复只交单次显式请求事务（⛔OPEN-0242）、记忆只交容量校验零调用方（⛔OPEN-0243）~~ 三号均已决（需求库第三十一批 ADR-0030：专注单次 20%／串行恢复＋长休全环位／记忆随时换），本层只填表或补守卫，其余全数可交实装；
-           **升环零入口**（已取消，OPEN-0240 承载 upcast_note 空列）、**建造侧不占法术位**（OPEN-0075）、**先攻零节点**（OPEN-0235）
-上一步   = **B13 已收口**（地牢与撤离：实例生成 + 四路压力接缝 + 撤离权威 + 保险结算 + 掉落消费，2026-11-13）——交付 2 新建（72 分册 + ADR-S-0020）+ 38 DUN 半边整组转正 + 31 整卡 + 56 SEQ-EXTRACT + SEC-UNIQUE #20/SEC-DUN #21 三件套（6→7，待交面清零）+ 61 第 2.13 节三枚举 + 63 十二张表；判据 GWT-DUN-01~09 + M1~M4；零新 JOB-*/EXP-*、零 SpawnActor（袭击队已移除）、零 L4 回流。
-下一步   = **转第三层落地**（第二层已收口）——三条并行路线：
-           ① ~~**B16 第四层派生**~~ **✅ 已交**（第三十五批：74 派生视图 + ADR-S-0023，187 字段对账、schema_version=9；第三十六批更正原 193 旧口径）；
-           ② **B17 资产替换队列**（灰盒 L1 → 正式 L2/L3，分六波，贯穿）；
-           ③ **B18 Windows 工作站落地**（用户侧动作：跑 10-ARCH/17 第 2 节校验并回填 ADR-S-0005 D-1）；
-           ④ **内容导入批次**：十三张技术配置表行值（B16 补 DT_SaveCfg）+ 七类业务表行数据 → DT_* 资产生成（Windows 侧，⛔OPEN-0008 等行值接缝在此关闭）；
-           ⑤ **冷却段写入**（OPEN-0237 已决、B14 未写）与 **TYP-DAMAGE-TYPE 第 14 类「内部衰竭」**（OPEN-0228 已决，留 B4/B10 执行）可在实装期同批补
-等待用户 = ① ~~需求层 OPEN-0179（制作域账目）~~ → **✅已决**（需求库第三十一批 ADR-0030 D-11，七块 205 收敛，待拍板清零）；② B18 的版本实测回填（不是决策，是数据）
-           ③ ~~B15 系统层提交尚未 push~~ → **已 push**（系统层 `377579e`，2026-11-13 经用户确认，直连 + HTTP/1.1；B14 `7f54905`+`d752b1a` 亦已 push；需求库本批零改动）
-           ④ ~~**B7 遗留报告项**：DT_SaveCfg 全库无 RowStruct 形状~~ **B16 已补形状、报告项闭合**（63:31 留痕；第三十六批同步）
-首版验收报告项 = ~~INT-SAVE 硬规则①「战斗中禁止存档」首版只覆盖下界~~ → **B14 已关闭**（战斗态完整判据：三锚点 + 脱战，API-INP-005/007，SEC-INP 7→8）。CW 失温四档后果 ✅已解除〔ADR-0028〕OPEN-0229（首版验收口径第一条，后果侧归 B9）
-已结案   = 需求层 OPEN-0220／0079／0041·0195／0218·0219／0175／0234／0235／0210；Q 组十六项（OPEN-0221~0233／0236~0238）已由需求库第二十七批 ADR-0028 全部裁决；
-           **B11 把 OPEN-0075 的本层侧落实**（建造侧零法术位赋值）、**OPEN-0233 的法术侧交出解除入口**（API-MGC-011，疾病态本体归 B8/内容批次）、**OPEN-0240 承载 upcast_note 空列**（升环零入口）
-不需拍板 = OPEN-0221~0233／0236~0238（Q 组十六项，需求层已裁决，本层只填表或补转交路径）
-           **0241（专注单次20%）0242（串行恢复＋长休全环位）0243（记忆随时换）**（B11 新立，✅均已决——需求库第三十一批 ADR-0030 D-1/D-2/D-3；第三十六批同步）
-           **0244（归属判定 ✅中心格）0245（级别映射 🧊）0246（月度窗口 🧊）0247（任务系统 🧊）**（B12 新立；需求库第三十一批 ADR-0030 D-7/D-8：0244 已决、其余三号随阵营机制冻结归档；第三十六批同步）
-           0010／0026／0066／0133（体积轨四件套）= 需求层自补型缺口，本层已按 ⛔ 接缝 + 启动断言处理，**不阻塞其余节点**；
-           ~~B11 三处条目级接缝：OPEN-0241 → SM-CONCENTRATION 累计窗口判定；OPEN-0242 → API-MGC-005/006 多请求调度与长休批量；OPEN-0243 → API-MGC-007 选取窗口（零调用方）~~ 三号均已决（需求库第三十一批 ADR-0030），本层只填表或补守卫（第三十六批同步）
-接手入口 = 05-HANDOFF（过程快照 / 下一步任务清单 / 下次开场话术）——新会话先读它再读本表
+当前批次 = B16 已完成 ⇒ 第四层文档已交、第二层收口（2026-11-13 第三十五批；第三十六批体检修复同步）。
+           14 模块全数 [契约已定]、第四层派生视图 74 已交（21 面/187 字段/18 副本/v1→v9，schema_version=9）、五条基础链全绿（GWT-FIVE-CHAINS-01/02）。
+           逐批交付明细（B0~B16 各批新建/转正/判据/接缝）= 本表第二章批次表（唯一进度事实源）+ 98-CHANGELOG-S，本节不再重抄。
+下一步   = 转第三层落地（第二层已收口）——三条并行路线：
+           ① B17 资产替换队列（灰盒 L1→正式 L2/L3，分六波，贯穿）；
+           ② B18 Windows 工作站落地（用户侧：跑 10-ARCH/17 第 2 节校验并回填 ADR-S-0005 D-1）；
+           ③ 内容导入批次：十三张技术配置表行值 + 七类业务表行数据 → DT_* 资产生成（Windows 侧，⛔OPEN-0008 等行值接缝在此关闭）。
+           实装期可同批补：冷却段写入（OPEN-0237 已决）；TYP-DAMAGE-TYPE 第 14 类「内部衰竭」第三十六批已补入 61。
+等待用户 = 0 项决策（OPEN-0179 已决✅，待拍板清零）；B18 版本实测回填是数据不是决策。
+仍留接缝 = API-INP-001 冷却截止一项（OPEN-0237 已决写入归后续）+ 全部配置表行值（⛔OPEN-0008/0016/0019）+ U 组具体内容（⛔OPEN-0248~0253）；其余全数可交实装。
+已结案   = Q 组十六项（OPEN-0221~0233/0236~0238，ADR-0028）+ 第三十一批 12 项已决/7 项冻结（ADR-0030）+ 0241~0243 已决、0244 中心格/0245~0247 冻结 + 0220/0079/0041·0195/0218·0219/0175/0234/0235/0210。逐项见 97-OPEN-S 与需求库 52-OPEN。
+首版验收 = 战斗中禁止存档完整判据 B14 已交（API-INP-005/007）；CW 失温四档后果已决（OPEN-0229，只填 THERMAL-* 行）；B7 遗留 DT_SaveCfg 形状 B16 已补、报告项闭合。
+接手入口 = 05-HANDOFF（过程快照/下一步/下次话术）——新会话先读它再读本表第二章。
 ```
