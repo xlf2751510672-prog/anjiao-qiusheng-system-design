@@ -1,4 +1,4 @@
-<!--HEAD id="DOC-HANDOFF" kind="meta" status="框架已定" max_lines="90"
+<!--HEAD id="DOC-HANDOFF" kind="meta" status="框架已定" max_lines="100"
   upstream="INT-GAME-DAY INT-SAVE"
   req_src="需/PROJECT-BRIEF.md 需/00-INDEX.md"
   provides="DOC-HANDOFF" consumes="DOC-ENTRY DOC-BACKLOG"
@@ -36,13 +36,17 @@
 
 > ✅ **上一批 = B15「进游戏链贯通」（2026-11-13 · 本会话）**：`50-SEQ/52` `SEQ-CHAR-CREATE` 整卡转正（C1~C8 创建五步 + 初始面注入 + **角色 Pawn `SpawnActor` 权威** + 五链判据）＋ 新建 `50-SEQ/57` `SEQ-REST`（短休 S1~S6／长休 L1~L9，恢复经 `API-WRL-008` 快进、能力次数与环位按序直调、增益专注沿用既有订阅）＋ 新建 `ADR-S-0022`（**D-1** 创建五步与初始面注入／**D-2** Pawn 生成权威／**D-3** 休息链与清零分工／**D-4** UI 三条意图／**D-5** 生命骰落盘 8→9／**D-6** 命中链按已决转正／**D-7** 五链判据与第二层收口；**否决 A~G**）＋ `30-CONTRACT/33` `API-CHT-006` 与 `50-SEQ/54` `SEQ-ATTACK` **按 `OPEN-0224` 已决转正**（五条暴击合成、「大失误」作废）+ `65` `TYP-ATTACK-INTENT` 加实例号两列 ＋ `30-CONTRACT/32` `API-CHR-016` 生命骰唯一写入口 + `62` `HitDiceSpent` + `15` `SEC-CHR-ATTR` 三件套（**8→9**）＋ `41`/`73` 三条意图（`EVT-UI-006~008`）＋ `38`/`36` caller 写实 + `22`/`32`/`51` 同步 + 治理面。**判据** = `GWT-CREATE-01~06` + `GWT-REST-01~07` + `GWT-FIVE-CHAINS-01/02` + `GWT-CHT-07` + `GWT-ATTACK-08`。**B15 零 ⛔ 填值、零新 `JOB-*`/`EXP-*`、零 L4 回流、`check.py` 退出码 0。**
 
-### 下一步四条路线（可并行，按 `04-BACKLOG` 排期）
+### 下一步路线（可并行，按 `04-BACKLOG` 排期）
+
+> ★ **当前主线 = 第三层代码实装 C1~C12**（`ADR-S-0026`，队列在 `04-BACKLOG` **第二之二章**）。**当前批次 = C1**：UE 工程 + 仓库/LFS/冒烟（B18 尾巴）+ 6 个 Module 骨架 + `.Build.cs` 边界 + 装配根。
+> 序：边界最先 → C2 数据管线 → C3 WRL → C4 CHR → **C5 CHT★红线** → C6 ITEM → **C7 SAV★红线** → C8 INP/CLS → C9 BLD/FOOD → C10 ECO/MGC → C11 ECON/DUN → **C12 UI + 五链收口**。
+> **一行 = 一次会话的量**；每批收工 = 该批 GWT + `Build.bat` 编译（**先关编辑器**，否则 DLL 占用致链接失败）+ 三份回执 + `check.py` 退出码 0。`[已实现]` 须附代码路径。
 
 | 路线 | 内容 | 归属 |
 |---|---|---|
 | ~~**B16** 第四层派生~~ **✅ 已交** | `60-DATA-MODEL/74`（`DB-SLOT`/`DB-INDEX`/`DB-SETTINGS` + 187 字段对账 + `DT_SaveCfg` 形状）+ `ADR-S-0023`；**实装 `MOD-SAV` 时以它为输入面** | 本层已完成 |
 | **B17** 资产替换队列 | 灰盒 L1 → 正式 L2/L3，分六波；每波 diff = `.uasset` + `TAB-ASSETS` 一行 + 台账一行，**无逻辑/数值改动** | 贯穿，Windows 侧 |
-| **B18** Windows 工作站落地 | 跑 `10-ARCH/17` 第 2 节校验并回填 `ADR-S-0005` D-1；`Build.bat` 与冒烟脚本跑通、LFS 生效 | **用户侧动作** |
+| ~~**B18** Windows 工作站落地~~ 🔄 **版本实测已回填** | 十三行实测列已填（第三十八批）；IDE 钉值改判见 `ADR-S-0024`。**剩余工程仓库 + LFS + 冒烟尾巴并入 C1**（`ADR-S-0026` D-4） | 并入 **C1** |
 | **内容导入批次** | **十三张**技术配置表行值（含 B16 新补形状的 `DT_SaveCfg`）+ 七类业务表行数据 → `DT_*` 资产生成（⛔`OPEN-0008`/`OPEN-0016`/`OPEN-0019` 等行值接缝在此关闭） | Windows 侧 |
 
 > **实装期可同批补的两项**（均已决、非缺口）：① **冷却段写入**（`OPEN-0237` 已决：间隔=冷却、执行独立、乘法式成立；B14/B15 均未写 `CooldownEndByAction`）② **`TYP-DAMAGE-TYPE` 第 14 类「内部衰竭」**（`OPEN-0228` 已决，周期性状态扣血的类型实参，留 B4/B10 执行）。
