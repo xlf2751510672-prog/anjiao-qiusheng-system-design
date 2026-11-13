@@ -7,6 +7,18 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-14 · 本层第四十五批（C2 数据管线落地：TYP-* RowStruct + DT_* 加载 + 启动期只读快照 · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **实装回填批**（非契约批）：Windows 侧交 C2 数据管线（`ADR-S-0026` C2，判据 `GWT-DATA-01/02/04/06`）。用户本会话拍板"只做 C2"。**零游戏规则/数值/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 9。 |
+| **上游锚点** | `ADR-S-0026` D-2/D-3（C2 判据复用 `10-ARCH/14` GWT-DATA-*，不新编）· `ARC-DATAPIPELINE` D-1~D-6（单向派生/形状值分工/只读快照/三断言/未立项列处置/读快照依赖方向）· `ADR-S-0012` D-1~D-5 + I-2（缺表断言/值拷贝 const 访问/千分比定点/静态内容零存档列/快照一次成型）· `63` §2.1~2.9 + `64` §2（逐列映射权威，94 列 → 93 业务字段 + 14 绑定字段）· `61` §2.1/2.4/2.5/2.6（枚举成员）· `65` §2.2（骰子表达式）· `SEQ-BOOT` B2~B5 |
+| **UE 工程交付（Windows 侧，非本库）** | UE 库提交 `9240dbb`（25 文件 +1714）：① Core 九头——枚举四组（`AnjiaoWorldEnums`/`AnjiaoCombatEnums`/`AnjiaoItemEnums`/`AnjiaoContentEnums`，照 `61` 切成员不重列语义）+ 七业务表 RowStruct（`AnjiaoContentRows.h`，字段名/类型/列序逐一照 `63`；slots×2 不建字段 ⛔`OPEN-0133`、exposure_delta 不派生、hostility `FName` 占位零枚举）+ 绑定表（`AnjiaoAssetBindingRow.h` 14 字段照 `64`）+ 骰子表达式（`AnjiaoDiceExpr.h`）+ 快照（`AnjiaoContentSnapshot.h`，普通 C++ 结构非 USTRUCT ⇒ 不进 GC/存档）；② Sim `UAnjiaoContentSubsystem`（GameInstance 级，`LoadContent` = SEQ-BOOT B2~B5：缺表断言报 ⛔`OPEN-0008`／RowStruct 同一性／字段集断言（幽灵列/漏派生报名）／行 ID 非空唯一键值一致／跨表缺行记 `MissingRows` 报号；值拷贝 `TMap<FName,Row>`，`UDataTable*` 不出加载函数栈；`IAnjiaoContentApi` 九条 const 纯虚只读口，未命中记 `MissingRows` 不猜值）；③ 装配根 C2 接缝兑现为唯一一处 `ANJIAO_BIND_API_PROCESS("ContentSnapshot", …)`（D-7；非编号 API-*，不预占号段 L10；C3/C7 接缝原样留），`AssembleProcess` 签名加宿主 `UGameInstance*`；④ **8 张空 `DT_*` 资产**（MCP `DataTableFactory` 建、RowStruct 逐一挂对、LFS；零行 = 形状载体，行值归内容导入批次）；⑤ **修正 C1 接线缺陷**：`GameInstanceClass` 归 `[/Script/EngineSettings.GameMapsSettings]`（UE 5.8 `GameEngine.cpp:1256`/`GameMapsSettings.h:203`；原 `[/Script/Engine.Engine] GameInstance=` 键无效）；⑥ `Scripts/topo_check.py` B-4 补 UINTERFACE 识别（八判据逻辑不动）+ 新增 `Scripts/data_check.py`。**判据实证**：`topo_check.py` 8/8 过（D-7 报 1 绑定点）；`data_check.py` 9/9 过（GWT-DATA-01 逐列闭合 94 列→107 字段+3 处置、01b manifest↔头文件、02 写表路径 grep=0/表对象不出管线/访问口全 const、04 作废列零字段+wear_layer 两档、06 内容面零存档版本+Save 零引用）；Editor 目标 `Build.bat` Result: Succeeded（首编唯一错误 = UE 5.8 `ForeachRow` 需 ContextString 首参，已修）；**standalone `-game` 冒烟**证快照成型（8 表 0 行、`MissingRows=0`）+ 进程装配根 1 服务绑定 + `Game class=AnjiaoGameMode` ⇒ **C1 遗留③"进程装配仅 standalone"本批实证闭合**。 |
+| **本层改动 4 份** | ① `04-BACKLOG`：C2 行 → `[已实现]`（附代码路径，`[已验证]` 待用户验收）+ 第四章指针 C2→C3 ② `00-ENTRY` 下一步一句同步 ③ `05-HANDOFF` 第一节加 C2 bullet + 第二节当前批次 + 第四节话术 ④ 本文件回执。`97-OPEN-S` **零新缺口、无需同步**（L8 回执 2）。`03-TRACEABILITY` **零节点变化、无需重生成**（`--trace` 试跑仅多出旁路参考件一个节点，该件未入库 ⇒ 不纳入，03 保持 HEAD 版；待其入库批次再重生成）。 |
+| **机械校验（L9）** | `python -X utf8 tools/check.py` 退出码 0（99 份，含未跟踪旁路参考件 `99-资产清单与AI工具建议-2026-11-14.md`——他会话产物、非本批交付、不提交；跨库跳过=本机无需求库）；未上调任何 `max_lines`（`05-HANDOFF` 实测 97/100）。 |
+| **追溯回执（L8）** | 本次触碰上游 = `ADR-S-0026`/`0012` + `ARC-DATAPIPELINE` + `63`/`64`/`61`/`65`（工程落地，零契约签名改动）⇒ 已检查下游落点，0 处需同步。无新 ADR/OPEN（实装回填，不走 L4）。 |
+| **未做（如实记录）** | ① **行值全留空**：8 张 `DT_*` 零行（⛔`OPEN-0008` 等归内容导入批次）；十三张技术配置表归 C3+ 各 owning 批次，本批不建。② `GWT-DATA-03` 由 SEQ-BOOT 运行时断言承载（字段集 mismatch 即 checkf 报名）；`GWT-DATA-06` 运行时半（填一行旧存档不迁移）归 C7 存档管线，静态半已过。③ Game 目标 monolithic 链接受 Installed(Rocket) 引擎限制延续（环境非缺陷，构建标准 = Editor 目标）。④ 两库 push 待用户确认（UE `9240dbb`、系统层本批）。⑤ **报告项（只报不改）**：`63` §2.5 `damage_type` 取值域列仍写"十三成员"，`61` §2.4 已 14 成员（第三十六批补 `INTERNAL_FAILURE`）——陈旧表述，修訂归后续文档批。 |
+
 ## 2026-11-13 · 本层第四十四批（C1 剩余段落地：装配根 + 拓扑判据 · 实装回填批）
 
 | 项 | 内容 |
