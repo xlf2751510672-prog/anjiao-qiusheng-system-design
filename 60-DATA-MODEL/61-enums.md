@@ -5,7 +5,7 @@
   req_src="需/40-INTERFACE.md 需/30-DATA/30-SCHEMA.md 需/20-SYSTEM/24-equip-item.md 第 1 节 第 2.6 节 第 3 节 第 5 节 第 7.1 节 需/20-SYSTEM/21-building.md 第 91.1.1 节 第 1.2 节 第 1.3 节 第 3.5 节 需/20-SYSTEM/22-food.md 第 1.2 节 第 1.4 节 第 2.4 节 第 2.5 节 第 2.6 节 第 3.2 节 第 3.3 节 第 3.5 节 第 5.4 节"
   provides="TYP-* RUN-*" consumes="MOD-SAV MOD-WRL MOD-CHR MOD-ITEM MOD-BLD MOD-FOOD MOD-ECO MOD-CLS MOD-INP MOD-MGC"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 30-CONTRACT/31-time-space.md 30-CONTRACT/32-attributes.md 30-CONTRACT/33-dice-damage.md 30-CONTRACT/34-container-item.md 30-CONTRACT/36-magic-facility.md 60-DATA-MODEL/63-table-mapping.md 60-DATA-MODEL/70-structs-magic.md 10-ARCH/15-save-pipeline.md 95-DECISION/51-ADR/ADR-S-0009-pressure-tick.md 95-DECISION/51-ADR/ADR-S-0010-dice-damage-pipeline.md 95-DECISION/51-ADR/ADR-S-0011-item-container-durability.md 95-DECISION/51-ADR/ADR-S-0012-content-snapshot.md 95-DECISION/51-ADR/ADR-S-0013-save-versioning.md 95-DECISION/51-ADR/ADR-S-0017-magic-buff-slots.md 60-DATA-MODEL/65-structs-combat.md 60-DATA-MODEL/66-structs-container.md 60-DATA-MODEL/69-structs-progression-input.md 30-CONTRACT/38-progression-dungeon.md 30-CONTRACT/40-input-action.md 95-DECISION/51-ADR/ADR-S-0016-combat-loop-progression.md"
-  blocks="OPEN-0008 OPEN-0010 OPEN-0016 OPEN-0019 OPEN-0024 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0205 OPEN-0234 OPEN-0235 OPEN-0241"
+  blocks="OPEN-0008 OPEN-0010 OPEN-0016 OPEN-0019 OPEN-0024 OPEN-0026 OPEN-0066 OPEN-0133 OPEN-0205"
 -->
 
 > 本目录是第三层（代码）与第四层（持久化）的**唯一交接面**。字段命名在此定，代码与存档都不得自造字段。
@@ -148,12 +148,13 @@
 > 本节的共同纪律：**枚举成员只是把需求层已定的中文口径切成可判定的符号**，任何档位数值、倍率、骰面都不出现在本节（L1）；语义一律 `↑`。UE 类型一律 `UENUM(BlueprintType) : uint8`，除注明外**不持久化为独立字段**（只随所属载荷成员落盘）。
 
 #### TYP-DAMAGE-TYPE  `EAnjiaoDamageType`  [契约已定]
-- 成员（13 个，与需求层的 13 类**一一对应、顺序即口径**）：`BLUNT`、`PIERCE`、`SLASH`、`FIRE`、`COLD`、`LIGHTNING`、`ACID`、`POISON`、`FORCE`、`PSYCHIC`、`RADIANT`、`NECROTIC`、`THUNDER`
+- 成员（**14 个**，与需求层的 14 类**一一对应、顺序即口径**）：`BLUNT`、`PIERCE`、`SLASH`、`FIRE`、`COLD`、`LIGHTNING`、`ACID`、`POISON`、`FORCE`、`PSYCHIC`、`RADIANT`、`NECROTIC`、`THUNDER`、**`INTERNAL_FAILURE`**（内部衰竭，第 14 类；第三十六批按 ✅`OPEN-0228` 已决补入——需求层 `ADR-0028` 第 8 条已回写 `需/13-combat 第 3.4.1 节` 与 `INT-DAMAGE-PIPELINE` 第⑤条，非本层自创）
 - 取值域语义：↑ `INT-DAMAGE-TYPE`（定义体 `需/13-combat 第 3.4 节`）；本文件**不写中文名对照**（那是内容表与 `MOD-UI` 的呈现映射，B6/B14）
-- 谁写：无（作字段与参数）；谁读：`API-CHT-004`/`API-CHT-DAMAGE`、`MOD-ITEM`（`36a` 逐件标注）、`MOD-ECO`（生物天然抗性）
+- **`INTERNAL_FAILURE` 特殊口径**（↑ `需/13-combat 第 3.4.1 节` `[已定]`）：只为周期性状态扣血而设（饥饿归零、失温冻伤）；**免疫/抗性/易伤/固定减伤四步对其一律不适用**；**不可被 `API-CHT-004` 注入或赋予抗性**（注入该类型 ⇒ 断言）；不参与元素抗性四档阶梯
+- 谁写：无（作字段与参数）；谁读：`API-CHT-004`/`API-CHT-DAMAGE`、`MOD-ITEM`（`36a` 逐件标注）、`MOD-ECO`（生物天然抗性）、`MOD-CHR`（归零扣血路径的类型实参）
 - 持久化：**Y**（随 `TYP-MITIGATION-ENTRY` 落盘，见 `65-structs-combat` 第 2.4 节）
-- 禁止：① 第 14 种类型（新增类型须先回需求层改 `INT-DAMAGE-TYPE`，L3/R6）；② 用 `FName` 或 `FString` 传伤害类型（grep 到即违例，`GWT-CHT-08`）；③ 把"无类型"当成员（`NONE`）——环境类伤害同样必须归一类
-- ⚠ **`OPEN-0228` 的落点就在本枚举**：周期性状态扣血（压力归零那类）该归 13 类中的哪一类，需求层没表态；本层**既不加第 14 成员、也不塞 `NONE`**，该调用路径停在 `[设计中]`、缺值即断言报号。若需求层最终裁"它不算伤害"，本枚举不受影响（改的是 `MOD-CHR` 侧入口）
+- 禁止：① 第 15 种类型（新增类型须先回需求层改 `INT-DAMAGE-TYPE`，L3/R6）；② 用 `FName` 或 `FString` 传伤害类型（grep 到即违例，`GWT-CHT-08`）；③ 把"无类型"当成员（`NONE`）——环境类伤害同样必须归一类
+- ~~⚠ OPEN-0228 的落点就在本枚举：需求层没表态、既不加第 14 成员也不塞 NONE、该调用路径停 [设计中]~~ **✅已决**（需求层 `ADR-0028` 第 8 条：经统一入口、类型「内部衰竭」、四步减免不适用）；`MOD-CHR → API-CHT-DAMAGE` 归零扣血路径的类型实参 = `INTERNAL_FAILURE`，可交实装（第三十六批同步，原留痕不删）
 
 #### TYP-RNG-DOMAIN  `EAnjiaoRngDomain`  [契约已定]
 - 成员：`COMBAT`（命中与伤害骰）、`LOOT`（掉落）、`SPAWN`（刷怪与每日刷新）、`GENERATION`（世界与地牢生成）、`SAMPLING`（其余抽样：抽样、噪声、非玩法随机）
@@ -417,7 +418,7 @@
 - UE 类型：`UENUM(BlueprintType) : uint8`
 - 成员（**三级**）：`ALERT`（警戒队）、`TAX`（征税队）、`PILLAGE`（洗劫队）
 - 取值域语义：↑ `需/21-building 第 3.6.5 节`（三级编成）；**级别↔触发映射 ⛔`OPEN-0245`**（两稿冲突，不卡成员集）
-- 谁写：`MOD-ECON`（`JOB-RAID-ROLL` 命中后出候选级）；谁读：`EVT-ECON-003` 载荷、B13（袭击队生成）、`MOD-UI`
+- 谁写：~~`MOD-ECON`（`JOB-RAID-ROLL` 命中后出候选级）~~ 🧊 冻结停跑；谁读：~~`EVT-ECON-003` 载荷、B13（袭击队生成）、`MOD-UI`~~ 🧊 冻结期零消费（第三十一批 `ADR-S-0019`，第三十六批同步）
 - 持久化：**N**（事件载荷与调用参数，不落盘）
 - ⛔ 缺口：`OPEN-0245`（级别映射，**不卡成员集**，三级照切）；`OPEN-0137`（编成数值，走 `RAID-COMP-*` 空列）
 - 禁止：① 加第四级；② 自择级别↔触发映射（⛔`OPEN-0245`）

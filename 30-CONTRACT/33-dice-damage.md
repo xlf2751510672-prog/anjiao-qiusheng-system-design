@@ -43,7 +43,7 @@
 - 后置条件：支持 `dN`、`N dM`、带调整值、优势/劣势=双骰取高/取低（↑ 第③条，**全工程仅此一处**）；载荷必须回传**自然值**与逐骰明细，否则 `OPEN-0224` 关闭后无法判暴击档
 - 幂等 / 副作用：**非幂等**（消耗该域流水一步）；副作用 = 写 `RUN-RNG-STREAMS.DrawsUsed[Domain]`，其余只读
 - 失败语义：面数或骰数 ≤ 0、`Domain` 非成员 → Development 断言，禁止回退默认骰池；`BaseSeed` 未注入 → `SEQ-BOOT` 断言（**不得**用引擎默认随机种子，否则测试不可重放）
-- 调用方清单：`API-CHT-006`（命中骰）、`API-CHT-DAMAGE`（伤害骰）、`MOD-DUN`（掉落与生成，B12/B13）、`MOD-ECO`（刷怪与袭击判定，B9/B13）、`MOD-WRL`（每日刷新，↑ `INT-FACTION-DIPLOMACY` 的袭击概率判定）
+- 调用方清单：`API-CHT-006`（命中骰）、`API-CHT-DAMAGE`（伤害骰）、`MOD-DUN`（掉落与生成，B12/B13）、`MOD-ECO`（刷怪判定，B9/B13；~~袭击判定~~ 🧊 冻结）、`MOD-WRL`（每日刷新；~~↑ `INT-FACTION-DIPLOMACY` 的袭击概率判定~~ 🧊 第三十一批阵营袭击冻结停跑，`ADR-S-0019`）
 - ⛔ 缺口：优劣势**为何成立**的判定不在本条（⛔`OPEN-0024`，归 B10）；暴击档不在本条（归 `API-CHT-006` ✅已解除〔`ADR-0028`〕`OPEN-0224`）
 
 ### API-CHT-DAMAGE  `ApplyDamage(Request)`  [契约已定]
@@ -99,7 +99,7 @@
 - ⛔ 缺口：逐件／逐法术的**具体档位** ↑ `36a-armor` / `31-spells-*`（B8/B11），本组不填
 
 ### API-CHT-005  `ApplyHpDelta(Delta, CauseId)`  [契约已定]（扣减侧唯一合法调用方是 `API-CHT-DAMAGE`）
-- 上游：↑ `INT-DAMAGE-PIPELINE` 第①条"扣 HP"一步 · ↑ `需/12-character 第 3.1 节` + `需/15-class 第 2 节`（HP 上限式与"生命骰不掷骰取固定值"）
+- 上游：↑ `INT-DAMAGE-PIPELINE` 第①条"扣 HP"一步 · ↑ `需/12-character 第 3.1 节` + `需/15-class 第 5.1 节`（HP 上限式与"生命骰不掷骰取固定值"；第三十六批更正：原引"第 2 节"不存在，15-class 只有第 5/90 节）
 - 签名：`int32 ApplyHpDelta(int32 Delta, FName CauseId)` → 应用后的当前值
 - 前置条件：`Delta` 有符号；**扣减只能来自 `API-CHT-DAMAGE`**（↑ `INV-02`，别的扣减路径 = 违例）；治疗侧允许 B5 绷带／B11 治疗法术／休息结算
 - 后置条件：`MaxHp` **每次现算**（经需求层公式 + `API-CHT-003`），不落盘；结果钳在 `[0, MaxHp]`（↑ 值域本身定死，与 B3 `API-CHR-008` 同口径）；跨零时发 `EVT-CHT-002`

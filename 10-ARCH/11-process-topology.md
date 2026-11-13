@@ -80,7 +80,7 @@
 | 受影响节点 | 影响 | 需同步的下游 |
 |---|---|---|
 | `01-MODULE-MAP` 三条工程侧约定 | 由"工作假设"转**已定**，UE 形态列填 6 个 Module 名 | 本批已同步 |
-| `20-MODULE/*` 13 份模块卡 第 4 节「内部组成」 | 每份必须写明自己落哪个 Module | B2 起逐份填 |
+| `20-MODULE/*` 14 份模块卡 第 4 节「内部组成」 | 每份必须写明自己落哪个 Module | B2 起逐份填（第三十六批更正份数） |
 | `ARC-OWNERSHIP`（`10-ARCH/12`） | Subsystem 层级必须落在 D-2 的 Module 里 | 本批已写实 |
 | `10-ARCH/13`（调度） | `JOB-*` 宿主只能是 World 级/GameInstance 级 Subsystem | B2 |
 | `10-ARCH/15`（存档）+ `MOD-SAV` | 独立 Module `AnjiaoSave`；跨 World 状态必须在 GameInstance 层 | B7 |

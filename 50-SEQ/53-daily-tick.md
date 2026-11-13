@@ -1,7 +1,7 @@
 # 时序：每游戏日节拍：代谢/衰减/产出/再生 ｜ `SEQ-DAILY-TICK`
 
 <!--HEAD id="SEQ-DAILY-TICK" kind="seq" status="契约已定" max_lines="150"
-  upstream="INT-GAME-DAY INT-HUNGER-RATE INT-SPOILAGE-MODEL INT-DURA-MODEL INT-FACTION-DIPLOMACY INT-DAAILY-BALANCE INT-SAVE INV-01 INV-02 INV-04 可运行必需"
+  upstream="INT-GAME-DAY INT-HUNGER-RATE INT-SPOILAGE-MODEL INT-DURA-MODEL INT-FACTION-DIPLOMACY INT-DAILY-BALANCE INT-SAVE INV-01 INV-02 INV-04 可运行必需"
   req_src="需/10-CORE/11-world.md 第 6.2 节 需/20-SYSTEM/21-building.md 第 3.6 节 需/20-SYSTEM/22-food.md 需/20-SYSTEM/23-ecology.md"
   provides="SEQ-DAILY-TICK" consumes="MOD-WRL MOD-FOOD MOD-CHR MOD-BLD MOD-ECO MOD-ECON MOD-MGC MOD-SAV"
   load_with="00-ENTRY 02-CONTRACT-REGISTRY 60-DATA-MODEL/61-enums.md 10-ARCH/13-tick-scheduling.md 10-ARCH/15-save-pipeline.md 30-CONTRACT/31-time-space.md"
@@ -17,7 +17,7 @@
 - **发起**：`JOB-DAILY-TICK`（进程级，`ARC-TICK` 第 3 节）——它本身不含规则，只做顺序与幂等。
 - **广播**：`EVT-WRL-001 OnDayAdvanced`（载荷 `TYP-DAY-ADVANCED`）。
 - **被调用方（按步序）**：`MOD-WRL`、`MOD-FOOD`、`MOD-MGC`、`MOD-BLD`、`MOD-CHR`、`MOD-ECO`、`MOD-ECON`、`MOD-SAV`。
-- **不在本链**：每游戏夜结算（袭击概率，↑ `需/21-building 第 3.6.4 节`）走相位档 `JOB-PHASE-TICK` / `JOB-RAID-ROLL`——**故意不放进来**，否则一个周期被算两次（第 4 节 I-9）。
+- **不在本链**：每游戏夜结算（袭击概率，↑ `需/21-building 第 3.6.4 节`）走相位档 `JOB-PHASE-TICK` / `JOB-RAID-ROLL`——**故意不放进来**，否则一个周期被算两次（第 4 节 I-9）。🧊 **第三十一批阵营袭击冻结**（需求库 `ADR-0030` D-8／本层 `ADR-S-0019`）：`JOB-RAID-ROLL` 停跑，本注记留痕（第三十六批同步）。
 
 ## 2. 主路径（编号步骤，每步标注调用与归属）
 

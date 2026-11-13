@@ -11,7 +11,7 @@
 
 > 本文件的定义体是 `API-*` / `EVT-*` 的**唯一落点**；模块卡只列 ID 与一句话，正文不得两处并存（L1 层内版）。号段 `API-CLS-001~099`／`EVT-CLS-001~099` **由本批（B10）自己声明**（L10）；`02` 第 128 行预引用的占位名 `API-CLS-XP` 就此兑现为 **`API-CLS-002 GrantXp`**（占位名不回收、原行留痕）。
 > 状态：整组 `[契约已定]`（2026-11-13 · B13）——**CLS 半边 `[契约已定]`**（`API-CLS-001`~`013` + `EVT-CLS-001`/`002`，B10），**DUN 半边 `[契约已定]`**（`API-DUN-001`~`008` + `EVT-DUN-001`~`003`，B13 写实 ⇒ 整组转正；同 B8 `36` 的 BLD/MGC 半边手法）。CLS 口径依据（成长面只存事实、派生量零落盘、职业/子职/经验来源/等级一律 `FName` 行 ID 不建枚举、先攻零节点、`DistributablePoints` 唯一 writer = `MOD-CHR`）在 `ADR-S-0016`，字段名在 `69-structs-progression-input`，枚举成员在 `61-enums` 第 2.10 节；DUN 口径依据（实例 World 级一份、四路压力只组合、撤离权威与死亡三层容错、保险按实际带出、掉落消费唯一源、两面三件套 6→7）在 `ADR-S-0020`，字段名在 `72-structs-dungeon`，枚举成员在 `61-enums` 第 2.13 节，本文件不重抄。
-> ⚠ **准入范围**：本组有两处路径不准入实装——✅已解除〔`ADR-0028`〕`OPEN-0236`（战士 Lv12 武器专精**档位序未裁**）使 `API-CLS-008` **只回"选了哪一档"、不回任何效果**，`DT_ClassCfg.MASTERY-*` 整组空列；✅已解除〔`ADR-0028`〕`OPEN-0225`（HP 上限式的"力量加成"项两读）使**升级 HP 回满**这一条调用停在 `[设计中]`（`API-CLS-003` 的每级固定值读数照常可交，`API-CHT-005` 签名不动）。**先攻零入口**（⛔`OPEN-0235` ✅已决·用户 2026-11-12 裁定取消）：本组**不含**任何先攻加值／排序／遭遇开始掷骰入口。
+> ⚠ **准入范围（第三十六批刷新）**：~~本组有两处路径不准入实装——OPEN-0236 使 API-CLS-008 只回选择、OPEN-0225 使升级 HP 回满停 [设计中]~~ **两处均已决**：`OPEN-0236` ✅（需求层 `ADR-0028` 第 14 条立 `INT-WEAPON-DICE` 玩家骰梯，`API-CLS-008` 效果侧按 ↑ 填 `MASTERY-*` 行）；`OPEN-0225` ✅（第 5 条给公式 `floor(力量调整值÷2)` 负记 0，升级 HP 回满调用可交）。~~原留痕口径~~ 作废保留。**先攻零入口**（⛔`OPEN-0235` ✅已决·用户 2026-11-12 裁定取消）：本组**不含**任何先攻加值／排序／遭遇开始掷骰入口。
 
 ## 1. 上游接口 → 本组契约映射
 
@@ -24,9 +24,9 @@
 | `FORM-STACK-01` | `[已定]` | `API-CLS-007`／`013`（**只出 `TYP-STACK-CONTRIBUTION`**） | 战斗风格与攻击间隔比率都投 `API-CHT-003` 求值，本组**不出最终值**、不自实现"池内取高／池间相加／比率相乘" |
 | `INT-SAVE` | `[已定]` | `RUN-CLS-PROGRESSION` → `SEC-CLS`（#16） | 成长面五项待存 ↑ `需/11-world 第 6.2.1 节`；`schema_version` **3→4** 与 `SEC-INP` 同批一次递增（`ADR-S-0016` D-6） |
 | `INT-ZONE-DIFFICULTY` → 经验曲线 | `[已定]` | `API-CLS-002`（XP 查 `DT_ClassCfg.XP-*`／`XP-SRC-*` 行） | 数据在 ↑ `需/15-class 第 5.3/5.4 节`；曲线 `[已定]`、**七来源值 `[初值]`** ⛔`OPEN-0019` |
-| ⛔ **武器专精档位序** | 需求层 Lv12 只写「+1 档」，档位序与效果未裁 | `API-CLS-008` **只回选择** | `OPEN-0236`；`MASTERY-*` 整组空列 + 缺行断言报号；**不得借用 `需/23-ecology:113` 的生物骰梯当玩家武器梯**（`ADR-S-0016` 否决项 F） |
+| ✅ **武器专精档位序已决** | 需求层 `ADR-0028` 第 14 条立 `INT-WEAPON-DICE`（唯一玩家骰梯含 1d10/1d12，到顶不再升） | `API-CLS-008` 效果侧按 ↑ 填 `MASTERY-*` 行 | `OPEN-0236` ✅；~~原"只回选择、整组空列"~~ 作废留痕；**仍不得借用 `需/23-ecology:113` 的生物骰梯当玩家武器梯**（两梯分立，`ADR-S-0016` 否决项 F；第三十六批同步） |
 | ⛔ **先攻** | 需求层 `15-class:138` 原文 `[已定]`，但**用户裁定取消** | **不在本组**（零入口） | `OPEN-0235` ✅已决；「被偷袭时 AC +2」保留（走 `FEATURE-*` → `API-CHT-004`），「遭遇开始 3s」窗口起点并入 ⛔`OPEN-0018` |
-| `SEQ-EXTRACT` / 逐层掉落概率表 / 保险定价 | 需求层 `26-dungeon 第 5 节` 已定 / `OPEN-0139` ✅已决（需求库第三十一批 D-12，565 接缝转骰式）/ `OPEN-0203` ✅已决（D-9，200/300+13%·8%/15% 按实际带出） | **DUN 半边，B13 已写实**：`API-DUN-001~008` + `EVT-DUN-001~003`（第 4/5 节） | 掉落/保险锚点**已解除并写实**；掉落唯一数值源 `24-equip-item 第 4.6 节`（经 `TYP-CREATURE-ROW.Drops`），保险按实际带出基准价值；口径在 `ADR-S-0020` |
+| `SEQ-EXTRACT` / 逐层掉落概率表 / 保险定价 | 需求层 `26-dungeon 第 5 节` 已定 / `OPEN-0139` ✅已决（需求库第三十一批 D-12，565 接缝转骰式）/ `OPEN-0203` ✅已决（D-9，200/300+13%·8%/15% 按实际带出，↑ `需/26-dungeon 第 6 节`） | **DUN 半边，B13 已写实**：`API-DUN-001~008` + `EVT-DUN-001~003`（第 4/5 节） | 掉落/保险锚点**已解除并写实**；掉落唯一数值源 `24-equip-item 第 4.6 节`（经 `TYP-CREATURE-ROW.Drops`），保险按实际带出基准价值；口径在 `ADR-S-0020` |
 | `INT-ZONE-DIFFICULTY` / `INT-DIE-ROLL` / `INT-RARITY-LADDER`（地牢侧） | `[已定]` | `API-DUN-001`（种子经 `GENERATION` 域）/`002`（三层难度映射）/`006`（掉落经 `LOOT` 域） | 三层对齐生态（浅 Ⅱ-Ⅲ／中 Ⅲ-Ⅳ／深 Ⅳ-Ⅴ）；稀有度随层上移；**零自掷骰**（`INV-01`） |
 | `INT-SAVE`（地牢侧） | `[已定]` | `RUN-DUN-INSTANCE`+`RUN-DUN-INSURANCE` → `SEC-DUN`（#21）；`RUN-UNIQUE-MARKS` → `SEC-UNIQUE`（#20）；`schema_version` **6→7**（两面共用一次递增） | `ADR-S-0020` D-6；`Migrate_v6_to_v7` 补实例空/保险窗口哨兵/唯一性空集；`SEC-ECON` #19 冻结保留不动 |
 
@@ -53,7 +53,7 @@
 - 后置条件：返回该职业每级 HP 固定值（**纯查表、零随机**）；同一行 ID 恒返回同一值（可静态单测）
 - 幂等 / 副作用：幂等、无副作用、无状态
 - 失败语义：行缺失 ⇒ Development 断言报号（`OPEN-0008`），**不回退默认值**（`ADR-S-0012` D-1）
-- 调用方清单：`MOD-CHT` 的 `MaxHp` 现算式（`API-CHT-005`，B4）；**升级 HP 回满**这一条调用 ✅已解除〔`ADR-0028`〕`OPEN-0225` 停 `[设计中]`
+- 调用方清单：`MOD-CHT` 的 `MaxHp` 现算式（`API-CHT-005`，B4）；**升级 HP 回满**这一条调用 ✅`OPEN-0225` 已决（公式 `floor(力量调整值÷2)` 负记 0），可交实装（~~原"停 [设计中]"~~ 作废留痕，第三十六批同步）
 - ⛔ 缺口：`CLASS-*` 行值 ⛔`OPEN-0008`；**HP 上限式的"力量加成"项两读未裁** ✅已解除〔`ADR-0028`〕`OPEN-0225`（本入口只交固定值一项，不合成上限）
 
 ### 2.2 熟练与施法者类别
@@ -151,7 +151,7 @@
 - 上游：↑ `INT-DIE-ROLL` `INT-ZONE-DIFFICULTY` · ↑ `需/26-dungeon 第 2/3 节`（进入前置=买生命险入场券、三层结构）· `ADR-S-0020` D-1/D-2
 - 签名：`TYP-DUN-ENTER-OUTCOME EnterDungeon(TConstArrayView<int64> InsuredEquipmentIds)`；`TYP-DUN-READOUT GetDungeonReadout()`
 - 前置条件：当前 `bActive=false`（不在远征中）；金币足额支付生命险固定部分（读 `API-CHR-015` 余额）；`InsuredEquipmentIds` ≤ 2 件且均为实存装备实例号（装备险可选）；入口已发现（入口刷新归 `11-world`/实装期，本入口只消费"已进入"事实）
-- 后置条件：经 `API-CHT-DIE`（`GENERATION` 域）掷 `InstanceSeed` → 写 `RUN-DUN-INSTANCE`（`bActive=true`/`CurrentLayer=1`/房间装配按 `DT_DunCfg.GEN-*`/`ROOM-*` 生成/撤离点按 `EXIT-*`/`ExpeditionStartSimSeconds=now`）→ 经 `API-CHR-015` 扣生命险固定部分（200，涨价窗口内 300，查 `API-DUN-008`）→ 写 `RUN-DUN-INSURANCE`（登记件/件数）→ 发 `EVT-DUN-001` → 经 `API-SAV-001 RequestSave`（进出地牢自动存档②）；`GetDungeonReadout` 的层序/四路压力/可否撤离均现算
+- 后置条件：经 `API-CHT-DIE`（`GENERATION` 域）掷 `InstanceSeed` → 写 `RUN-DUN-INSTANCE`（`bActive=true`/`CurrentLayer=1`/房间装配按 `DT_DunCfg.GEN-*`/`ROOM-*` 生成/撤离点按 `EXIT-*`/`ExpeditionStartSimSeconds=now`）→ 经 `API-CHR-015` 扣生命险固定部分（200，涨价窗口内 300，↑ `需/26-dungeon 第 6 节`，查 `API-DUN-008`）→ 写 `RUN-DUN-INSURANCE`（登记件/件数）→ 发 `EVT-DUN-001` → 经 `API-SAV-001 RequestSave`（进出地牢自动存档②）；`GetDungeonReadout` 的层序/四路压力/可否撤离均现算
 - 幂等 / 副作用：`001` **非幂等**（写实例/保险 + 扣金币 + 发沿 + 存档请求），远征中重复调用 ⇒ 拒绝；`002` 幂等无副作用
 - 失败语义：远征中再入 ⇒ 断言 + 无副作用；金币不足 ⇒ 返回失败 + 无副作用（**不静默免票**）；登记件 > 2 或实例号不存在 ⇒ 断言 + 整批拒绝；`GEN-*`/`ROOM-*`/`EXIT-*` 缺行 ⇒ `SEQ-BOOT` 断言报号（`OPEN-0008`）
 - 调用方清单：`SEQ-EXTRACT`（`50-SEQ/56`，入场步）；`002` 由 `MOD-UI`（B14）、`SEQ-EXTRACT` 读
