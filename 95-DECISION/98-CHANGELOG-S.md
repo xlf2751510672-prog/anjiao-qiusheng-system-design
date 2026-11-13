@@ -7,6 +7,18 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-13 · 本层第四十三批（Windows 工具链补记：UE MCP + VibeUE 用户授权编辑器工具侧 · 运行数据批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **运行数据批**（非契约批）：Windows 侧本会话完成 UE 原生 MCP 连接 + VibeUE 插件安装与冒烟（用户主动加插件并裁定保留），本层只补指针与回执。**零游戏规则/数值/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 9。 |
+| **上游锚点** | `ADR-S-0005` D-2（运行时插件白名单基线不变；编辑器工具侧豁免登记留决策）· `ADR-S-0026` D-4/C1（工程段边界）· 用户授权（本会话口述"不要还原，是我在操作"＋交接话术修订拍板） |
+| **Windows 侧交付（非本库）** | ① VibeUE 落 `D:/Unreal Projects/Anjiao/Plugins/VibeUE`（官方 master zip 经 Clash 7897 代理下载解压）并启用；② `.uproject` 编码修复 UTF-16LE+BOM → UTF-8 无 BOM（UBT `JsonReaderException` 根因）；③ `BuildAndLaunchGame.ps1 -UnrealEnginePath "D:\UnReal\UE_5.8" -WaitForReady` 严格编译 128 动作 Succeeded（75s）、编辑器 10s 就绪；④ MCP 冒烟：`execute_python_code` 返回 ENGINE 5.8.4、39 个 `unreal.*Service`；实测 **37 个 VibeUE toolsets** + 顶层 11 工具（3 网关 + 8 实用）。**UE 库提交 `0f3e0f8`**（仅 `.uproject`；`Plugins/VibeUE` 留未跟踪本地工具目录，是否入库待用户决策）。 |
+| **本层改动 2 份** | ① `05-HANDOFF` 第一节加工具链 bullet 一行 + 第二节路线表加一行（只指路不重抄；实测 94/100 行）② 本文件回执。`97-OPEN-S` **零新缺口、无需同步**（L8 回执 2）。 |
+| **机械校验（L9）** | `python -X utf8 tools/check.py` 退出码 0；未上调任何 `max_lines`。 |
+| **追溯回执（L8）** | 本次触碰上游 = `ADR-S-0005`/`0026`（工具链运行数据、零契约签名改动）⇒ 已检查下游落点，**0 处需同步**；`03-TRACEABILITY` 零节点变化、无需重生成。 |
+| **未做（如实记录）** | ① `ADR-S-0005` 编辑器工具豁免登记（白名单 ADR 是否增补留用户收口决策）；② `Plugins/VibeUE` 入库决策；③ UE 库 Config 两 ini 编辑器自动默认值与 `.vsconfig`/`UpgradeLog*.htm` 保持未提交/未跟踪（不在本批授权范围）；④ 两库 push 待用户确认。 |
+
 ## 2026-11-13 · 本层第四十二批（B18 尾巴落地：Anjiao UE5.8 工程仓库 + LFS + 冒烟 · 运行数据/实装回填批）
 
 | 项 | 内容 |
