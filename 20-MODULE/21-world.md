@@ -67,9 +67,11 @@
 | 技术对象（UE 类名建议） | 宿主级别（`ARC-OWNERSHIP` D-1） | 落哪个 Module（`ARC-TOPOLOGY` D-2） | 持有什么 | 负责哪些 `API-*` |
 |---|---|---|---|---|
 | `UAnjiaoClockSubsystem : UGameInstanceSubsystem` | **进程级**（跨 World 不销毁） | `AnjiaoSim`（实现在此，接口在 `AnjiaoCore`） | `RUN-GAME-CLOCK`、`RUN-EXPIRY-QUEUE`、四个 `JOB-*`、S0 的幂等锚点 | 001~008 的推进与发事件 |
-| `UAnjiaoTimeRules : 无状态纯函数集（`AnjiaoCore` 头，`AnjiaoSim` 实现） | **纯数据级**（无 UObject） | `AnjiaoCore` 声明 + `AnjiaoSim` 实现 | 无状态（派生即算即返；缓存字段须可由 `SimSeconds` 重算） | 002~007 的换算体 |
+| `AnjiaoTimeRules : 无状态纯函数集（`AnjiaoCore` 头 + `AnjiaoCore` 实现） | **纯数据级**（无 UObject） | `AnjiaoCore` 声明 + 实现（C3 落点修正，见下注） | 无状态（派生即算即返；缓存字段须可由 `SimSeconds` 重算） | 002~007 的换算体 |
 | `UAnjiaoWorldIndexSubsystem : UWorldSubsystem` | **World 级** | `AnjiaoSim` | `RUN-CHUNK-KNOWLEDGE`（已探索/已采集索引，键 = `TYP-CHUNK-KEY`）、区域分区表 | 009~011 |
 | `UAnjiaoUnitScaleProvider : 静态供给点` | 无宿主（编译期/启动期常量） | `AnjiaoCore` | `TYP-UNIT-SCALE` | 012 |
+
+> **C3 落点修正（`AnjiaoTimeRules`）**：本表原写「`AnjiaoCore` 头、`AnjiaoSim` 实现」。实装发现 `ANJIAOCORE_API` 导出的自由函数**必须在导出模块内实现**——跨模块定义触发 MSVC C4273「dll 链接不一致」。故声明与实现同落 `AnjiaoCore`（`Public/Services/AnjiaoTimeRules.h` + `Private/Services/AnjiaoTimeRules.cpp`）。这是导出链接约束下的落点调整，非契约签名改动；记第四十六批回执。下方「实现只在 `AnjiaoSim`」指**服务接口**（时钟/空间索引等 UINTERFACE 实现体），纯函数集 `AnjiaoTimeRules` 不在此列。
 
 **装配与边界**：
 - 接口声明只在 `AnjiaoCore`、实现只在 `AnjiaoSim`、注入点唯一在装配根 `AnjiaoGame`（`ARC-TOPOLOGY` B-1/D-7）。本模块**不提供** Actor。

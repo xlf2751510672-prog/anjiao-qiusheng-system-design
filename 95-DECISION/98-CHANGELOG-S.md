@@ -7,6 +7,18 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-14 · 本层第四十六批（C3 MOD-WRL 落地：时钟与空间基准 + 日节拍调度 · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **实装回填批**（非契约批）：Windows 侧交 C3 `MOD-WRL`（`ADR-S-0026` C3，收工判据 `GWT-TICK-02`）。用户本会话拍板"开始 C3"。**零游戏规则/数值/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 9。 |
+| **上游锚点** | `ADR-S-0026` D-2/D-3（C3 判据复用既有 GWT，不新编）· `ADR-S-0008` D-2/D-3/D-4（单 `int64 SimSeconds` 单调时钟／微秒进位／日长 2880·时 120·分 2／相位 DAY 6→21·NIGHT 21→6·锚点 06:00／快进 512 日上限）· `ARC-TICK` D-2/D-3/D-4/D-6（纯函数派生／禁实时／唯一边界检测者／快进逐帧同链）· `ARC-OWNERSHIP` D-1/D-2（进程/世界双作用域／白名单）· `61` §2.1（四枚举切成员）· `62` §2.4~2.7（格/区块键·事件载荷·到期项·日历行形状）· `31` GWT-TS-02/04/06/07 · `13` GWT-TICK-02/04 · `53` GWT-DAILY-01/02 · `SEQ-DAILY-TICK` S0~S8 |
+| **UE 工程交付（Windows 侧，非本库）** | UE 库提交 `44cbc6a`（19 文件 +2510）：① `UAnjiaoClockSubsystem`（GameInstance 级）——单 `int64 SimSeconds` 单调时钟、四 `JOB-*`（CLOCK-ADVANCE/PHASE-TICK/DAILY-TICK/EXPIRY-TICK，无第五个）、S0~S8 日结算链（S0 幂等锚点短路／S1 发 EVT-WRL-001+季检／S2~S6/S8 桩步记未结算 7 项／S7 🧊冻结零代码／存档请求 PHASE_CHANGE→DAILY_ANCHOR 零 Flush）、到期队列 `(Deadline,SeqId)` 排序 + 64/帧预算、`AdvanceTo` 边界集含到期时刻（快进与逐帧等价 GWT-TICK-04）、512 日截断、`SimSeconds` 唯一赋值点；② `UAnjiaoWorldIndexSubsystem`（World 级）——格/区块键 floor 换算（负坐标向 −∞）、区域难度位置查询（空表 UNDEFINED）、探索键面（B15 接缝）；③ `AnjiaoTimeRules` 纯函数集 + `AnjiaoUnitScaleProvider` 唯一换算出口（均落 `AnjiaoCore`）；④ `AnjiaoCalendarRow` + 共享受检加载模板 `AnjiaoCheckedTableLoad.h`（C2 模板提取，第九张表 `DT_GameCalendar` 复用）；⑤ 装配根 D-7 单点补 `WorldClock`/`WorldIndex` 两绑定（进程 2/世界 1，C4~C11 接缝原样留）；⑥ `DT_GameCalendar.uasset` 空表载体（LFS，RowStruct 挂对、0 行，行值 ⛔`OPEN-0008` 归内容导入批）；⑦ `AnjiaoWorldTests.cpp` 12 自动化判据 + `Scripts/wrl_check.py` 11 静态判据。**判据实证**：12/12 自动化过（含 `GWT-TICK-02` 收工判据）；`wrl_check` 11/11、`topo_check` 8/8、`data_check` 9/9 全过；Editor 目标 `Build.bat` Succeeded；standalone `-game` 冒烟证空日历启动断言（`GWT-WRL-07` 生产半，不猜值、进程退出）。**本批实装发现并修三处**：(a) `AnjiaoTimeRules` 落点由模块卡原写「Sim 实现」改「Core 声明+实现」——`ANJIAOCORE_API` 导出自由函数跨模块定义触发 MSVC C4273，落点修正记 `21` §4 注；(b) `UWorldSubsystem` 在 standalone 哑世界（`GameInstance::InitializeStandalone` 的 `CreateWorld` 先于 `SetGameInstance`）初始化时 GameInstance 为空 ⇒ 跳过初始化（玩法世界经 LoadMap 先 SetGameInstance 再 InitWorld，断言照常）；(c) 引擎 `FMath::DivideAndRoundDown` 实为截断除法（负数向零），不合 010 原点对称 ⇒ 改显式 floor 除法。GWT-TS-07 用引擎 Core 测试设施 `FCheckScope` 捕获 `checkf`（生产路径仍终止进程）。 |
+| **本层改动 5 份** | ① `04-BACKLOG`：C3 行 → `[已实现]`（附代码路径，`[已验证]` 待用户验收）+ 第四章指针 C3→C4 ② `00-ENTRY` 下一步一句同步 ③ `05-HANDOFF` 第一节加 C3 bullet + 第二节当前批次 + 第四节话术 ④ `20-MODULE/21` §4：`AnjiaoTimeRules` 落点修正 + 注（C4273 导出约束）⑤ 本文件回执。`97-OPEN-S` **零新缺口、无需同步**（L8 回执 2）。`03-TRACEABILITY` **零节点变化、无需重生成**。 |
+| **机械校验（L9）** | `python -X utf8 tools/check.py` 退出码 0（99 份，含未跟踪旁路参考件 `99-资产清单与AI工具建议-2026-11-14.md`——他会话产物、非本批交付、不提交；跨库跳过=本机无需求库）；未上调任何 `max_lines`。 |
+| **追溯回执（L8）** | 本次触碰上游 = `ADR-S-0026`/`0008` + `ARC-TICK`/`ARC-OWNERSHIP` + `61`/`62`/`31`/`13`/`53`（工程落地，零契约签名改动）⇒ 已检查下游落点，0 处需同步。无新 ADR/OPEN（实装回填，不走 L4）。 |
+| **未做（如实记录）** | ① **日历行值全留空**：`DT_GameCalendar` 0 行（季长/区块边长 ⛔`OPEN-0221/0222` 待需求库回填，⛔`OPEN-0008` 归内容导入批）；生产 standalone 启动即断言（设计如此，值回填前不进玩法）。② **到期处理器注册表空**：C3 只建队列与分派骨架，处理器归 B5/B8/B9/B11/B12 填（缺处理器 `checkf` 不静默丢）。③ Game 目标 monolithic 链接受 Installed(Rocket) 引擎限制延续（环境非缺陷，构建标准 = Editor 目标）。④ 两库 push 待用户确认（UE `44cbc6a`、系统层本批）。⑤ **报告项（只报不改）**：需求库 `62` §2.6 `RUN-EXPIRY-ENTRY` 的 Category 取值域仍写"**七成员**"（同行注已言"B8 增 `BUILD`/`PRODUCTION`，B9 校正本行"），C3 按契约 `61` §2.1 实装**八成员**（SPOILAGE/COOLDOWN/BUFF/RESPAWN/BILL/BUILD/PRODUCTION/RECOVERY）——陈旧表述，修订归 B9；另第四十五批所报 `63` §2.5 `damage_type`"十三成员"（`61` §2.4 已 14 成员）延续未修，同归后续文档批。 |
+
 ## 2026-11-14 · 本层第四十五批（C2 数据管线落地：TYP-* RowStruct + DT_* 加载 + 启动期只读快照 · 实装回填批）
 
 | 项 | 内容 |
