@@ -13,9 +13,10 @@
 
 ## 1. 决定（每条都可判定）
 
-### D-1 · 单进程，不做网络/服务分层
-一个游戏进程 = 一个 `UGameInstance` + 若干 `UWorld`。**判定**：工程内不存在任何 server/client 构建目标、不存在 RPC 依赖（`UFUNCTION(Server/Client/NetMulticast)` 出现即为违例）。
+### D-1 · 单进程，不做网络/服务分层（**首版范围·可翻案**，见 `ADR-S-0025`）
+一个游戏进程 = 一个 `UGameInstance` + 若干 `UWorld`。**首版判定**：工程内不存在任何 server/client 构建目标、不存在 RPC 依赖（`UFUNCTION(Server/Client/NetMulticast)` 出现即为**首版**违例）。
 ↑ `可运行必需`。理由：单机搜刮生存，`需/11-world` 的"主世界 + 小世界地牢"双循环是**同一玩家的两个 World**，不是两个进程。
+> 🧭 **多人预留（`ADR-S-0025` D-1）**：多人是已声明未来目标（需求层 `PROJECT-BRIEF` 方向四）。本条"无网络"是**首版范围、非永久禁令**——启用多人时新立 `ADR-S-*` 按服务器权威引入 RPC 即可翻案，不构成违宪。但 `ARC-OWNERSHIP` D-5 唯一 writer 权威（=服务器权威地基）须守住。
 
 ### D-2 · 六个 C++ Module，依赖方向由 `.Build.cs` 强制
 清单与允许依赖 = `ADR-S-0002` 结论 2（`AnjiaoCore` / `AnjiaoSim` / `AnjiaoSave` / `AnjiaoPresentation` / `AnjiaoGame` / `AnjiaoEditor`）。本文件只锁**边界规则**：
@@ -36,7 +37,7 @@
 | `AnjiaoEditor` | Development Editor | 日常开发（在编辑器里跑，热重载） |
 | `AnjiaoGame` | Development Game | 裸跑测试（排除编辑器污染） |
 | `AnjiaoGame` | Shipping Game | 分发/性能基准 |
-**判定**：`.uproject` 的 `Modules[].LoadingPhase` 全部为 `Default`；不存在第三类 Target。
+**首版判定**：`.uproject` 的 `Modules[].LoadingPhase` 全部为 `Default`；不存在第三类 Target。〔🧭 多人预留 `ADR-S-0025` D-1：多人时可加 Server Target，翻案走新 ADR-S，本条非永久禁令〕
 
 ### D-4 · World 划分：主世界一个持久关卡，地牢运行时流送
 - **主世界** = 一个 Persistent Level（`M_Principal`）+ 每个群系一个 Level Instance。**判定**：`M_Principal` 的 World Settings 里 `Is Partitioned = false`。
@@ -56,7 +57,7 @@
 | Mass / ECS、CommonUI、Smart Objects | **关** | 同上 |
 | SQLite Support | **关** | 持久化决定见 `ADR-S-0006` |
 | Modeling Tools Editor | 仅编辑器（不参与打包） | 灰盒建模/占位网格批量生成 |
-**判定**：`.uproject` 的 `Plugins` 白名单外不得出现 `Enabled: true`。
+**首版判定**：`.uproject` 的 `Plugins` 白名单外不得出现 `Enabled: true`。〔🧭 多人预留 `ADR-S-0025` D-1：GAS / Network/Replication 的"关"是**首版范围**，多人时按需开、翻案走新 ADR-S；GAS 与否届时按需求复杂度评估，替换点收敛在 `AnjiaoSim`（`ADR-S-0005` D-3）〕
 
 ### D-6 · 不启用 World Partition（可翻案，但要新立 ADR-S）
 主世界规模 = 单人搜刮生存的首版地图，一个持久关卡 + Level Instance 足够；World Partition 带来的 HLOD/网格配置与提交冲突对单人项目是净负担。

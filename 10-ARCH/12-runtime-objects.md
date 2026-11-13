@@ -24,9 +24,10 @@
 
 **判定**：每个 `RUN-*` 与 `API-*` 实现体必须在模块卡第 4/5 节写明落在哪一级；写不出宿主 = 不许开工。
 
-### D-2 · 跨 World 的只有三种东西
+### D-2 · 跨 World 的只有三种东西（**首版单玩家会话·可翻案**，见 `ADR-S-0025`）
 只有 ① 时间/日历基准 ② 存档会话状态 ③ 内容表与资产绑定快照 允许挂在 `GameInstanceSubsystem`。
-其余一律 World 级或更低。↑ `INT-GAME-DAY`。**判定**：`GameInstanceSubsystem` 子类数量 ≤ 白名单三件 + `MOD-SAV`，超出须走新 `ADR-S`。
+其余一律 World 级或更低。↑ `INT-GAME-DAY`。**首版判定**：`GameInstanceSubsystem` 子类数量 ≤ 白名单三件 + `MOD-SAV`，超出须走新 `ADR-S`。
+> 🧭 **多人预留（`ADR-S-0025` D-1/D-3）**：本白名单按**单玩家会话**定；多人时会话状态按玩家 ID 分身（`RUN-*` 已"逐角色一份以身份寻址"，扩展即可），翻案走新 ADR-S。**D-3 行 ID 寻址/不存 Actor 引用、D-5 唯一 writer 是多人友好地基，永久守住**（`ADR-S-0025` D-2）。
 > 为什么严格：World 级对象在远征切换时被回收，若把模拟状态误挂进程级，会出现"地牢里的怪回到主世界"这类跨循环污染——需求层双循环设计最怕的就是这个。
 
 ### D-3 · 引用规则（GC 三条）
@@ -75,7 +76,7 @@
 |---|---|
 | Actor 自持状态、自 spawn（UE 教程默认写法） | 无权威可言：同一天数被三处各写一次，`INV-04`（净产出闭环）不可测；读档要靠 Actor 自己记得一切 → 返工面最大 |
 | 全部状态挂 `GameInstance`（"反正单机"） | 主世界与地牢互相污染、World 卸载不彻底、内存只增不减 |
-| 用 GAS（GameplayAbilitySystem）承载 buff/专注/冷却 | 学习成本与黑盒化：需求层只要三件事（同型压制 `FORM-STACK-01`、专注互斥 `INT-CONCENTRATION`、单法术 CD `INT-SPELL-COOLDOWN`）→ 自研最小实现可控。代价 = 将来若接 GAS 需重写 `MOD-MGC`/`MOD-FOOD` 的 buff 层，故用 `TYP-BUFF` 抽象隔离（见 `ADR-S-0005`） |
+| 用 GAS（GameplayAbilitySystem）承载 buff/专注/冷却 | 学习成本与黑盒化：需求层只要三件事（同型压制 `FORM-STACK-01`、专注互斥 `INT-CONCENTRATION`、单法术 CD `INT-SPELL-COOLDOWN`）→ 自研最小实现可控。代价 = 将来若接 GAS 需重写 `MOD-MGC`/`MOD-FOOD` 的 buff 层，故用 `TYP-BUFF` 抽象隔离（见 `ADR-S-0005`）。〔🧭 **首版范围·非永久禁令**：多人是未来目标，届时 GAS 与否按需求评估、替换点收敛 `AnjiaoSim`，见 `ADR-S-0025` D-3〕 |
 | 用 Mass/ECS 承载生物群体 | 单人游戏的同屏数量级不需要；调试可见性差 |
 | 存档直接序列化 UObject 图 | 引擎官方即不推荐：引用重建不可控，且违 D-7 |
 

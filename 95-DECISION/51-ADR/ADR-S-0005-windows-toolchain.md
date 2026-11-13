@@ -56,12 +56,13 @@
 
 **开**：Enhanced Input（`MOD-INP` 唯一输入入口）· Nanite / Lumen（灰盒零成本）· MetaSounds（音频唯一路径）· Modeling Tools Editor（仅编辑器，批量生成灰盒）· Unreal Insights（Trace Service）。
 **关**：World Partition（见 `ADR-S-0002`/`ARC-TOPOLOGY` D-6）· GAS · Mass · CommonUI · Smart Objects · SQLite Support（见 `ADR-S-0006`）· 任何 Network/Replication 相关（`ARC-TOPOLOGY` D-1）。
-**判定**：`.uproject` 的 `Plugins` 出现白名单外 `Enabled: true` → 违规，走新 `ADR-S`。
+**首版判定**：`.uproject` 的 `Plugins` 出现白名单外 `Enabled: true` → 违规，走新 `ADR-S`。
+> 🧭 **多人预留（`ADR-S-0025`）**：上述"关"是**首版范围、非永久禁令**。多人是已声明未来目标（需求层 `PROJECT-BRIEF` 方向四），届时 GAS/Network 按需开、翻案走新 ADR-S；GAS 替换点收敛在 `AnjiaoSim`（D-3）。
 
 ### D-3 · 外部依赖 = 零（并给出隔离缝）
 
 首版**不引入任何第三方 C++ 模块、不引入 GAS**。为让"将来反悔"不至于重写：
-- buff/专注/冷却全部经 `TYP-BUFF` 与 `API-MGC-*`/`API-FOOD-*` 走，实现只在 `AnjiaoSim`。若将来接 GAS，替换点收敛在这一个 Module。
+- buff/专注/冷却全部经 `TYP-BUFF` 与 `API-MGC-*`/`API-FOOD-*` 走，实现只在 `AnjiaoSim`。若将来接 GAS，替换点收敛在这一个 Module。〔🧭 多人预留：这条隔离缝正是为未来多人/GAS 留的口子，详见 `ADR-S-0024` D-3；首版不实现，但替换点不得被后续批次破坏〕
 - 一切随机经 `API-CHT-DIE`（`↑ INT-DIE-ROLL`、`INV-01`）；因此"引入第三方 RNG 库"从依赖问题降级为**根本不许出现的写法**。
 
 ### D-4 · 仓库与校验
