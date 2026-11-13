@@ -7,6 +7,18 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-13 · 本层第四十二批（B18 尾巴落地：Anjiao UE5.8 工程仓库 + LFS + 冒烟 · 运行数据/实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **实装回填批**（非契约批）：Windows 侧交 B18 剩余尾巴（工程仓库 + LFS + 冒烟，`ADR-S-0026` D-4 并入 C1 的工程段）。用户本会话拍板"只做 B18 尾巴"。**零游戏规则/数值/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 9。 |
+| **上游锚点** | `ADR-S-0005` D-1/D-4（三库同账号 + 工具链）· `ADR-S-0002` 结论2/§3（六 Module 依赖方向 + 目录/`.gitignore`）· `10-ARCH/17` §2-3/§5（安装验证 + 仓库初始化 + 冒烟）· `ARC-TOPOLOGY` B-1~B-5/D-3/D-5（边界/构建目标/插件白名单）· `GWT-TOOL-01/02` |
+| **UE 工程交付（Windows 侧，非本库）** | 新建 `D:/Unreal Projects/Anjiao`：`Anjiao.uproject`（5.8、6 Module `LoadingPhase` Default、插件白名单 `EnhancedInput`/`Metasound`/`ModelingToolsEditorMode`；Insights 引擎自带不入插件）+ 六 Module `.Build.cs`（依赖方向照 `ADR-S-0002`，B-1~B-5 编译期边界）+ 两档 Target（Editor 不进 Game，B-5）+ Config 三 ini + Content 五目录。`git init` + LFS 跟踪 10 类二进制（指针过滤实测）+ `.gitignore` 排构建产物。**冒烟** `Build.bat AnjiaoEditor Win64 Development` Result: Succeeded（UBT 自动优选 MSVC 14.50.35717 + SDK 10.0.26100.0），六 DLL 产出 ⇒ `GWT-TOOL-01`。UE 仓库 `anjiao-qiusheng-ue`（GitHub `xlf2751510672-prog`，私有）初始提交 `a538f80`。 |
+| **本层改动 4 份 + 03 重生成** | ① `04-BACKLOG`：B18 行 → ✅ 已完成（工程段交，`BuildCookRun` 留 C1）；C1 行 → 工程段已交、装配根+判据待后续（不整批转正）② `00-ENTRY` 下一步一句同步 ③ `05-HANDOFF` 第一节快照 + 第二节 B18 行 + 第四节话术 ④ 本文件回执。`03-TRACEABILITY` 由 `--trace` 重生成。 |
+| **机械校验（L9）** | `python -X utf8 tools/check.py` 退出码 0；未上调任何 `max_lines`。 |
+| **追溯回执（L8）** | 本次触碰上游 = `ADR-S-0005`/`0002`/`0026` + `ARC-TOPOLOGY`（工程落地，零契约签名改动）⇒ 已检查下游落点，0 处需同步。无新 ADR/OPEN（运行数据/实装回填，不走 L4）。 |
+| **未做（如实记录）** | ① C1 装配根代码 + B-1~B-5/D-7/GWT-TOPO-02 自动化判据（用户选"只做 B18 尾巴"）；② `BuildCookRun` 打包冒烟 / `Scripts/smoke.ps1`（留 C1 后续）；③ `10-ARCH/17` §2 失效 `Build.bat -version` 行 + utf8 坑修订（属 Mac 侧文档修订，已在 `ADR-S-0005` 留痕）；④ UE 远端 push 因 `github.com:443` 本机网络超时暂挂（仓库已建、本地提交就绪；`api.github.com` 通、按红线未设代理），待网络恢复或用户给走法。 |
+
 ## 2026-11-13 · 本层第四十一批（第三层代码实装排期：C1~C12 · ADR-S-0026）
 
 | 项 | 内容 |
