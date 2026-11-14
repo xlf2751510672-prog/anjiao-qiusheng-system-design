@@ -31,7 +31,7 @@
 - **报告项**：① ~~**B7 遗留（仍在）**：`DT_SaveCfg` 只在 `10-ARCH/15:225` 被引用、全库无 RowStruct 形状（不计入十一张技术配置表）~~ **B16 已补 `SAVE-GATE-*` 形状、报告项闭合**（`63:31` 留痕，技术配置表十三张；第三十六批同步）。② 消耗品效果扩展表（`41-consumables`）列集待需求层下一版立项，仍归 `OPEN-0008` 承载。③ ~~R 组两接缝 `OPEN-0239`/`0240`、S 组三接缝 `OPEN-0241`/`0242`/`0243` 均 [待系统设计]~~ **均已决**（需求库第三十一批 `ADR-0030` D-14/D-15/D-1/D-2/D-3，本层只填表或补守卫；第三十六批同步）。
 - **首版验收报告项**：~~`INT-SAVE` 硬规则①「战斗中禁止存档」首版只覆盖下界~~ → **B14 已关闭**（战斗态完整判据写实：`API-INP-005` 三锚点进入 + 最后锚点后脱战、`API-INP-007` 锚点直调、`SEC-INP` 7→8，`ADR-S-0021` D-4；脱战秒数 `[初值]` 待校准 `OPEN-0008`、「敌对」筛选 ⛔`INT-HOSTILITY` 占位）。CW 失温四档后果 `OPEN-0229`（首版验收口径第一条，后果侧归 B9）。
 - **用户侧待办（不是决策）**：B18 = 在家里 Windows 跑 `10-ARCH/17` 第 2 节校验并回填 `ADR-S-0005` D-1（**已回填**）；**工程仓库 + LFS + 冒烟第四十二批已交**（UE `a538f80`）；**装配根 + 拓扑判据第四十四批已交**（UE `c231998`，C1 `[已实现]`、`BuildCookRun` 留后续）；IDE 钉值已由用户 2026-11-13 改判为 **VS 2026 18.0+**（`ADR-S-0024`），本机 VS 2026 18.11 + MSVC 14.50.35717 已合规、无需改装 VS 2022。
-- **Windows 工具链新增（用户授权编辑器工具侧 · 第四十三批补记）**：UE 原生 MCP 服务 `http://127.0.0.1:8000/mcp`（端口 8000、路径 `/mcp`、loopback 仅本机）+ **VibeUE 插件已装并冒烟**（37 toolsets、顶层 `execute_python_code` 主力）；`.uproject` = 白名单三 + 用户 MCP 三 + VibeUE 共七插件、UTF-8 无 BOM（UE 库 `0f3e0f8`）。**用户主动操作、已裁定保留，新会话不得还原/擅自增删**；VibeUE 编辑器依赖（StateTree/Niagara 等）属工具侧、不计运行时白名单违例，各 `.Build.cs` 不得引用；编辑器工具豁免是否登记 `ADR-S-0005` 留收口走决策。连接与能力明细见项目记忆 `ue-mcp-vibeue.md`。
+- **Windows 工具链新增（用户授权编辑器工具侧 · 第四十三批补记）**：UE 原生 MCP 服务 `http://127.0.0.1:8000/mcp`（端口 8000、路径 `/mcp`、loopback 仅本机）+ **VibeUE 插件已装并冒烟**（37 toolsets、顶层 `execute_python_code` 主力）；`.uproject` = 白名单三 + 用户 MCP 三 + VibeUE 共七插件、UTF-8 无 BOM（UE 库 `0f3e0f8`）。**用户主动操作、已裁定保留，新会话不得还原/擅自增删**；VibeUE 编辑器依赖（StateTree/Niagara 等）属工具侧、不计运行时白名单违例，各 `.Build.cs` 不得引用；**2026-11-14 用户裁定：这些插件与 MCP 服务可自由使用（代码写后进编辑器验证、若有蓝图可操作蓝图），无需按次确认；豁免已登记 `ADR-S-0005` D-2 注，使用边界见 `10-ARCH/17` 第 10 节**。连接与能力明细见项目记忆。
 - **C1 剩余段已交（第四十四批 · 实装回填）**：装配根 `AnjiaoAssemblyRoot`（D-7 唯一装配点，C1 绑定表空=接缝留空 L3）+ Core 服务注册（进程/世界双作用域，UObject 弱引用 + 非 UObject `TSharedPtr<void>`）+ GameMode/GameInstance 接线 + `M_Principal.umap`（LFS，`IsPartitioned=false`）+ `Scripts/topo_check.py`（B-1~B-5/D-7/GWT-TOPO-02/D-4 八判据退出码 0）；Editor 目标 `Build.bat` Succeeded、PIE 冒烟证世界装配根执行。UE `c231998`，C1 `[已实现]`（`[已验证]` 待用户验收）。**Game 目标 monolithic 链接受 Installed(Rocket) 引擎缺 `UnrealGame` `.lib` 限制（环境非缺陷）、`BuildCookRun` 留后续**；进程作用域仅 standalone 触发（PIE 用编辑器 GameInstance）。
 - **C2 数据管线已交（第四十五批 · 实装回填）**：Core 九头（枚举四组 + 七业务 RowStruct 93 字段 + 绑定 14 字段 + 骰子表达式 + 只读快照）+ Sim `UAnjiaoContentSubsystem`（SEQ-BOOT B2~B5 启动期一次成型、`IAnjiaoContentApi` 九条 const 只读口、缺值报号不猜值）+ 装配根单点绑 `ContentSnapshot`（D-7）+ **8 张空 `DT_*` 形状载体**（LFS、**行值留空归内容导入批次**）+ `Scripts/data_check.py`；同批修 C1 接线（`GameInstanceClass` 归 `GameMapsSettings`，引擎源码查证）。UE `9240dbb`，C2 `[已实现]`（`[已验证]` 待用户验收）。判据 = topo 8/8 + data 9/9（`GWT-DATA-01/02/04/06`）+ Build Succeeded + **standalone 冒烟证快照成型 ⇒ C1 遗留③闭合**。**报告项（只报不改）**：`63` §2.5 damage_type 仍写"十三成员"、`61` 已 14 成员，陈旧表述归后续文档批。下一批 = C3。
 - **C3 时钟/空间基准 + 日节拍已交（第四十六批 · 实装回填）**：Core `AnjiaoTimeRules` 纯函数集 + `AnjiaoUnitScaleProvider` 唯一换算出口（C4273 导出约束 ⇒ 均落 Core，`21` §4 已修正）+ Sim `UAnjiaoClockSubsystem`（进程级，单 int64 `SimSeconds` + 四 JOB + 到期队列 64/帧）/ `UAnjiaoWorldIndexSubsystem`（World 级区块索引，哑世界优雅跳过）+ 装配根 D-7 单点补两绑定 + `DT_GameCalendar` 空表载体（LFS，行值留空 ⛔OPEN-0221/0222）+ `Scripts/wrl_check.py`；UE `44cbc6a`，C3 `[已实现]`（`[已验证]` 待用户验收）。判据 = **`GWT-TICK-02`** + 12/12 自动化 + wrl 11/11 + topo 8/8 + data 9/9 + Build Succeeded + standalone 冒烟证空日历启动断言（GWT-WRL-07 生产半）。**报告项（只报不改）**：`62` §2.6 到期 Category"七成员"陈旧（C3 实装八成员、修订归 B9）；`63` §2.5 damage_type"十三成员"承第四十五批。下一批 = C4。
@@ -52,7 +52,7 @@
 | ~~**B16** 第四层派生~~ **✅ 已交** | `60-DATA-MODEL/74`（`DB-SLOT`/`DB-INDEX`/`DB-SETTINGS` + 187 字段对账 + `DT_SaveCfg` 形状）+ `ADR-S-0023`；**实装 `MOD-SAV` 时以它为输入面** | 本层已完成 |
 | **B17** 资产替换队列 | 灰盒 L1 → 正式 L2/L3，分六波；每波 diff = `.uasset` + `TAB-ASSETS` 一行 + 台账一行，**无逻辑/数值改动** | 贯穿，Windows 侧 |
 | ~~**B18** Windows 工作站落地~~ ✅ **已完成** | 十三行实测列已填（第三十八批）；IDE 改判 `ADR-S-0024`。**工程仓库 + LFS + Build.bat 冒烟第四十二批交**（UE `a538f80`，六 Module）；**装配根 + 拓扑判据 C1 第四十四批交**（UE `c231998`）；`BuildCookRun` 留后续 | 工程段 + 装配根交，余 **C4~C12** |
-| **Windows 工具链 MCP+VibeUE** ✅ 已装（第四十三批补记） | UE 原生 MCP `127.0.0.1:8000/mcp` + VibeUE 37 toolsets（`execute_python_code` 主力／PerformanceService 性能分析）；内容导入批次配置表导入、B17 资产替换可走此路（C2 八张空表即经此建）；**用户授权编辑器工具侧、不得还原**；运行时白名单不变 | 贯穿，Windows 侧 |
+| **Windows 工具链 MCP+VibeUE** ✅ 已装（第四十三批补记） | UE 原生 MCP `127.0.0.1:8000/mcp` + VibeUE 37 toolsets（`execute_python_code` 主力／PerformanceService 性能分析）；内容导入批次配置表导入、B17 资产替换可走此路（C2 八张空表即经此建）；**用户授权自由使用（2026-11-14：代码写后验证、若有蓝图可操作）、不得还原**；运行时白名单不变 | 贯穿，Windows 侧 |
 | **内容导入批次** | **十三张**技术配置表行值（含 B16 新补形状的 `DT_SaveCfg`）+ 七类业务表行数据 → `DT_*` 资产生成（⛔`OPEN-0008`/`OPEN-0016`/`OPEN-0019` 等行值接缝在此关闭） | Windows 侧 |
 
 > **实装期可同批补的两项**（均已决、非缺口）：① **冷却段写入**（`OPEN-0237` 已决：间隔=冷却、执行独立、乘法式成立；B14/B15 均未写 `CooldownEndByAction`）② **`TYP-DAMAGE-TYPE` 第 14 类「内部衰竭」**（`OPEN-0228` 已决，周期性状态扣血的类型实参，留 B4/B10 执行）。
@@ -60,7 +60,7 @@
 
 ## 三、每次会话都生效的红线
 
-1. **分工**：MacBook 只处理文档，**不装 UE、不碰 `.uasset`**；代码/资产/构建只在家里的 Windows 做。
+1. **分工（2026-11-14 改判）**：家里 Windows 全能——文档、代码、资产、构建都可处理；MacBook 外出只处理文档，**不装 UE、不碰 `.uasset`**。跨设备唯一事实源是 Git。
 1b. **多人预留（`ADR-S-0025`）**：多人是未来目标、首版单人不变。"无网络/无 GAS"是首版范围·可翻案（非永久禁令）；唯一 writer/行 ID 寻址/确定性随机/模拟表现分离/buff 抽象是多人地基须守住。实装不得把首版范围当永久红线，也不得借留口子破坏地基。
 2. **不代决**：需求层非 `[已定]` 处只留接缝 + `⛔OPEN-*`（L3）；发现缺口走 L4 三步——回需求库 `52-OPEN` 登记（提出方=系统设计层）→ `97-OPEN-S` 镜像 → 报告用户，**绝不在本层裁决**；本层不得新增 `INT-*`（L10）。
 3. **不重抄**：数值一律 `↑ INT-*` 引用（L1），复述需 `[技术值]` + ADR。
@@ -71,7 +71,7 @@
 ## 四、下次开场话术（复制下面整段给新会话）
 
 ```
-继续《暗窖求生》C5。本机 Windows 只做代码（Mac 只文档）；UE 工程 D:/Unreal Projects/Anjiao（UE 5.8.4，六 Module Core/Sim/Save/Presentation/Game/Editor）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。GitHub 用 gh CLI（xlf2751510672-prog），勿用 GitHub MCP。
+继续《暗窖求生》C5。本机 Windows 文档与代码都可处理（Mac 外出只文档）；UE 工程 D:/Unreal Projects/Anjiao（UE 5.8.4，六 Module Core/Sim/Save/Presentation/Game/Editor）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。GitHub 用 gh CLI（xlf2751510672-prog），勿用 GitHub MCP。
 
 进度：C1~C4 已实现并 push（UE a34e410 / 文档 7a31da4），[已验证] 待我验收。本次只做 C5★红线 MOD-CHT，不顺手做 C6+。先按顺序只读、禁止整库读入：① 00-ENTRY → 05-HANDOFF → 04-BACKLOG 第二之二章 C5 行；② C5 施工包 20-MODULE/23-combat + 30-CONTRACT/33-dice-damage + 10-ARCH/16-determinism-rng 及其 GWT 小节；③ 需要规则细节才读需求库对应小节。范围/锚点/判据以 04-BACKLOG C5 行为准（GWT-CHT-01/02/06/07/09，复用既有 GWT 不新编）。
 

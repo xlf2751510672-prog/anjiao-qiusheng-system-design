@@ -8,11 +8,11 @@
   blocks="-"
 -->
 
-**状态**：已接受（用户 2026-11-10 指示"按你的推荐实现"，技术选型由助手定，用户只需在装机器时回填实际版本号） ｜ **日期**：2026-11-10 ｜ **决策人**：用户 ｜ **执行**：助手
+**状态**：已接受（用户 2026-11-10 指示"按你的推荐实现"，技术选型由助手定，用户只需在装机器时回填实际版本号） ｜ **日期**：2026-11-10 ｜ **决策人**：用户 ｜ **执行**：助手 ｜ **2026-11-14 改判**：设备分工放宽 + 编辑器工具豁免登记（用户裁定，见 D-2 注 / D-4）
 
 ## 背景
 
-用户实况：**MacBook 的 Qoder 只处理文档，家里 Windows 的 Qoder 处理代码**，已定技术栈方向 = 虚幻引擎 5 + Visual Studio + Windows 工具链。`ADR-S-0002` 只钉了"工程怎么长"，没钉"机器上装什么、允许引什么第三方"。
+用户实况：**MacBook 的 Qoder 只处理文档，家里 Windows 的 Qoder 处理代码**（2026-11-14 改判：家里 Windows 文档与代码都可处理，MacBook 外出只文档），已定技术栈方向 = 虚幻引擎 5 + Visual Studio + Windows 工具链。`ADR-S-0002` 只钉了"工程怎么长"，没钉"机器上装什么、允许引什么第三方"。
 本层若不写死这条，实装会话会自行引入插件/库（GAS、SQLite、Marketplace 资产包……），每一个都是"改 A 崩 B"的新来源，且单人项目无法承担依赖治理成本。
 另：用户明确自述"不了解这方面，按你的建议" → **选型必须可解释、可回滚、默认零外部依赖**。
 
@@ -58,6 +58,7 @@
 **关**：World Partition（见 `ADR-S-0002`/`ARC-TOPOLOGY` D-6）· GAS · Mass · CommonUI · Smart Objects · SQLite Support（见 `ADR-S-0006`）· 任何 Network/Replication 相关（`ARC-TOPOLOGY` D-1）。
 **首版判定**：`.uproject` 的 `Plugins` 出现白名单外 `Enabled: true` → 违规，走新 `ADR-S`。
 > 🧭 **多人预留（`ADR-S-0025`）**：上述"关"是**首版范围、非永久禁令**。多人是已声明未来目标（需求层 `PROJECT-BRIEF` 方向四），届时 GAS/Network 按需开、翻案走新 ADR-S；GAS 替换点收敛在 `AnjiaoSim`（D-3）。
+> 🔧 **编辑器工具豁免（用户 2026-11-14 裁定登记，关闭第四十三批"豁免是否登记"待决）**：`ModelContextProtocol` / `MCPClientToolset` / `AllToolsets` / `VibeUE` 四插件与 UE 原生 MCP 服务（`127.0.0.1:8000/mcp`，仅本机回环）属**编辑器工具侧**，用户授权助手在本项目**自由使用、无需按次确认**（代码写后进编辑器验证是否跑通；若本作存在蓝图，可经插件在编辑器内操作蓝图）。它们不进上述运行时白名单，各 `.Build.cs` 不得引用、打包不得依赖；使用边界见 `10-ARCH/17` 第 10 节。
 
 ### D-3 · 外部依赖 = 零（并给出隔离缝）
 
@@ -68,7 +69,7 @@
 ### D-4 · 仓库与校验
 
 - 两个文档库 + 一个 UE 工程 = **三个私有仓库**，全部 GitHub：`anjiao-qiusheng-design`（需求层，已存在）、`anjiao-qiusheng-system-design`（本层，已存在）、`anjiao-qiusheng-ue`（工程，B18 在 Windows 侧建）。
-- 文档改动在 **MacBook** 提交推送；代码与资产在 **Windows** 提交推送；`.uasset`/`.umap` 走 LFS。
+- 文档改动**两台机器都可**提交推送（2026-11-14 改判：家里 Windows 也可处理文档，原"只在 MacBook"作废）；代码与资产在 **Windows** 提交推送；`.uasset`/`.umap` 走 LFS。
 - **不做远端 CI**（单人项目，UE 的 Windows CI runner 配置成本高于收益）。替代 = 本地两道钩子：① `tools/check.py`（文档，Mac 与 Windows 都能跑）② 一次 `BuildCookRun` 冒烟（Windows，见 `10-ARCH/17` 第 5 节脚本）。
 - 需求层 P4 计划（文档迁入 `<UE 工程>/docs/`）**保持不变**：届时两库以子目录进入工程仓库，本层的 `需/` 前缀路径同步改写（新立 `ADR-S-*` 执行，不在本 ADR 里提前做）。
 

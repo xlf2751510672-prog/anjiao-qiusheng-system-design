@@ -9,7 +9,7 @@
 -->
 
 > 状态：`[契约已定]`（2026-11-10 · B1）。决策理由与备选比较记在 `ADR-S-0002`；**本文件是该决定的现状契约**，不重抄 ADR 的表，只写"边界规则 + 可判定条件"。
-> 分工实况（用户 2026-11-10 口述）：MacBook 只写文档，家里 Windows 写代码 → 本拓扑的一切构建假设**只在 Windows 上成立**，工具链清单见 `10-ARCH/17`。
+> 分工实况（用户 2026-11-10 口述，2026-11-14 改判）：原 MacBook 只写文档、家里 Windows 写代码；**现家里 Windows 文档与代码都可处理**，MacBook 外出只文档 → 本拓扑的一切构建假设**只在 Windows 上成立**，工具链清单见 `10-ARCH/17`。
 
 ## 1. 决定（每条都可判定）
 
@@ -57,7 +57,7 @@
 | Mass / ECS、CommonUI、Smart Objects | **关** | 同上 |
 | SQLite Support | **关** | 持久化决定见 `ADR-S-0006` |
 | Modeling Tools Editor | 仅编辑器（不参与打包） | 灰盒建模/占位网格批量生成 |
-**首版判定**：`.uproject` 的 `Plugins` 白名单外不得出现 `Enabled: true`。〔🧭 多人预留 `ADR-S-0025` D-1：GAS / Network/Replication 的"关"是**首版范围**，多人时按需开、翻案走新 ADR-S；GAS 与否届时按需求复杂度评估，替换点收敛在 `AnjiaoSim`（`ADR-S-0005` D-3）〕
+**首版判定**：`.uproject` 的 `Plugins` 白名单外不得出现 `Enabled: true`。〔🧭 多人预留 `ADR-S-0025` D-1：GAS / Network/Replication 的"关"是**首版范围**，多人时按需开、翻案走新 ADR-S；GAS 与否届时按需求复杂度评估，替换点收敛在 `AnjiaoSim`（`ADR-S-0005` D-3）〕〔🔧 编辑器工具豁免（2026-11-14 登记）：`ModelContextProtocol`/`MCPClientToolset`/`AllToolsets`/`VibeUE` 四插件属工具侧豁免、用户授权自由使用，不计运行时白名单违例；各 `.Build.cs` 不得引用，见 `ADR-S-0005` D-2 注与 `10-ARCH/17` 第 10 节〕
 
 ### D-6 · 不启用 World Partition（可翻案，但要新立 ADR-S）
 主世界规模 = 单人搜刮生存的首版地图，一个持久关卡 + Level Instance 足够；World Partition 带来的 HLOD/网格配置与提交冲突对单人项目是净负担。

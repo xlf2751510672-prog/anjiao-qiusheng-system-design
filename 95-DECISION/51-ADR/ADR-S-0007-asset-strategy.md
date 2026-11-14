@@ -91,6 +91,8 @@ Content/
 | **助手/Qoder** | Windows | 跑校验 → Blender 后处理（如需）→ 导入 `Content/Art/` → 建材质 → **改绑定表一行** → 跑 `tools/check.py` + 冒烟构建 → 台账更新一档 |
 | **助手/Qoder** | MacBook | 只改文档：台账/接缝/CHANGELOG，不碰资产 |
 
+> **2026-11-14 改判**：家里 Windows 文档与代码/资产都可处理——文档工作（台账/接缝/CHANGELOG）也可在 Windows 直接做并提交；上表 MacBook 行仅适用外出文档场景。
+
 **判定**：一次替换的 diff = 一个 `.uasset`（LFS）+ 绑定表一行 + 台账一行。diff 里出现逻辑代码或数值改动 = 违规（说明替换越界）。
 
 ### D-7 · 台账即进度（本 ADR 的最终目的）
