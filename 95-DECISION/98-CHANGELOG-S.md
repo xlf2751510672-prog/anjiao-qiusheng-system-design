@@ -7,6 +7,21 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-14 · 本层第五十批（C5 MOD-CHT 落地：骰子唯一入口 + 伤害六步管线 + 叠加统一服务 · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **实装回填批**（第三层代码 C5★红线）：`MOD-CHT` 八条 `API-CHT-*` + 两条 `EVT-CHT-*` 全数实装（`API-CHT-006` 按 `OPEN-0224` 已决五条暴击写实）。**零游戏规则/数值/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 9。UE `98d8384`（23 文件 +2615）。 |
+| **上游锚点** | `INT-DIE-ROLL` `INT-DAMAGE-PIPELINE` `FORM-STACK-01` `INT-AC` `INT-PROFICIENCY` `INT-DAMAGE-TYPE` · **INV-01/02** · `ADR-S-0010`（D-1~D-7）· `ADR-S-0026`（C5 行）· `30-CONTRACT/33` · `10-ARCH/16`（ARC-RNG）· `60-DATA-MODEL/65`。 |
+| **代码交付（UE 98d8384）** | **Core**：`AnjiaoCombatEnums.h` 补八组枚举（RNG 域/优劣势来源/减免类别/渠道/来源分类/叠加种类/结算结果/跨零方向）· `AnjiaoCombatState.h`（`RUN-RNG-STREAMS`/`VITALS`/`MITIGATIONS` + 叠加/攻击/事件载荷，字段照 `65`）· `AnjiaoCombatCfgRow.h`（`DT_CombatCfg` 形状）· `AnjiaoStackRules.h/.cpp`（API-CHT-001/002/003 纯函数，全库唯一池内取最高）· `AnjiaoCombatApi.h`（`IAnjiaoDiceApi`/`IAnjiaoDamageableApi`/`IAnjiaoCombatApi` + 2 EVT）。**Sim**：`FAnjiaoDiceService`（非 UObject，分域 SplitMix64 + 拒绝采样，唯一随机点 INV-01）· `UAnjiaoDamageableComponent`（Actor 级，HP 唯一 writer + 减免注入 + 六步管线 INV-02，INTERNAL_FAILURE 四步不减免）· `UAnjiaoCombatSubsystem`（World 级，API-CHT-006 暴击五条 + 受检加载）· `AnjiaoCombatCfgView.h`。**接线**：装配根 D-7 补 `CombatDice`/`CombatService` 两绑定 · C4 角色注册接 `StackResolver`（HealSink/DamageSink 条件式待 B15）。**资产**：`DT_CombatCfg.uasset` 空表载体（LFS，0 行 ⛔OPEN-0008，经 MCP `DataTableFactory`+`static_struct` 建）。**测试/脚本**：`AnjiaoCombatTests.cpp`（12 自动化）· `cht_check.py`（6 静态）· `mcp_call.py`/`c5_*.py`（编辑器工具侧）。 |
+| **判据实证** | **36/36 自动化**（C5 战斗 12：`GWT-CHT-01/04/05/06/07×2/09` + `GWT-RNG-01/02/03/04/06`；C3 世界 12 + C4 角色 12 回归）；`cht_check` 6/6（`GWT-CHT-01/02/06/08/09` 静态半）+ `topo` 8/8 + `data` 9/9 + `wrl` 11/11 + `chr` 5/5；Editor 目标 `Build.bat` Succeeded；PIE 冒烟证进程装配根（C2 快照成型）+ 上游空日历闸门先挡（同 C4，C5 boot 断言由 `GWT-CHT-07` 夹具证）。收工判据 `GWT-CHT-01/02/06/07/09` 全过。 |
+| **[技术值]（记本批）** | ① `AnjiaoStackRules` 落 Core（C4273 导出约束，同 `21`/`22` §4 修正手法）② AC 其他加值池名 `AC_OTHER`、属性修改器池名 `ABILITY_%d`（FName 承载不建池枚举）③ 攻击组装（攻击者总加值+伤害骰+固定加值）与目标 AC 经 `TFunction` 接缝（C8/B15/内容依赖，未绑定断言，同 C4 LevelResolver）④ `FAnjiaoDamageRequest` 补 `TargetInstanceId`+`TargetRowId` 两列（管线目标寻址，行 ID+实例号，`65` §2.6 字段表待同步）⑤ 空叠加比率单位元 1000、加值同值决胜时刻较新→SourceId 字典序大 ⑥ 骰子算法 SplitMix64 变体 + Lemire 拒绝采样（ARC-RNG [技术值]）。 |
+| **编辑器工具侧（用户 2026-11-14 授权）** | MCP+VibeUE 自由使用（`10-ARCH/17` 第 10 节）：建表经 `execute_python_code`；跑自动化经 `AutomationTestToolset.RunTestsByFilter`（控制器后端，绕后台帧率门槛——`Automation RunTests` 控制台命令在后台 3 FPS 卡 `FWaitForInteractiveFrameRate`，工具集后端不受此限）；PIE 冒烟经 `editor_play_simulate`。临时探测脚本 `c5_discover.py` 未提交。 |
+| **实装期修复（测试夹具，非生产逻辑）** | ① `FCheckScope` 用消息字符串构造 + `GetCount()`（非 `(this,n)`）② 指针数组排序用 `Algo::Sort`（`TArray::Sort` 的 `TDereferenceWrapper` 会解引用指针元素）③ `InitializeWithConfigForTest` 补建骰子服务（`NewObject` 直构子系统不走 `Initialize`）④ `GWT-CHT-05` 改用 `RestoreMitigations` 构造显式决胜键（`InjectMitigation` 按当前时钟盖戳会覆盖夹具 At 值）⑤ 暴击测试目标 HP 须 ≤ 上限夹具、每次攻击后回满保证样本有效。 |
+| **追溯回执（L8）** | 触碰上游 = `30-CONTRACT/33` 八条 API + 2 EVT 定义体（实装，签名零改动）；下游落点 = `04-BACKLOG` C5 行 `[已实现]` + 第四章指针 C5→C6 · `00-ENTRY` 当前批次 · `05-HANDOFF` 第一节 C5 bullet + 第二节当前批次 + 第四节话术 C6 · 本回执。`03-TRACEABILITY` 零节点变化。无新 ADR/OPEN。 |
+| **报告项（只报不改）** | ① `23` §4 宿主表 StackRules 原写「Core 声明 + Sim 实现」与 C4273 落点不符（同 `21`/`22` §4 修正手法，待文档批）② `65` §2.6 伤害请求字段表未列目标寻址两列（C5 补 `TargetInstanceId`/`TargetRowId`，待文档批同步）③ 承第四十七批：`61` 行 144 + `22` §8 OPEN-0223 陈旧、`62` §2.11 Numer/Denum 口径。 |
+| **未做（如实记录）** | `CRIT-*`/`HP-TERM-STR` 行值 ⛔OPEN-0008/0225 归内容导入批；`MITIG-*`/`TRUNC-*` 首版空集（OPEN-0226/0227 ✅）；HealSink/DamageSink 生产宿主待 B15 创建链；攻击组装/目标 AC 接缝待 C8/B15；`[已验证]` 待用户验收；UE 库与系统层 push 待用户确认。 |
+
 ## 2026-11-14 · 本层第四十九批（治理批：设备分工放宽 + 编辑器工具豁免登记）
 
 | 项 | 内容 |

@@ -36,6 +36,7 @@
 - **C2 数据管线已交（第四十五批 · 实装回填）**：Core 九头（枚举四组 + 七业务 RowStruct 93 字段 + 绑定 14 字段 + 骰子表达式 + 只读快照）+ Sim `UAnjiaoContentSubsystem`（SEQ-BOOT B2~B5 启动期一次成型、`IAnjiaoContentApi` 九条 const 只读口、缺值报号不猜值）+ 装配根单点绑 `ContentSnapshot`（D-7）+ **8 张空 `DT_*` 形状载体**（LFS、**行值留空归内容导入批次**）+ `Scripts/data_check.py`；同批修 C1 接线（`GameInstanceClass` 归 `GameMapsSettings`，引擎源码查证）。UE `9240dbb`，C2 `[已实现]`（`[已验证]` 待用户验收）。判据 = topo 8/8 + data 9/9（`GWT-DATA-01/02/04/06`）+ Build Succeeded + **standalone 冒烟证快照成型 ⇒ C1 遗留③闭合**。**报告项（只报不改）**：`63` §2.5 damage_type 仍写"十三成员"、`61` 已 14 成员，陈旧表述归后续文档批。下一批 = C3。
 - **C3 时钟/空间基准 + 日节拍已交（第四十六批 · 实装回填）**：Core `AnjiaoTimeRules` 纯函数集 + `AnjiaoUnitScaleProvider` 唯一换算出口（C4273 导出约束 ⇒ 均落 Core，`21` §4 已修正）+ Sim `UAnjiaoClockSubsystem`（进程级，单 int64 `SimSeconds` + 四 JOB + 到期队列 64/帧）/ `UAnjiaoWorldIndexSubsystem`（World 级区块索引，哑世界优雅跳过）+ 装配根 D-7 单点补两绑定 + `DT_GameCalendar` 空表载体（LFS，行值留空 ⛔OPEN-0221/0222）+ `Scripts/wrl_check.py`；UE `44cbc6a`，C3 `[已实现]`（`[已验证]` 待用户验收）。判据 = **`GWT-TICK-02`** + 12/12 自动化 + wrl 11/11 + topo 8/8 + data 9/9 + Build Succeeded + standalone 冒烟证空日历启动断言（GWT-WRL-07 生产半）。**报告项（只报不改）**：`62` §2.6 到期 Category"七成员"陈旧（C3 实装八成员、修订归 B9）；`63` §2.5 damage_type"十三成员"承第四十五批。下一批 = C4。
 - **C4 属性/三压力已交（第四十七批 · 实装回填）**：Core `AnjiaoAttributeRules` 纯函数集（002/012，C4273 导出约束 ⇒ 声明+实现同落 Core，`22` §4 已修正）+ 角色枚举/状态/契约接口/`DT_PressureCfg` 形状 + Sim `UAnjiaoCharacterComponent`（Actor 级，`RUN-CHR-*` 唯一 writer，档位/效果位/上限/理智净值全派生零落盘，C5/C8 接缝 `TFunction` 未绑定即断言）/ `UAnjiaoPressureTickService`（World 级，`JOB-PRESSURE-TICK` next-due 批量补算 + 受检加载 + 启动断言）+ 时钟通用 provider 钩子（WRL 仍四 JOB）+ 装配根 D-7 单点补 `CharacterPressure` + `DT_PressureCfg` 空表载体（LFS，0 行 ⛔OPEN-0008）+ `Scripts/chr_check.py`；UE `a34e410`，C4 `[已实现]`（`[已验证]` 待用户验收）。判据 = **`GWT-CHR-01`/`GWT-ATTR-05`/`GWT-ATTR-08`** + 24/24 自动化（C3 世界 12 回归）+ chr 5/5 + wrl 11/11 + topo 8/8 + data 9/9 + Build Succeeded。**[技术值] 三点**（① Numer/Denum 通用标量载体 Denum=1 ② JOB 接时钟边界集分段补算 ③ 带事件事务括号只发最终沿）+ 理智 INSTANT/SUSTAINED 模型记回执；FCheckScope 捕获态补断言后零写入守卫。**报告项（只报不改）**：`61` 行 144 + `22` §8 OPEN-0223 仍写"未裁定"（`62`/`22` §2/§5 已 ✅ADR-0028）陈旧；`62` §2.11 Numer/Denum"仅 RATE 用"与设计点①通用载体不符。下一批 = C5★红线。
+- **C5 骰子/伤害/叠加已交（第五十批 · 实装回填）**：Core 战斗枚举补八组 + `AnjiaoCombatState`（`RUN-RNG-STREAMS`/`VITALS`/`MITIGATIONS` + 叠加/攻击/事件载荷，字段照 `65`）+ `AnjiaoCombatCfgRow`（`DT_CombatCfg` 形状）+ `AnjiaoStackRules` 纯函数集（001/002/003，全库唯一池内取最高，C4273 ⇒ 落 Core）+ `AnjiaoCombatApi`（三接口 + 2 EVT）+ Sim `FAnjiaoDiceService`（非 UObject，分域 SplitMix64 + 拒绝采样，唯一随机点 INV-01）/ `UAnjiaoDamageableComponent`（Actor 级，HP 唯一 writer + 减免注入 + 六步管线 INV-02，INTERNAL_FAILURE 四步不减免）/ `UAnjiaoCombatSubsystem`（World 级，API-CHT-006 暴击五条 + 受检加载）+ 装配根 D-7 补 `CombatDice`/`CombatService` + C4 角色注册接 `StackResolver`（HealSink/DamageSink 条件式待 B15）+ `DT_CombatCfg` 空表载体（LFS，0 行 ⛔OPEN-0008）+ `Scripts/cht_check.py` + 编辑器工具侧脚本（`mcp_call.py`/`c5_*.py`）；UE `98d8384`，C5 `[已实现]`（`[已验证]` 待用户验收）。判据 = **`GWT-CHT-01/02/06/07/09`** + 36/36 自动化（C5 战斗 12 + C3 世界 12 + C4 角色 12 回归）+ cht 6/6 + topo 8/8 + data 9/9 + wrl 11/11 + chr 5/5 + Build Succeeded；PIE 冒烟证进程装配根 + 上游空日历闸门先挡（同 C4，C5 boot 断言由 `GWT-CHT-07` 夹具证）。**[技术值]**：StackRules 落 Core（C4273）/ `AC_OTHER` 与 `ABILITY_%d` 池名 / 攻击组装与目标 AC 经 `TFunction` 接缝（C8/B15）/ 伤害请求补 `TargetInstanceId`+`TargetRowId` 两列 / 空叠加比率单位元 1000。**报告项（只报不改）**：`23` §4 宿主表 StackRules 原写「Core 声明 + Sim 实现」与 C4273 落点不符（同 `21`/`22` §4 修正手法，待文档批）；`65` §2.6 伤害请求字段表未列目标寻址两列（C5 补 `TargetInstanceId`/`TargetRowId`，待文档批同步）。下一批 = C6。
 
 ## 二、下一步 = 转第三层落地（第二层已收口）
 
@@ -43,8 +44,8 @@
 
 ### 下一步路线（可并行，按 `04-BACKLOG` 排期）
 
-> ★ **当前主线 = 第三层代码实装 C1~C12**（`ADR-S-0026`，队列在 `04-BACKLOG` **第二之二章**）。**C1/C2/C3/C4 已实现**（第四十四批 UE `c231998` / 第四十五批 UE `9240dbb` / 第四十六批 UE `44cbc6a` / 第四十七批 UE `a34e410`；工程段第四十二批 `a538f80`），`[已验证]` 均待用户验收。**当前批次 = C5★红线**：`MOD-CHT` 骰子唯一入口 + 伤害六步管线 + 叠加统一服务（判据 `GWT-CHT-01/02/06/07/09`）。
-> 序：边界最先 → C2 数据管线 → C3 WRL → C4 CHR → **C5 CHT★红线** → C6 ITEM → **C7 SAV★红线** → C8 INP/CLS → C9 BLD/FOOD → C10 ECO/MGC → C11 ECON/DUN → **C12 UI + 五链收口**。
+> ★ **当前主线 = 第三层代码实装 C1~C12**（`ADR-S-0026`，队列在 `04-BACKLOG` **第二之二章**）。**C1/C2/C3/C4/C5 已实现**（第四十四批 UE `c231998` / 第四十五批 UE `9240dbb` / 第四十六批 UE `44cbc6a` / 第四十七批 UE `a34e410` / 第五十批 UE `98d8384`；工程段第四十二批 `a538f80`），`[已验证]` 均待用户验收。**当前批次 = C6**：`MOD-ITEM` 容器/堆叠/重量轨/耐久两层 + 实例发号器（判据 `GWT-ITEM-01~10`）。
+> 序：边界最先 → C2 数据管线 → C3 WRL → C4 CHR → C5 CHT★红线 → **C6 ITEM** → **C7 SAV★红线** → C8 INP/CLS → C9 BLD/FOOD → C10 ECO/MGC → C11 ECON/DUN → **C12 UI + 五链收口**。
 > **一行 = 一次会话的量**；每批收工 = 该批 GWT + `Build.bat` 编译（**先关编辑器**，否则 DLL 占用致链接失败）+ 三份回执 + `check.py` 退出码 0。`[已实现]` 须附代码路径。
 
 | 路线 | 内容 | 归属 |
@@ -71,13 +72,13 @@
 ## 四、下次开场话术（复制下面整段给新会话）
 
 ```
-继续《暗窖求生》C5。本机 Windows 文档与代码都可处理（Mac 外出只文档）；UE 工程 D:/Unreal Projects/Anjiao（UE 5.8.4，六 Module Core/Sim/Save/Presentation/Game/Editor）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。GitHub 用 gh CLI（xlf2751510672-prog），勿用 GitHub MCP。
+继续《暗窖求生》C6。本机 Windows 文档与代码都可处理（Mac 外出只文档）；UE 工程 D:/Unreal Projects/Anjiao（UE 5.8.4，六 Module Core/Sim/Save/Presentation/Game/Editor）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。GitHub 用 gh CLI（xlf2751510672-prog），勿用 GitHub MCP。
 
-进度：C1~C4 已实现并 push（UE a34e410 / 文档 7a31da4），[已验证] 待我验收。本次只做 C5★红线 MOD-CHT，不顺手做 C6+。先按顺序只读、禁止整库读入：① 00-ENTRY → 05-HANDOFF → 04-BACKLOG 第二之二章 C5 行；② C5 施工包 20-MODULE/23-combat + 30-CONTRACT/33-dice-damage + 10-ARCH/16-determinism-rng 及其 GWT 小节；③ 需要规则细节才读需求库对应小节。范围/锚点/判据以 04-BACKLOG C5 行为准（GWT-CHT-01/02/06/07/09，复用既有 GWT 不新编）。
+进度：C1~C5 已实现（UE 98d8384 / 文档第五十批），[已验证] 待我验收。本次只做 C6 MOD-ITEM，不顺手做 C7+。先按顺序只读、禁止整库读入：① 00-ENTRY → 05-HANDOFF → 04-BACKLOG 第二之二章 C6 行；② C6 施工包 20-MODULE/29-equip-item + 30-CONTRACT/34-container-item + 60-DATA-MODEL/66-structs-container 及其 GWT 小节；③ 需要规则细节才读需求库对应小节。范围/锚点/判据以 04-BACKLOG C6 行为准（GWT-ITEM-01~10，复用既有 GWT 不新编）。
 
-规则不重抄、全在库里：红线见 05-HANDOFF 第三节；C3/C4 实装教训见 98 回执 + 21/22 §4 注（C4273 落点 / FCheckScope 捕获态零写入守卫 / TFunction IsSet / 显式 floor），直接复用别重蹈；复用既有结构（装配根 D-7 单点 / 服务注册 / C2 快照 / C3 时钟 / C4 角色 TFunction 接缝）见第一节 C 段 bullet。待我拍板 0 项，三项排位/阵营冻结/Q 组/先攻零节点均已裁定（第一节 + 97-OPEN-S），不要重复提问。
+规则不重抄、全在库里：红线见 05-HANDOFF 第三节；C3/C4/C5 实装教训见 98 回执 + 21/22/23 §4 注（C4273 落点 / FCheckScope 捕获态零写入守卫 / TFunction IsSet / 显式 floor / 指针数组用 Algo::Sort / NewObject 直构子系统须补建非 UObject 服务），直接复用别重蹈；复用既有结构（装配根 D-7 单点 / 服务注册 / C2 快照 / C3 时钟 / C4 角色 TFunction 接缝 / C5 骰子服务 + 叠加纯函数 + 可伤组件）见第一节 C 段 bullet。编辑器工具侧 MCP+VibeUE 已授权自由使用（10-ARCH/17 第 10 节）：代码写后经 MCP 进编辑器验证、跑自动化用 AutomationTestToolset.RunTestsByFilter（绕后台帧率门槛）、建表用 DataTableFactory+static_struct。待我拍板 0 项，三项排位/阵营冻结/Q 组/先攻零节点均已裁定（第一节 + 97-OPEN-S），不要重复提问。
 
-收口：动手前先给我改动清单；构建先关编辑器跑 Build.bat AnjiaoEditor Win64 Development，check.py 用 python -X utf8 tools/check.py；收口三件 = C5 GWT 过 + Build 过 + 三份回执（98）与 check.py 退出码 0；04-BACKLOG C5 回填 [已实现] 附代码路径、同步 00/05、commit。git 先直连，不通换 -c http.proxy=http://127.0.0.1:7897 -c http.version=HTTP/1.1（逐命令、勿设环境变量），push 前先问我。[已实现] 附代码路径，[已验证] 由我验收。保留件（.uproject 七插件 / DefaultInput.ini / .vsconfig / Plugins/VibeUE / UpgradeLog*.htm / 文档 99- 旁路件）未经授权不提交、不还原。
+收口：动手前先给我改动清单；构建先关编辑器跑 Build.bat AnjiaoEditor Win64 Development，check.py 用 python -X utf8 tools/check.py；收口三件 = C6 GWT 过 + Build 过 + 三份回执（98）与 check.py 退出码 0；04-BACKLOG C6 回填 [已实现] 附代码路径、同步 00/05、commit。git 先直连，不通换 -c http.proxy=http://127.0.0.1:7897 -c http.version=HTTP/1.1（逐命令、勿设环境变量），push 前先问我。[已实现] 附代码路径，[已验证] 由我验收。保留件（.uproject 七插件 / DefaultInput.ini / .vsconfig / Plugins/VibeUE / UpgradeLog*.htm / 文档 99- 旁路件）未经授权不提交、不还原。
 ```
 
 ## 五、本文件怎么维护
