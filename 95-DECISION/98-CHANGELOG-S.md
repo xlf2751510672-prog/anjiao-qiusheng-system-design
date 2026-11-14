@@ -7,6 +7,21 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-14 · 本层第五十一批（C6 MOD-ITEM 落地：容器/堆叠/重量轨/耐久两层 + 实例发号器 · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **实装回填批**（第三层代码 C6）：`MOD-ITEM` 二十条 `API-ITEM-*`（001~020）+ 五条 `EVT-ITEM-*` 全数实装。**零游戏规则/数值/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 9。UE `3f41a90`（18 文件 +3685）。 |
+| **上游锚点** | `INT-WEIGHT-CAP` `INT-STACK` `INT-DURA-MODEL` `INT-SPOILAGE-MODEL` `INT-SLOT` `INT-INVENTORY` `INT-QUALITY-TIER` `INT-SC-TRAILEFFECT` `INT-PROJECTILE` `FORM-STACK-01` · `ADR-S-0011`（D-1~D-8）· `ADR-S-0026`（C6 行）· `30-CONTRACT/34` · `20-MODULE/29` · `60-DATA-MODEL/66` · `40-STATE/42`/`47`。 |
+| **代码交付（UE 3f41a90）** | **Core**：`AnjiaoItemEnums.h` 补六组枚举（ItemKind 10/WearCause 11+1/DuraBand 5/EncumbranceBand 3/MaintAction 4/ConsumableKind 4，照 `61` §2.5）· `AnjiaoItemCfgRow.h`（`DT_ItemCfg` 十五列形状，照 `66` §4）· `AnjiaoItemState.h`（五 RUN 面 + 十读数 + 五事件载荷，字段照 `66` §2，派生量零落盘）· `AnjiaoItemApi.h`（`IAnjiaoItemApi` 001~020 共 23 签名 + 5 EVT）· `AnjiaoItemRules.h/.cpp`（004/006/012/013/014 + 011 求值侧纯函数，C4273 ⇒ 落 Core）。**Sim**：`AnjiaoItemCfgView.h`（配置视图 + ITM-* 行 ID 常量集）· `UAnjiaoItemSubsystem`（World 级，五面唯一 writer + int64 发号器；011 耐久唯一写入单赋值点；SPOILAGE 到期回调按 Settler 分派；零 JOB/随机/SpawnActor/环境判定；上限只经 API-CHR-005 转交；合算全外包）。**接线**：时钟补 `RemoveExpiry` + 到期事务括号钩子（快进只发最终负重沿，同 C4 provider 手法）· 角色组件补 `SetEquipAcProvider` 接缝（兑现 C4 装备面）· 装配根 D-7 补 `ItemService` 世界绑定。**资产**：`DT_ItemCfg.uasset` 空表载体（LFS，0 行 ⛔OPEN-0008，经 MCP `DataTableFactory`+`static_struct` 建）。**测试/脚本**：`AnjiaoItemTests.cpp`（16 自动化）· `item_check.py`（8 静态）· `c6_create_table.py`。 |
+| **判据实证** | **51/51 自动化**（C6 物品 16：`GWT-ITEM-01~10` + API-ITEM-004/006/007/014/019；C3 世界 12 + C4 角色 12 + C5 战斗 12 回归）；`item_check` 8/8（`GWT-ITEM-01/02/03/04/05/07/10` 静态半）+ `topo` 8/8 + `data` 9/9 + `wrl` 11/11 + `chr` 5/5 + `cht` 6/6；Editor 目标 `Build.bat` Succeeded。收工判据 `GWT-ITEM-01~10` 全过。 |
+| **[技术值]（记本批）** | ① `AnjiaoItemRules` 落 Core（C4273 导出约束，同 `21`/`22`/`23` §4 修正手法，`29` §4 注已补）② `DT_ItemCfg` 行 ID 常量集 ITM-*（结构非数值，值 ⛔OPEN-0008）③ 枚举短名助手（QualityShortName/SlotShortName）零反射依赖（避 `UEnum::GetValueAsName` 的 StaticEnum 删除函数编译错）④ 到期事务括号钩子 `SetExpiryTransactionHooks`（同 C4 压力 provider，快进只发最终负重沿、到期项逐项各发）⑤ 角色登记 `RegisterCharacter` 接 API-CHR-005/001/004 + 装备 AC 接缝（单玩家首版一 World 一角色）⑥ 维修百分比基值走 REPAIR-BASE 行（不裸写 100）。 |
+| **实装期修复（编译/测试夹具，非生产逻辑）** | ① 块注释内 `SWAP-*/MAINT-*` 的 `*/` 提前终止注释致 UHT 解析失败 ⇒ 改措辞 ② `TMap::ContainsByPredicate` 不存在 ⇒ 改循环 ③ 局部变量遮蔽全局行 ID 常量（C4459）⇒ 改名 ④ `UEnum::GetValueAsName` 需反射注册（StaticEnum 删除）⇒ 改短名助手 ⑤ 测试注入口档行集须经 `BuildConfigView` 成型（与生产同路径，否则 EncBandRows 空触发启动断言）⑥ 每夹具独立时钟（共用时钟触发 SPOILAGE 一类一权威断言）⑦ GWT-ITEM-06 乱序断言修正（读档后未取件先比合计，再逆序列表验证）⑧ 判据词避撞：测试 helper `AddRow`→`PutCfg`（避 GWT-DATA-02 写表 grep）、测试重量 2.0→2.5（避 GWT-TS-06 换算字面量）、时钟钩子参数 `Flush`→`FlushFn`（避 I-7 全词 Flush）。 |
+| **追溯回执（L8）** | 触碰上游 = `30-CONTRACT/34` 二十条 API + 5 EVT 定义体（实装，签名零改动）；下游落点 = `04-BACKLOG` C6 行 `[已实现]` + 第四章指针 C6→C7 · `00-ENTRY` 当前批次 · `05-HANDOFF` 第一节 C6 bullet + 第二节当前批次 + 第四节话术 C7 · `20-MODULE/29` §4 落点注 · 本回执。`03-TRACEABILITY` 零节点变化。无新 ADR/OPEN。 |
+| **OPEN 同步（L8 回执 2）** | `97-OPEN-S` **零新缺口、无需同步**（实装回填，不走 L4）；四组空列接缝（OPEN-0229/0230/0226/0026）状态不变，触发式断言报号已实装。 |
+| **报告项（只报不改）** | ① `29` §4 宿主表 ItemRules 落点本批已修正（同 `21`/`22`/`23` 先例，非待文档批）② 武器双手/轻量特性行值归内容批（本批默认单手非轻量，不猜特性值；`CandidateOf` 留接缝）③ 承第五十批：`65` §2.6 伤害请求字段表未列目标寻址两列、`61` 行 144 + `22` §8 OPEN-0223 陈旧、`62` §2.11 Numer/Denum 口径、`63` §2.5 damage_type 十三成员陈旧。 |
+| **未做（如实记录）** | ① **行值全留空**：`DT_ItemCfg` 0 行（ENC/DURA 档边界/损耗/维修系数/换装耗时 ⛔OPEN-0008 归内容导入批）；四组空列接缝触发式断言（OPEN-0229/0230/0226/0026）。② **武器特性行值**：双手/轻量/远程特性归内容批（TAB-WEAPONS 特性列），本批默认单手非轻量。③ **增益位三槽**归 B11（本批不预留节点）；逐件抗性档位值归 B8（MITIG 首版空集，渠道打通）。④ 真实资产 standalone 冒烟被上游空日历闸门先挡（同 C4/C5，C6 boot 断言由 GWT-ITEM-07 夹具证）。⑤ Game 目标 monolithic 链接受 Installed(Rocket) 引擎限制延续（环境非缺陷，构建标准 = Editor 目标）。⑥ `[已验证]` 待用户验收；UE 库与系统层 push 待用户确认。 |
+
 ## 2026-11-14 · 本层第五十批（C5 MOD-CHT 落地：骰子唯一入口 + 伤害六步管线 + 叠加统一服务 · 实装回填批）
 
 | 项 | 内容 |

@@ -91,11 +91,12 @@
 | 技术对象（UE 类名建议） | 宿主级别（`ARC-OWNERSHIP` D-1） | 落哪个 Module（`ARC-TOPOLOGY` D-2） | 持有什么 | 负责哪些 `API-*` |
 |---|---|---|---|---|
 | `UAnjiaoItemSubsystem : UWorldSubsystem` | **World 级**（单实例，随 World 生死） | `AnjiaoCore` 声明 + `AnjiaoSim` 实现 | 五个 `RUN-ITEM-*` + 实例号发号器 | 001、002、003、005、007、008、009、010、015、016、017、018、019 + 011 的**写入侧** + 五条 `EVT-ITEM-*` 的唯一发布点 |
-| `UAnjiaoItemRules`（无 UObject 的纯函数集） | **纯数据级**（无状态） | `AnjiaoCore` 声明 + `AnjiaoSim` 实现 | 无状态 | 004、006、012、013、014 + 011 的**求值侧**（四条皆可静态单测 = B5 判据①） |
+| `AnjiaoItemRules`（无 UObject 的纯函数集） | **纯数据级**（无状态） | `AnjiaoCore` 声明 + 实现（C6 落点修正，见下注） | 无状态 | 004、006、012、013、014 + 011 的**求值侧**（四条皆可静态单测 = B5 判据①） |
 | （**不设** Actor 级组件） | — | — | — | — |
 
 **装配与边界**：
 - 接口声明只在 `AnjiaoCore`、实现只在 `AnjiaoSim`、注入点唯一在装配根 `AnjiaoGame`（`ARC-TOPOLOGY` B-1／D-7）。
+- **§4 落点注（C6 实装修正，同 `21`/`22`/`23` §4 先例）**：`AnjiaoItemRules` 原写「Core 声明 + Sim 实现」，但 `ANJIAOCORE_API` 导出自由函数跨模块定义触发 MSVC **C4273** ⇒ 声明 + 实现同落 `AnjiaoCore`（`Public/Services/AnjiaoItemRules.h` + `Private/Services/AnjiaoItemRules.cpp`）。写入侧 `UAnjiaoItemSubsystem` 仍 Core 接口声明 + Sim 实现，不变。
 - **为什么是 World 级而不是 Actor 级**：物品的宿主是**容器**（`RUN-INVENTORY` 按 `ContainerRowId` 寻址），不是持物者；把实例表挂到角色 Actor 上会让"地面堆、箱子、腰带挂载"三类容器无处安放，也会让发号器变成每 Actor 一份 ⇒ 读档后撞号（D-7 要求发号器随存档落盘，`GWT-ITEM-06`）。
 - **为什么"求值"与"写入"分两个对象**：耐久上限、档、维修报价、贡献项、堆叠键全是"表值 + 现算"的纯函数，分开才能不构造 World 就单测（同 B4 把 `UAnjiaoStackRules` 独立的理由）；写入侧集中在 Subsystem 才能守住"唯一 writer"（`GWT-ITEM-02`）。
 - 判定：本模块 `SpawnActor` 调用点 = 0（掉落物与尸体 Actor 由 **B13** 生成，本模块只给实例号与行 ID；B10 复核改派——命中链只调 `API-ECO-003`，尸体生成本就在 `MOD-ECO` 侧，`ADR-S-0016` D-3）。
