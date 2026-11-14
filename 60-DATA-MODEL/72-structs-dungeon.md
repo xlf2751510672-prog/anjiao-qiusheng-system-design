@@ -63,6 +63,7 @@
 | `DeathSurchargeDeadlineSimSeconds` | `int64` | 生命险涨价窗口截止**绝对模拟秒**（地牢死亡后 2 游戏日，经 `API-WRL-007` 换算）；窗口内再死刷新重置；**−1 = 无涨价**（常态 200，哨兵）；迁移补 **−1** | `MOD-DUN`（`API-DUN-004` 死亡时写/刷新） | `API-DUN-008`（报价：窗口内 300 否则 200）、`API-DUN-005` | **Y** | ↑ `需/26-dungeon 第 6.2 节` · `INT-GAME-DAY` |
 | `InsuredEquipment` | `TArray<int64>` | 装备险登记件实例号（**最多 2 件**，↑ `需/26-dungeon 第 6.3 节`）；入场选定、出场结算后清空；迁移补**空集** | `MOD-DUN`（`API-DUN-001` 入场登记） | `API-DUN-004`（死亡保留判定）、`API-DUN-005`/`008` | **Y** | ↑ `需/26-dungeon 第 6.3 节` |
 | `InsuredCount` | `int32` | 参保件数（0/1/2，事实；= `InsuredEquipment` 长度的冗余校验，≠ 即断言）；迁移补 **0** | `MOD-DUN`（`API-DUN-001`） | `API-DUN-008`（8%/15% 档选择，↑ `需/26-dungeon 第 6.3 节`） | **Y** | ↑ `需/26-dungeon 第 6.3 节` |
+| `SimpleDeathCount` | `int32` | 简单模式原地继续的死亡递增计数（事实，只增不减）；惩罚千分比 = 基础 20% + 步长 10% × 本计数（`API-DUN-004` CONTINUE_IN_PLACE，派生不落盘）；迁移补 **0**。**C11 补字段**（`ADR-S-0020` D-3 已决「递增计数事实落 RUN-DUN-INSURANCE 侧」，原漏列；`schema_version` 9→10 + `Migrate_v9_to_v10`） | `MOD-DUN`（`API-DUN-004`） | `API-DUN-004`（递增惩罚现算） | **Y** | ↑ `需/11-world 第 6.2.3 节` · `ADR-S-0020` D-3 |
 | `SchemaVersion` | `int32` | 全局版本冗余校验副本 | `MOD-SAV` | `MOD-SAV` | **Y** | ↑ `INV-07` · `ADR-S-0013` D-1 |
 
 > **不落盘的保险侧派生量**（定价 ↑ `需/26-dungeon 第 6 节`，`OPEN-0203` ✅）：固定部分（200/300 查 `DT_DunCfg.INS-*` 行 + 窗口判定）、收益基数（= 实际带出战利品基准价值之和，出场现算）、比例部分（round(基数 × 13%/8%/15%)）、总保费。**金币变动一律经 `API-CHR-015`**（D-4），本面零金币字段。
