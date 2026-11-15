@@ -47,13 +47,15 @@
 
 - **C12 MOD-UI 只读 HUD 与意图 + 五链贯通已交（第五十七批 · 实装回填 · C 段收口）**：Core `AnjiaoUiEnums`/`AnjiaoUiState`（八意图载荷零秒数/判定/派生，ADR-S-0021 D-2）/`AnjiaoUiApi`（8 意图委托 + HUD 转抄快照）+ `AnjiaoAttributeRules` 补点购校验/HP 现算（消耗表逐字照需/12-character 3.1.2d）/ Presentation `UAnjiaoUiService`（World 级，GetHudReadout 全数转抄 + 八意图发布，零 SpawnActor/零 RUN 写/零战斗自判）+ `UAnjiaoSettingsService`（RUN-SETTINGS 唯一 writer，SettingsIo 接缝避依赖 Save，独立小版本）+ Hud/Menu 灰盒薄壳 + 采集组件攻击键优先经 EVT-UI-001 / Sim 角色 `RequestRest` 全链（SEQ-REST S1~S6/L1~L9）+ 长休代谢窗口含拂晓锚点 + 日结算幂等锚点创建/读档播种（同时钟 S0）+ 成长加点转交 + 物品换装意图 + 魔法/地牢重订阅 + 存档设置代写/世界切换接缝 / Game `AnjiaoGameSession`（RunCreateChain C1~C8 + 创建/读档同路 Pawn 生成 + 全接缝接线）+ `AnjiaoCharacterPawn` 灰盒 + 装配根 D-7 补 UiIntent（14 服务）/ `AnjiaoC12Fixture` + Create（4）/Rest（5）/Ui（5）/FiveChains（2）测试 + ui/create/rest/five_chains 四静态脚本；UE `7415cdf`（49 文件 +4574），C12 `[已实现]`（`[已验证]` 待用户验收）。判据 = **GWT-UI-01~08 + GWT-CREATE-01~06 + GWT-REST-01~07 + GWT-FIVE-CHAINS-01/02** + **136/136 自动化**（C12 新增 16 + C3~C11 回归 120）+ ui 8/8 + create 4/4 + rest 5/5 + five_chains 4/4 + 既有 15 脚本全过 + Build Succeeded + check.py 退出码 0。**[技术值]**：HUD 快照 DisplaySimSeconds/DisplayGold 避撞权威字段名 / 伤害飘字经 Core 接口（B-1）/ 休息链宿主=角色组件 / 长休目标=最近下一个拂晓（不跳中间日锚点）/ BaseSeed 创建期一次注入。**[已验证] 待用户验收**；REST-* 行值 ⛔OPEN-0008 归内容导入批；U 组 OPEN-0248~0253 留接缝；灰盒归 B17。**C 段里程碑达成：五链端到端在代码层贯通，C1~C12 全数已实现**。
 
-## 二、下一步 = C 段已收口（转验收 + 内容导入 + B17）
+- **内容导入已交（第五十八批 · 实装回填）**：12 张技术配置表行值（GameCalendar 6/PressureCfg 42/CombatCfg 3/ActionCfg 46/ItemCfg 56/ClassCfg 63/FacilityCfg 149/FoodCfg 55/MgcCfg 92/EconCfg 8/EcoCfg 45/DunCfg 11；DT_SaveCfg 无加载器不处理）+ 7 类业务表 2194 行（Items 1267/Facilities 127/Creatures 162/Food 63/Equipment 217/Recipes 75/Spells 283）+ BUILD 逐设施联动 123 行 + 长休载体档 3 行 + STACK-KEY 工作口径 2 行。代码适配 5 处：长休载体分档接缝（SetLongRestCarrierFn + PRS-MULT-REST-LONG-HP-<设施行ID> 查档）/ SpellRow 补 bReleaseFirst / ActionCfg 两列毫秒化（IntervalMillis/StandThresholdMillis）/ 日结算锚点播种 / 堆叠键工作口径。导入脚本 Scripts/import/（md_table.py 共享解析器 + 逐表 c13_*_import.py + ue_write_table.py + 审计 JSON）。判据 = **137/137 自动化 + 真实表 PIE 全链冒烟过（14 服务绑定无断言）+ check.py 退出码 0 + Build Succeeded**。⛔OPEN-0008 主体关闭；留空组 = OPEN-0016/0019/0021/0024/0026/0032/0052/0066/0071 + U 组 + 经济冻结 + DUN-GEN/ROOM/PRESS + TRAIL（报告项见 98 第五十八批）。**[已验证] 待用户验收**；DT_AssetBinding 归 B17。
+
+## 二、下一步 = C 段收口 + 内容导入已交（转验收 + B17）
 
 > ✅ **上一批 = B15「进游戏链贯通」（2026-11-13 · 本会话）**：`50-SEQ/52` `SEQ-CHAR-CREATE` 整卡转正（C1~C8 创建五步 + 初始面注入 + **角色 Pawn `SpawnActor` 权威** + 五链判据）＋ 新建 `50-SEQ/57` `SEQ-REST`（短休 S1~S6／长休 L1~L9，恢复经 `API-WRL-008` 快进、能力次数与环位按序直调、增益专注沿用既有订阅）＋ 新建 `ADR-S-0022`（**D-1** 创建五步与初始面注入／**D-2** Pawn 生成权威／**D-3** 休息链与清零分工／**D-4** UI 三条意图／**D-5** 生命骰落盘 8→9／**D-6** 命中链按已决转正／**D-7** 五链判据与第二层收口；**否决 A~G**）＋ `30-CONTRACT/33` `API-CHT-006` 与 `50-SEQ/54` `SEQ-ATTACK` **按 `OPEN-0224` 已决转正**（五条暴击合成、「大失误」作废）+ `65` `TYP-ATTACK-INTENT` 加实例号两列 ＋ `30-CONTRACT/32` `API-CHR-016` 生命骰唯一写入口 + `62` `HitDiceSpent` + `15` `SEC-CHR-ATTR` 三件套（**8→9**）＋ `41`/`73` 三条意图（`EVT-UI-006~008`）＋ `38`/`36` caller 写实 + `22`/`32`/`51` 同步 + 治理面。**判据** = `GWT-CREATE-01~06` + `GWT-REST-01~07` + `GWT-FIVE-CHAINS-01/02` + `GWT-CHT-07` + `GWT-ATTACK-08`。**B15 零 ⛔ 填值、零新 `JOB-*`/`EXP-*`、零 L4 回流、`check.py` 退出码 0。**
 
 ### 下一步路线（可并行，按 `04-BACKLOG` 排期）
 
-> ★ **第三层代码实装 C1~C12 全数已实现**（`ADR-S-0026`，队列在 `04-BACKLOG` **第二之二章**；第四十四批 UE `c231998` / 第四十五批 UE `9240dbb` / 第四十六批 UE `44cbc6a` / 第四十七批 UE `a34e410` / 第五十批 UE `98d8384` / 第五十一批 UE `3f41a90` / 第五十二批 UE `2035d94` / 第五十三批 UE `909bbef` / 第五十四批 UE `e7fd752` / 第五十五批 UE `822e119` / 第五十六批 UE `23a8f70` / 第五十七批 UE `7415cdf`；工程段第四十二批 `a538f80`），`[已验证]` 均待用户验收。**C 段收口（第五十七批）**：C12 五链贯通 136/136 自动化过 ⇒ 需求层方向一"可运行"在代码层达成。**下一步 = 用户验收 + 内容导入批次（行值 ⛔OPEN-0008 等）+ B17 资产替换（贯穿）**。
+> ★ **第三层代码实装 C1~C12 全数已实现**（`ADR-S-0026`，队列在 `04-BACKLOG` **第二之二章**；第四十四批 UE `c231998` / 第四十五批 UE `9240dbb` / 第四十六批 UE `44cbc6a` / 第四十七批 UE `a34e410` / 第五十批 UE `98d8384` / 第五十一批 UE `3f41a90` / 第五十二批 UE `2035d94` / 第五十三批 UE `909bbef` / 第五十四批 UE `e7fd752` / 第五十五批 UE `822e119` / 第五十六批 UE `23a8f70` / 第五十七批 UE `7415cdf`；工程段第四十二批 `a538f80`），`[已验证]` 均待用户验收。**C 段收口（第五十七批）**：C12 五链贯通 136/136 自动化过 ⇒ 需求层方向一"可运行"在代码层达成。**内容导入已交（第五十八批）**：12 张配置表 + 7 类业务表 2194 行落 DT_*，137/137 自动化 + 真实表 PIE 全链冒烟过，⛔OPEN-0008 主体关闭。**下一步 = 用户验收 + B17 资产替换（贯穿）**。
 > 序：边界最先 → C2 数据管线 → C3 WRL → C4 CHR → C5 CHT★红线 → C6 ITEM → C7 SAV★红线 → C8 INP/CLS → C9 BLD/FOOD → C10 ECO/MGC → C11 ECON/DUN → **C12 UI + 五链收口**。
 > **一行 = 一次会话的量**；每批收工 = 该批 GWT + `Build.bat` 编译（**先关编辑器**，否则 DLL 占用致链接失败）+ 三份回执 + `check.py` 退出码 0。`[已实现]` 须附代码路径。
 
@@ -63,7 +65,7 @@
 | **B17** 资产替换队列 | 灰盒 L1 → 正式 L2/L3，分六波；每波 diff = `.uasset` + `TAB-ASSETS` 一行 + 台账一行，**无逻辑/数值改动** | 贯穿，Windows 侧 |
 | ~~**B18** Windows 工作站落地~~ ✅ **已完成** | 十三行实测列已填（第三十八批）；IDE 改判 `ADR-S-0024`。**工程仓库 + LFS + Build.bat 冒烟第四十二批交**（UE `a538f80`，六 Module）；**装配根 + 拓扑判据 C1 第四十四批交**（UE `c231998`）；`BuildCookRun` 留后续 | 工程段 + 装配根交，C1~C12 全交 |
 | **Windows 工具链 MCP+VibeUE** ✅ 已装（第四十三批补记） | UE 原生 MCP `127.0.0.1:8000/mcp` + VibeUE 37 toolsets（`execute_python_code` 主力／PerformanceService 性能分析）；内容导入批次配置表导入、B17 资产替换可走此路（C2 八张空表即经此建）；**用户授权自由使用（2026-11-14：代码写后验证、若有蓝图可操作）、不得还原**；运行时白名单不变 | 贯穿，Windows 侧 |
-| **内容导入批次** | **十三张**技术配置表行值（含 B16 新补形状的 `DT_SaveCfg`）+ 七类业务表行数据 → `DT_*` 资产生成（⛔`OPEN-0008`/`OPEN-0016`/`OPEN-0019` 等行值接缝在此关闭） | Windows 侧 |
+| ~~**内容导入批次**~~ **✅ 已交（第五十八批）** | 12 张配置表行值 + 7 类业务表 2194 行 → `DT_*`（DT_SaveCfg 无加载器不处理）；137/137 自动化 + 真实表 PIE 全链冒烟过；⛔OPEN-0008 主体关闭，留空组见 98 第五十八批报告项；DT_AssetBinding 归 B17 | Windows 侧 |
 
 > **实装期可同批补的两项**（均已决、非缺口）：① **冷却段写入**（`OPEN-0237` 已决：间隔=冷却、执行独立、乘法式成立；B14/B15 均未写 `CooldownEndByAction`）② **`TYP-DAMAGE-TYPE` 第 14 类「内部衰竭」**（`OPEN-0228` 已决，周期性状态扣血的类型实参，留 B4/B10 执行）。
 > **别顺手做**：不填 ⛔ 值（引导 ⛔`OPEN-0251`、U 组其余四号、全部行值）；UI 零反向调用；不自持战斗态；不新增第二处叠加合算（唯一 `API-CHT-003`）；不动需求库正文（除 L4 回流登记）；不预占号段（L10）；**先攻零节点**（`OPEN-0235`）；**不复活已冻结的收税/好感/限购/任务**。
@@ -83,7 +85,7 @@
 ```
 继续《暗窖求生》。本机 Windows 文档与代码都可处理（Mac 外出只文档）；UE 工程 D:/Unreal Projects/Anjiao（UE 5.8.4，六 Module Core/Sim/Save/Presentation/Game/Editor）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。GitHub 用 gh CLI（xlf2751510672-prog），勿用 GitHub MCP。
 
-进度：C1~C12 全数已实现（C12 = 文档第五十七批 UE 7415cdf，五链贯通 136/136 自动化，C 段收口），[已验证] 待我验收；两库提交未 push（待我确认）。先按顺序只读、禁止整库读入：① 00-ENTRY → 05-HANDOFF → 04-BACKLOG 第二之二章 + 第四章指针；② 本次任务由我指定（候选：验收走查 / 内容导入批次〔十三张技术配置表行值 + 七类业务表 → DT_* 资产，⛔OPEN-0008 等行值接缝在此关闭〕/ B17 资产替换第一波 / 报告项处理〔短休时长换算口径、生命险耗尽次数轴等，见 98 第五十七批〕）；③ 需要规则细节才读需求库对应小节。
+进度：C1~C12 全数已实现（C12 = 第五十七批 UE 7415cdf，五链贯通，C 段收口）+ 内容导入已交（第五十八批：12 张配置表行值 + 7 类业务表 2194 行 → DT_*，137/137 自动化 + 真实表 PIE 全链冒烟过，⛔OPEN-0008 主体关闭），[已验证] 待我验收。先按顺序只读、禁止整库读入：① 00-ENTRY → 05-HANDOFF → 04-BACKLOG 第二之二章 + 第四章指针；② 本次任务由我指定（候选：验收走查 / B17 资产替换第一波〔先回填需求层 TAB-ASSETS 再导入 DT_AssetBinding〕/ 报告项处理〔逐武器动作行选择、材料递增√N 代码适配、帐篷/睡袋设施行补建、SPELLS 待 B11 派生列等，见 98 第五十八批〕/ 留空组校准〔OPEN-0016/0019/0021 等，需玩测数据〕）；③ 需要规则细节才读需求库对应小节。
 
 规则不重抄、全在库里：红线见 05-HANDOFF 第三节；C3~C12 实装教训见 98 回执 + 21/22/23/29 §4 注，直接复用别重蹈；复用既有结构见第一节 C 段 bullet。编辑器工具侧 MCP+VibeUE 已授权自由使用（10-ARCH/17 第 10 节）：代码写后经 MCP 进编辑器验证、跑自动化用 AutomationTestToolset.RunTestsByFilter（绕后台帧率门槛）、建表用 DataTableFactory+static_struct。待我拍板 0 项，三项排位/阵营冻结/Q 组/先攻零节点均已裁定（第一节 + 97-OPEN-S），不要重复提问。
 
