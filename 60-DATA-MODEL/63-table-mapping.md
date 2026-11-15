@@ -32,7 +32,7 @@
 - 「谁写」在本表只有一种合法答案 = **数据管线导入流程**（`ARC-DATAPIPELINE` D-1）；运行期任何模块出现"写回内容行"即违例（GWT-DATA-02）。「谁读」写的是消费该字段的**契约入口**，不是模块内部自由读。
 - 「持久化」列全为 `N` 的理由见 `ADR-S-0006` 与 `64` 第 4 节：静态内容不进存档 ⇒ 填数值不触发 `schema_version` 递增（↑ `INV-07`）。
 
-## 2. 逐列映射（94 列，列名 = 需求层原名列；v2.1 补列五件后 89→94）
+## 2. 逐列映射（95 列，列名 = 需求层原名列；v2.1 补列五件后 89→94；第五十九批补 `release_first` 94→95）
 
 > 模板列序固定：`需求层列名 | 本层字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游`。取值域只给指针，不给值。
 
@@ -106,7 +106,7 @@
 | `respawn_days` | `RespawnPeriodDays` | `int32` | 游戏日；换算只经 `API-WRL-002`/`API-WRL-012` 出口 | 导入 | `JOB-DAILY-TICK` 侧的刷新（B9） | N | ↑ `INT-GAME-DAY` |
 | `notes` | `Notes` | `FString` | 不参与任何结算（呈现或调试用） | 导入 | `MOD-UI` 调试面板 | N | ↑ `TAB-CREATURES` |
 
-### 2.5 `TYP-SPELL-ROW` ← `TAB-SPELLS`（15 列）
+### 2.5 `TYP-SPELL-ROW` ← `TAB-SPELLS`（16 列；第五十九批补 `release_first` 映射，闭合第五十八批代码补列的文档同步）
 
 | 需求层列 | 本层字段 | UE 类型 | 单位/取值域 | 谁写 | 谁读 | 持久化 | 上游 |
 |---|---|---|---|---|---|---|---|
@@ -125,6 +125,7 @@
 | `upcast_note` | `UpcastNote` | `FText` | 升环说明，**不参与结算** | 导入 | `MOD-UI` | N | ↑ `TAB-SPELLS` |
 | `class_list[]` | `ClassRowIds` | `TArray<FName>` | 极限职业行 ID 列表（表驱动，不在代码里 `switch`） | 导入 | **`API-CLS-009`**（B10 已交；具体职业行 ID 落 `DT_ClassCfg.CLASS-*`，`69` 第 3.1 节） | N | ↑ `INT-HALF-CASTER` ↑ `需/10-CORE/15-class.md` |
 | `ip_status` | `IpStatus` | `EAnjiaoIpStatus` | 三值（SRD／需改名／已改名），成员见 `61` 第 2.6 节 | 导入 | `MOD-UI`（改名呈现）、许可留证 | N | ↑ `OPEN-0017` |
+| `release_first` | `bReleaseFirst` | `bool` | 首发实装标记（283 条全量保留、首发 50 条 true，其余 false 后期补）；**只承载事实，不参与结算** | 导入 | `MOD-MGC`（门控消费归 B11 法术批次） | N | ↑ 需/`30-DATA/31-spells-README`「首发实装清单」↑ `ADR-0030` D-6（第五十八批代码补列、第五十九批补映射同步） |
 
 ### 2.6 `TYP-FOOD-ROW` ← `TAB-FOOD`（13 列）
 
