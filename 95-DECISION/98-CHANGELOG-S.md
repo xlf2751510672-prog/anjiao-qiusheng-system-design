@@ -19,7 +19,7 @@
 | **追溯回执（L8）** | 触碰上游 = `ADR-S-0002`/`0026` 既有裁定消费 + C3~C12 判据原样复用；下游落点 = `04-BACKLOG` 二之四 R2 行 + 第四章指针 · `00-ENTRY` 当前状态 · `05-HANDOFF` 快照 + 话术 · 本回执。内容节点 HEAD 零改动、`03-TRACEABILITY` 零节点变化（无需重生成）。已检查 101 份文件、0 处契约需同步。无新 ADR/OPEN。 |
 | **OPEN 同步（L8 回执 2）** | `97-OPEN-S` **零新缺口、无需同步**（搬迁批，不走 L4）；全部 ⛔ 留空组与 U 组状态不变。 |
 | **报告项（只报不改）** | ① **topo_check D-7/D-4 暂红**：装配根（AnjiaoAssemblyRoot）与 M_Principal 地图接线归 R4（Game 模块适配批），本批 Game 仅 UI 测试；R4 收口时 topo 须 8/8 ② bld/food/eco/mgc/econ/dun 等静态脚本因依赖装配根/设施视觉组件暂不可跑，同归 R4 ③ Presentation 移动段（DrivePlaytestMovement/物理键读取）尚未裁剪，R4 按 DR-3/DR-4 处理 ④ 承 R1：MetaHumanGenerator 依赖弃用 StructUtils 警告、Game 目标 monolithic 链接受 Installed 引擎限制延续。 |
-| **未做（如实记录）** | ① R3 剩余（Mannequins/Input 与模板同名件对账、地图决策）② R4~R6 全部 ③ 两库 push 待用户确认 ④ `[已验证]` 待用户验收。 |
+| **未做（如实记录）** | ① R3 剩余（Mannequins/Input 与模板同名件对账、地图决策）② R4~R6 全部 ③ ~~两库 push 待用户确认~~ **已推（用户批准）**：UE `16f7dcc` → anjiao-qiusheng-ue2（LFS 21 对象）；文档库 `9a4398c` → origin/main ④ `[已验证]` 待用户验收。 |
 
 ## 2026-11-16 · 本层第六十批（重建 R1：Anjiao2 模块骨架 + MCP/VibeUE 就绪 + git/LFS 初始化 · 实装回填批）
 
