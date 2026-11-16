@@ -19,7 +19,7 @@
 | **追溯回执（L8）** | 触碰上游 = `ADR-S-0002`/`0007` 既有裁定消费 + 用户地图拍板 + `99-重建编排计划` R3 判据；下游落点 = `04-BACKLOG` 二之四 R3 行 + 第四章指针 · `00-ENTRY` 当前状态 · `05-HANDOFF` 快照 + 话术 · 本回执 · 新对账清单文档。内容节点 HEAD 零改动、`03-TRACEABILITY` 零节点变化（新 meta 节点为旁路件，无需重生成）。已检查 101 份文件、0 处契约需同步。无新 ADR/OPEN。 |
 | **OPEN 同步（L8 回执 2）** | `97-OPEN-S` **零新缺口、无需同步**（资产对账批，不走 L4）；U 组 `OPEN-0248~0253` 与全部 ⛔ 留空组状态不变（攻击/采集键位仍占位、镜头 ⛔OPEN-0250 留接缝）。 |
 | **报告项（只报不改）** | ① **软引用悬空 7 件**（MM_Attack_01/02/03/MM_ChargedAttack/MM_WallJump 软引 SKM_Manny+LS_*；MF_Pistol_Idle_ADS_AO_CD/CU 软引 Heroes/SKM_Quinn）：目标件旧工程同样不存在，模板自带的编辑期预览引用、运行时不加载，两工程同款 ⇒ 不补缺不覆盖，归 B17② Maps/UE_Placeholder.uasset = 引擎目录占位插件自动生成（DirectoryPlaceholder，1125B），非游戏内容③ 改名前清用户设置两行（仅视图相机偏好，已备份至会话临时目录），此坑供 R4/B17 复用④ 承 R1/R2：MetaHumanGenerator 弃用 StructUtils 警告、Game 目标 monolithic 链接受 Installed 引擎限制延续⑤ topo D-7 与 bld/food/eco/mgc/econ/dun/create/rest/five_chains 静态脚本仍归 R4。 |
-| **未做（如实记录）** | ① R4~R6 全部（新 Pawn/装配根/采集裁移动段/IMC 增补/全链复验/收口）② 两库 push 待用户确认③ `[已验证]` 待用户验收④ 软引用悬空 7 件归 B17（本批不处置）。 |
+| **未做（如实记录）** | ① R4~R6 全部（新 Pawn/装配根/采集裁移动段/IMC 增补/全链复验/收口）② ~~两库 push 待用户确认~~ **已推（用户批准）**：UE `e4ca9f5` → anjiao-qiusheng-ue2（LFS 4 对象）；文档库 `d7e6737` → origin/main③ `[已验证]` 待用户验收④ 软引用悬空 7 件归 B17（本批不处置）。 |
 
 ## 2026-11-16 · 本层第六十一批（重建 R2：Core/Sim/Save 零改动搬迁 + 137/137 全绿 · 实装回填批）
 
