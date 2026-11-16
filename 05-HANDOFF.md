@@ -11,6 +11,8 @@
 > 🔔 **B16 第四层派生已收口（2026-11-13 · 本层第三十五批）**：新建 `60-DATA-MODEL/74`（`DB-SLOT` = header + **21 面**按面 ID 序／`DB-INDEX`／`DB-SETTINGS`；**187 项持久化字段双向对账** + **18 处**版本副本逐分册明细 + v1→v9 迁移对账 + 派生量零入档核对 + `GWT-SCHEMA-01~08`；第三十六批更正原"193"含设置面旧口径）+ `ADR-S-0023`（D-1~D-6，否决 A~G）。**三处口径对账**：① **设置载体归一**（键位/音量/UI 偏好 → `RUN-SETTINGS`；**画质 → 引擎 `GameUserSettings.ini`**，`ADR-S-0006` D-1 留痕补注）② **版本副本统一 18 处**（`91` 原 15、`15` 原七处/十五处均校正留痕）③ **`DT_SaveCfg` 补形状**（`SAVE-GATE-*` 行组 ⇒ 技术配置表 **十三张**，`63:31` B7 遗留报告项**闭合**）。**零字段增删 ⇒ `schema_version` 保持 9**、零 ⛔ 填值、零新 `JOB-*`/`EXP-*`、零 L4 回流。`ADR-S-0001`~`0023` 共 **23** 件全接受。
 > **下一步 = 转第三层落地**（第二层已收口、第四层文档已交）：① ~~B16 第四层派生~~ **✅ 已交** ② **B17** 资产替换队列（贯穿）③ **B18** Windows 工作站落地（用户侧动作）④ **内容导入批次**（**十三张**技术配置表行值 + 七类业务表 → `DT_*` 资产，Windows 侧）⑤ 冷却段写入（`OPEN-0237` 已决）仍归实装期；~~`TYP-DAMAGE-TYPE` 第 14 类「内部衰竭」可在实装期同批补~~ **第三十六批已补入 `61`（`INTERNAL_FAILURE`，按需求层 `ADR-0028` 第 8 条已决）**。**接手三件事**：① 各模块第 8 节叙述以 `97-OPEN-S` 与注册表为准；② `ToolUseCount` 与 `TOOL-WEAR-*` 可删（次数轴取消），`FLAT_REDUCE` 保持空集；③ 引导 ⛔`OPEN-0251` 仍待需求层定义体。**"契约齐备"≠"已实装"**（`[已实现]` 由 Windows 侧回填、`[已验证]` 由用户验收）。
 
+> 🔔 **重建 R 段（2026-11-16 · 本层第六十批 R1 收口）**：用户裁定模板新工程 **Anjiao2** 重建（旧 Anjiao 保留作回退不删，含未提交三轮修复）。R0 基线校准 + R1 模块骨架已交（UE `a6f4f92`：六模块 Build.cs+骨架、.uproject 六模块+MCP 四插件/VibeUE、git+LFS；Build Succeeded + MCP 握手/工具集注册过 + check.py 0）。**下一批 = R2**（Core/Sim/Save 源码+测试直拷，137/137）；编排/DR-1~12/判据 = `99-重建编排计划-2026-11-16.md`，进度 = `04-BACKLOG` 第二之四章。零规则改动、零 ⛔ 填值。
+
 > **用途**：跨会话/跨设备的"接着干"入口，只回答三件事：**做到哪了 / 下一步做什么 / 下次对新会话说什么**。
 > **边界**：规则事实源 = 需求库 `暗窖求生-设计文档库/`；进度事实源 = 本库 `04-BACKLOG` 第二/四章；决策事实源 = `95-DECISION/`。本文件**只指路不重抄**，一旦开始写规则数值就是错位（L5/L1）。
 
@@ -51,7 +53,7 @@
 
 - **最小玩测入口已交（第五十九批 · 实装回填 · 玩测脚手架不占 C 号）**：在 C1~C12 + 内容导入基础上搭真实 UI 按钮 + Enhanced Input 注入驱动的最小玩测入口，PIE 内走通 创建→移动→攻击→采集→休息→存档→读档 全链（读权威子系统状态验证）。Game 玩测脚手架（`AnjiaoPlaytestScaffold` 世界布置：假人 CRE-3-2-11#9001 + 武器 EQ-B-S4 + 采集点 CRE-SP-3@(2,1) + 床铺 FAC-简易床 / `AnjiaoPlaytestDummy` 灰盒假人 / `AnjiaoGameSession` ExecutePlaytestAttack 最近假人寻址 + ExecutePlaytestGather 玩家当前格 + ConfigurePlaytestInput）+ Presentation 移动改 Axis2D WASD（A/D Swizzle 转 Y）+ 玩测按钮 + GetMostRecentAutoSlotId + Sim InitializePressureValues（新角色三压力播种）+ PlaytestReadHp 只读反射口 + XP 来源行跳过 + Content/Input 资产（IA_Move/IA_Attack/IA_Gather + IMC_Playtest）+ DT_EcoCfg REGEN-CRE-SP-3 玩测再生行（3 游戏日 [玩测脚手架][技术值]）+ Scripts/c14_create_input_assets/playtest_smoke/playtest_regen_import。**判据 = 137/137 自动化无破坏 + 真实 UI/输入全链 PIE 冒烟过**（创建 HP55 / 移动 X−68.8→597.9·Y69→202.3 / 攻击站定后 HP55→41 / 采集格(2,1) / 短休·存档·读档）+ Build Succeeded + check.py 退出码 0。**[技术值]**：**Pawn 根胶囊须 Movable**（CreateDefaultSubobject 默认 Static，静态根组件运行时位移被引擎静默忽略 = 移动失效根因）/ 无 sweep 灰盒位移 / Axis2D WASD / PlaytestReadHp 反射口（GetCurrentHp 纯虚非 UFUNCTION）/ 就绪信号移创建链尾 SetupWorld 后 / BaseSeed 首次注入守卫 / 读档经 GetMostRecentAutoSlotId。**PIE 冒烟时序口径**：Python 调用阻塞游戏线程 ⇒ 注入与读取分次独立 MCP 调用；StartPIE 前先 t.IdleWhenNotForeground 0/t.MaxFPS 0 避后台节流（max tick rate 3）；inject_action 排队单帧读结果隔两帧。**[已验证] 待用户验收**；键位 ⛔OPEN-0248 占位、长休玩测床铺材料不足被挡（短休已验证，长休链 GWT-REST-02 覆盖）、灰盒归 B17、正式怪物/采集执行归 B13。详见 98 第五十九批。
 
-## 二、下一步 = C 段收口 + 内容导入 + 玩测入口已交（转验收 + B17）
+## 二、下一步 = 重建 R 段（R2 起，见顶部横幅与 99 计划）+ 用户验收 + B17
 
 > ✅ **上一批 = B15「进游戏链贯通」（2026-11-13 · 本会话）**：`50-SEQ/52` `SEQ-CHAR-CREATE` 整卡转正（C1~C8 创建五步 + 初始面注入 + **角色 Pawn `SpawnActor` 权威** + 五链判据）＋ 新建 `50-SEQ/57` `SEQ-REST`（短休 S1~S6／长休 L1~L9，恢复经 `API-WRL-008` 快进、能力次数与环位按序直调、增益专注沿用既有订阅）＋ 新建 `ADR-S-0022`（**D-1** 创建五步与初始面注入／**D-2** Pawn 生成权威／**D-3** 休息链与清零分工／**D-4** UI 三条意图／**D-5** 生命骰落盘 8→9／**D-6** 命中链按已决转正／**D-7** 五链判据与第二层收口；**否决 A~G**）＋ `30-CONTRACT/33` `API-CHT-006` 与 `50-SEQ/54` `SEQ-ATTACK` **按 `OPEN-0224` 已决转正**（五条暴击合成、「大失误」作废）+ `65` `TYP-ATTACK-INTENT` 加实例号两列 ＋ `30-CONTRACT/32` `API-CHR-016` 生命骰唯一写入口 + `62` `HitDiceSpent` + `15` `SEC-CHR-ATTR` 三件套（**8→9**）＋ `41`/`73` 三条意图（`EVT-UI-006~008`）＋ `38`/`36` caller 写实 + `22`/`32`/`51` 同步 + 治理面。**判据** = `GWT-CREATE-01~06` + `GWT-REST-01~07` + `GWT-FIVE-CHAINS-01/02` + `GWT-CHT-07` + `GWT-ATTACK-08`。**B15 零 ⛔ 填值、零新 `JOB-*`/`EXP-*`、零 L4 回流、`check.py` 退出码 0。**
 
@@ -86,13 +88,9 @@
 ## 四、下次开场话术（复制下面整段给新会话）
 
 ```
-继续《暗窖求生》。本机 Windows 文档与代码都可处理（Mac 外出只文档）；UE 工程 D:/Unreal Projects/Anjiao（UE 5.8.4，六 Module Core/Sim/Save/Presentation/Game/Editor）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。GitHub 用 gh CLI（xlf2751510672-prog），勿用 GitHub MCP。
+继续《暗窖求生》重建 R2。本机 Windows 全能；新工程 D:/Unreal Projects/Anjiao2（R1 已收口：六模块骨架 + MCP/VibeUE 就绪 + git/LFS，UE a6f4f92）；旧工程 D:/Unreal Projects/Anjiao 保留作回退不删（含未提交三轮修复）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。
 
-进度：C1~C12 全数已实现（C12 = 第五十七批 UE 7415cdf，五链贯通，C 段收口）+ 内容导入已交（第五十八批：12 张配置表行值 + 7 类业务表 2194 行 → DT_*，137/137 自动化 + 真实表 PIE 全链冒烟过，⛔OPEN-0008 主体关闭）+ 最小玩测入口已交（第五十九批：真实 UI 按钮 + Enhanced Input 注入驱动 创建→移动→攻击→采集→休息→存档→读档 全链 PIE 冒烟，137/137 自动化无破坏 + 全链冒烟过；移动根因 = Pawn 根胶囊 Static→Movable；玩测脚手架不占 C 号），[已验证] 待我验收。先按顺序只读、禁止整库读入：① 00-ENTRY → 05-HANDOFF → 04-BACKLOG 第二之二章 + 第二之三章 + 第四章指针；② 本次任务由我指定（候选：验收走查 / B17 资产替换第一波〔先回填需求层 TAB-ASSETS 再导入 DT_AssetBinding〕/ 报告项处理〔逐武器动作行选择、材料递增√N 代码适配、帐篷/睡袋设施行补建、SPELLS 待 B11 派生列等，见 98 第五十八批〕/ 留空组校准〔OPEN-0016/0019/0021 等，需玩测数据〕/ 长休玩测补材料）；③ 需要规则细节才读需求库对应小节。
-
-规则不重抄、全在库里：红线见 05-HANDOFF 第三节；C3~C12 实装教训见 98 回执 + 21/22/23/29 §4 注，直接复用别重蹈；复用既有结构见第一节 C 段 bullet。编辑器工具侧 MCP+VibeUE 已授权自由使用（10-ARCH/17 第 10 节）：代码写后经 MCP 进编辑器验证、跑自动化用 AutomationTestToolset.RunTestsByFilter（绕后台帧率门槛）、建表用 DataTableFactory+static_struct。待我拍板 0 项，三项排位/阵营冻结/Q 组/先攻零节点均已裁定（第一节 + 97-OPEN-S），不要重复提问。
-
-收口：动手前先给我改动清单；构建先关编辑器跑 Build.bat AnjiaoEditor Win64 Development，check.py 用 python -X utf8 tools/check.py；收口三件 = 该批 GWT 过 + Build 过 + 三份回执（98）与 check.py 退出码 0；04-BACKLOG 回填 [已实现] 附代码路径、同步 00/05、commit。git 先直连，不通换 -c http.proxy=http://127.0.0.1:7897 -c http.version=HTTP/1.1（逐命令、勿设环境变量），push 前先问我。[已实现] 附代码路径，[已验证] 由我验收。保留件（.uproject 七插件 / DefaultInput.ini / .vsconfig / Plugins/VibeUE / UpgradeLog*.htm / 文档 99- 旁路件）未经授权不提交、不还原。
+先读：99-重建编排计划-2026-11-16.md（第二/八/九/十节）+ 00-ENTRY + 05-HANDOFF 第一二节 + 98 第六十批。R2 = Core/Sim/Save 源码+测试直拷（零改动），137/137 经 AutomationTestToolset.RunTestsByFilter 跑绿 + 各 *_check.py + check.py 0；编译先关编辑器跑 Build.bat Anjiao2Editor Win64 Development；MCP 用 Scripts/mcp_call.py（单编辑器实例，双实例端口不监听）。红线：不代决/不填 ⛔/不新增 INT-*；DR-1~12 生效；push 前先问我；旧工程不删。收口三件 = 该批判据 + Build 过 + 三份回执(98) + check.py 0，回填 04/00/05。
 ```
 
 ## 五、本文件怎么维护

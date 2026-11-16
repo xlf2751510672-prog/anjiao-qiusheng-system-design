@@ -72,6 +72,16 @@
 |---|---|---|---|---|
 | **玩测入口** | 最小玩测入口：真实 UI 按钮 + Enhanced Input 注入驱动 创建→移动→攻击→采集→休息→存档→读档 全链 PIE 冒烟 | `ADR-S-0005` D-2 注 · `ADR-S-0021`/`0022` · `50-SEQ/52/54/57` · `30-CONTRACT/40/41` | 137/137 自动化无破坏 + 真实 UI/输入全链 PIE 冒烟过（读权威状态验证） | `[已实现]` ★第五十九批交（UE `7e2b8a8`，32 文件 +1826）。**代码路径**：`Source/AnjiaoGame/Private/AnjiaoPlaytestScaffold.h/.cpp`（世界布置：假人+武器+采集点+床铺灰盒）· `AnjiaoPlaytestDummy.h/.cpp`（灰盒假人）· `AnjiaoGameSession.cpp`（ExecutePlaytestAttack/Gather + ConfigurePlaytestInput + 创建链修复 + 读档就绪信号）· `AnjiaoCharacterPawn.cpp`（根胶囊 Movable）· `Source/AnjiaoPresentation/.../AnjiaoInputCollectorComponent`（Axis2D WASD 移动）· `AnjiaoMenuWidget`（玩测按钮）· `AnjiaoUiService`（GetMostRecentAutoSlotId）· `Source/AnjiaoSim/.../AnjiaoCharacterComponent`（InitializePressureValues）· `AnjiaoDamageableComponent`（PlaytestReadHp 反射口）· `AnjiaoClsCfgView`（XP 来源行跳过）· `Content/Input/`（IA_Move/IA_Attack/IA_Gather + IMC_Playtest）· `DT_EcoCfg`（REGEN-CRE-SP-3 玩测再生行）· `Scripts/c14_create_input_assets.py`/`c14_playtest_smoke.py`/`c14_playtest_regen_import.py`。**判据实证**：137/137 自动化（passed=137 failed=0）+ 全链 PIE 冒烟（创建 HP55 / 移动 X−68.8→597.9·Y69→202.3 / 攻击 HP55→41 / 采集格(2,1) / 短休·存档·读档）+ Build Succeeded + check.py 退出码 0。**[技术值]**：根胶囊 Movable（Static 位移被静默忽略，移动失效根因）/ Axis2D WASD（A/D Swizzle 转 Y）/ 无 sweep 灰盒位移 / PlaytestReadHp 只读反射口 / 就绪信号移创建链尾 / 再生周期 3 游戏日 [玩测脚手架]。**[已验证] 待用户验收**；键位 ⛔OPEN-0248 占位、长休玩测床铺材料不足被挡（短休已验证，长休链 GWT-REST-02 覆盖）、灰盒归 B17。详见 `98-CHANGELOG-S` 第五十九批。 |
 
+### 二之四、重建编排（R 段 · 模板新工程 Anjiao2 搬迁 · 2026-11-16 用户裁定）
+
+> 编排/设计规则/判据权威 = `99-重建编排计划-2026-11-16.md`（R0~R6，一行=一次会话，DR-1~12）；本节只记进度。旧 Anjiao 保留作回退不删。
+
+| 批 | 内容 | 状态 |
+|---|---|---|
+| R0 | 读取校准 | `[已实现]` 基线已校准（计划第二节） |
+| R1 | 模块骨架 | `[已实现]` ★第六十批交（UE `a6f4f92`）：六模块 Build.cs+骨架、.uproject 六模块+VibeUE、Target.cs、git+LFS；Build Succeeded + MCP 握手/工具集注册过 + check.py 0。详见 98 第六十批 |
+| R2~R6 | Core/Sim/Save+137 → 内容资产 → Presentation/Game 适配 → 全链复验 → 收口 | 待做（判据见计划第十节；下一批 = R2） |
+
 ## 三、需求层缺口回流清单（本层不动手，只负责催）
 
 | 缺口 | 上游 | 影响批次 | 本层做法 |
@@ -151,7 +161,8 @@
 
 ## 四、当前批次指针（换设备看这里）
 ```
-当前批次 = B16 已完成 ⇒ 第四层文档已交、第二层收口（2026-11-13 第三十五批；第三十六批体检修复同步）。
+当前批次 = 重建 R 段（2026-11-16 用户裁定：模板新工程 Anjiao2 搬迁，编排 = 99-重建编排计划）。R0/R1 [已实现]（R1 = 本层第六十批，UE a6f4f92：六模块骨架 + MCP/VibeUE 就绪 + git/LFS）；下一批 = R2（Core/Sim/Save 源码+测试直拷，137/137 + check.py 0）。R 段进度表 = 本表第二之四章。旧 Anjiao 保留作回退不删。
+历史基线 = B16 已完成 ⇒ 第四层文档已交、第二层收口（2026-11-13 第三十五批；第三十六批体检修复同步）。
            14 模块全数 [契约已定]、第四层派生视图 74 已交（21 面/187 字段/18 副本/v1→v9，schema_version=9）、五条基础链全绿（GWT-FIVE-CHAINS-01/02）。
            逐批交付明细（B0~B16 各批新建/转正/判据/接缝）= 本表第二章批次表（唯一进度事实源）+ 98-CHANGELOG-S，本节不再重抄。
 下一步   = 第三层代码实装 C 段已收口（ADR-S-0026，本表第二之二章）——C1~C12 全数 [已实现]（第四十四批 UE c231998 / 第四十五批 UE 9240dbb / 第四十六批 UE 44cbc6a / 第四十七批 UE a34e410 / 第五十批 UE 98d8384 / 第五十一批 UE 3f41a90 / 第五十二批 UE 2035d94 / 第五十三批 UE 909bbef / 第五十四批 UE e7fd752 / 第五十五批 UE 822e119 / 第五十六批 UE 23a8f70 / 第五十七批 UE 7415cdf；[已验证] 待用户验收），C12 五链贯通 136/136 自动化过 ⇒ C 段里程碑达成：

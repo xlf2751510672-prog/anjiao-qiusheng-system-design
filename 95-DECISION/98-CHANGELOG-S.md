@@ -7,6 +7,20 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-16 · 本层第六十批（重建 R1：Anjiao2 模块骨架 + MCP/VibeUE 就绪 + git/LFS 初始化 · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **重建编排 R1**（`99-重建编排计划-2026-11-16.md` 第十节；R0 基线已校准）：新工程 `D:\Unreal Projects\Anjiao2`（UE5.8 第三人称 C++ 模板，模块 Anjiao2，含 Combat/Platforming/SideScrolling 变体）立六业务模块空骨架 + 工具链就绪 + 仓库初始化。**零游戏规则/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 10（本批无业务代码）。旧 Anjiao 工程保留不删（回退保险，含未提交的三轮表现层修复改动，本批零触碰）。UE `a6f4f92`（root-commit，860 文件，Content 753 资产经 LFS）。 |
+| **上游锚点** | `ADR-S-0002`（六模块拓扑/依赖方向）· `ADR-S-0005` D-2 注（MCP 四插件+VibeUE 工具侧授权）· `10-ARCH/17` 第 10 节（使用边界）· `99-重建编排计划` 第二/八/九/十节（基线/DR-1~12/目标结构/R 批细则）。 |
+| **代码交付** | ① `.uproject`：六模块声明（Core/Sim/Save/Presentation/Game=Runtime，Editor=Editor 型）+ VibeUE/EnhancedInput/Metasound 追加（用户编辑器自装的 MCP 三插件与一批工具集插件条目**原样保留、只追加不还原**）② `Source/Anjiao{Core,Sim,Save,Presentation,Game,Editor}/`：Build.cs + 模块 cpp 骨架从旧工程零改动直拷（Sim `bUseUnity=false` 保留；业务源码 R2 起搬）③ 两 Target.cs：Editor 目标补六模块、Game 目标补五模块（B-5 Editor 不进 Game）④ `Plugins/VibeUE/` 从旧工程磁盘直拷（排 Binaries/Intermediate，436 文件；工具侧保留件**不入 git**，沿用旧库惯例）⑤ `Scripts/mcp_call.py` 先行拷入（握手判据用，其余脚本 R3 随迁）⑥ git init（main）+ LFS（.gitattributes 照旧库十类；.gitignore = 旧规则 + 保留件 Plugins//.vsconfig/UpgradeLog*/Backup/ + 编辑器个人设置；提交身份沿用旧库本地配置，不动全局）。 |
+| **判据实证** | **Build.bat Anjiao2Editor Win64 Development Succeeded**（158 步，六模块 DLL + VibeUE DLL 全链接；VS2026 MSVC 14.50 / SDK 26100）；**MCP 握手就绪**（127.0.0.1:8000/mcp，session 取得）+ **工具集注册核验**（VibeUE 约 36 服务 + 引擎原生工具集全列：AutomationTest/SlateInspector/InputService 注入/Blueprint/AnimGraph/AnimMontage/UMG/DataTable 等，与旧工程能力一致）+ 就绪信号 `Saved/VibeUE/Signals/editor-*-true.json` 出现；文档 `check.py` 退出码 0（101 份文件 / 需求层活接口 57 / 注册表覆盖 57）。 |
+| **[技术值]（记本批）** | ① VibeUE 是**工程级插件**（旧工程 Plugins/ 下），引擎目录只有 MCP 三插件 + ToolsetRegistry；新工程须磁盘直拷源码并随 Build.bat 编译（Editor 型模块）② 编辑器启动时 VibeUE 缺失会弹 Missing Plugin 对话框并运行时禁用（日志留痕），补齐后重启即恢复 ③ **同工程双编辑器实例会导致 MCP 端口不监听**（本批实测：两实例开着 8000 无服务，关净重启单实例即就绪）④ 编译前关编辑器（本批经用户批准强制结束两实例）⑤ 模板 Content 753 资产随基线入库（LFS）；R3 搬旧工程增量时 Mannequins/Input 与模板同名件需对账（模板已含 SKM_Manny_Simple/ABP_Unarmed/IMC_Default 等）。 |
+| **追溯回执（L8）** | 触碰上游 = `ADR-S-0002`/`0005` 既有裁定消费 + `99-重建编排计划` 补 HEAD（新 meta 节点 `DOC-REBUILD-PLAN-20261116`，`03-TRACEABILITY` 经 `--trace` 重生成）；下游落点 = `04-BACKLOG` 二之四 R1 行 + 第四章指针 · `00-ENTRY` 当前状态 · `05-HANDOFF` 快照 + 话术 · 本回执。内容节点 HEAD 零改动；已检查 101 份文件、0 处契约需同步。无新 ADR/OPEN。 |
+| **OPEN 同步（L8 回执 2）** | `97-OPEN-S` **零新缺口、无需同步**（工程骨架批，不走 L4）；U 组 `OPEN-0248~0253` 与全部 ⛔ 留空组状态不变。 |
+| **报告项（只报不改）** | ① 用户编辑器自装插件含 GASToolsets/MetaHumanGenerator 等（编辑器工具侧，不计运行时白名单违例；MetaHumanGenerator 依赖已弃用 StructUtils，UBT 警告留痕，归用户侧插件管理）② 旧工程三轮表现层修复 + 黑屏修复仍未提交（保留作回退，R5 全绿且用户验收前不动）③ 模板 DefaultGame.ini 含 CommonUI 控制台变量（模板自带 cvar，非模块依赖，首版 CommonUI 关闭项不受影响）④ 新工程 Game 目标 monolithic 链接受 Installed 引擎限制延续（同旧工程 C1 报告项，BuildCookRun 留后续）。 |
+| **未做（如实记录）** | ① R2~R6 全部（业务源码/137 自动化/内容资产/Presentation+Game 适配/全链复验/收口）② 远端仓库未建、两库 push 待用户确认 ③ `[已验证]` 待用户验收。 |
+
 ## 2026-11-16 · 本层第五十九批（最小玩测入口：真实 UI + 输入注入全链 PIE 冒烟脚手架 · 实装回填批）
 
 | 项 | 内容 |
