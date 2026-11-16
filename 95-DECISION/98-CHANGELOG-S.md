@@ -7,6 +7,20 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-16 · 本层第六十二批（重建 R3：内容资产对账 + 地图转非分区改名 M_Principal · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **重建编排 R3**（`99-重建编排计划` 第十节；R3/R4 拆分两次会话·用户裁定）：Mannequins/Input 与模板同名件对账（只补缺不覆盖）+ 地图决策落地。**零游戏规则/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 10。旧 Anjiao 零触碰（保留作回退）。对账清单 = `99-重建R3资产对账清单-2026-11-16.md`（新 meta 节点 `DOC-REBUILD-R3-ASSET-RECON-20261116`）。 |
+| **上游锚点** | `ADR-S-0002`（WP 关闭口径——模板图实测为分区图，转换即守此口径）· `ADR-S-0007`（灰盒/资产替换）· `99-重建编排计划` 第三/八/九/十节（对账口径/DR-4/目标结构/R3 判据）· 用户 2026-11-16 地图拍板（弃旧图、模板图转非分区+OFPA 内联回收、改名沿用 M_Principal）。 |
+| **代码交付** | ① **Mannequins 对账**：旧 128 件与模板逐字节 MD5 一致，**冲突 0、补缺 0**（模板件即权威）② **Input 补缺**：`Content/Input/IA_Attack.uasset`/`IA_Gather.uasset` 磁盘直拷（Boolean，各 1168B）；旧 IA_Move/IA_Look/IMC_Playtest **不迁**（模板 Actions/ 权威，DR-4；IMC_Playtest 的 WASD 直映违 DR-4）；攻击/采集映射增补归 R4（占位 ⛔OPEN-0248 不填正式键位）③ **地图**：官方 `ExternalActors -disable -force` 命令把 Lvl_ThirdPerson 转非分区 + 67 外部演员/对象包内联回收（55 StaticMeshActor + 灯光/天空/PlayerStart 等全数保留，分区专用三类按官方逻辑移除）；独立命令行进程 `rename_asset` → `/Game/Maps/M_Principal` 并保存；`DefaultEngine.ini` 双指向 `/Game/Maps/M_Principal.M_Principal`④ 旧 M_Principal（8KB 空壳）弃用不迁；c14_* 玩测脚本归 R4 未搬。 |
+| **判据实证** | **资产对账清单**（冲突 0/补缺 2/不迁 3+4/弃用 1，逐件见清单文档）；**MCP 加载验证**：Mannequins 128 + DT_* 21 + 模板 Input 6 + 补缺 IA 2 + M_Principal 加载失败 0、**硬依赖缺失 0**（含 Presentation 硬引用 MM_Attack_01）；地图非分区确证（wp_present=False）+ 演员类集合与 git HEAD 基线逐一对应 + 硬依赖 0 缺失；**data_check 9/9**；**137/137 自动化不回归**（passed=137 failed=0 skipped=0，含 5 条 UI 测试）；**Build.bat Anjiao2Editor Win64 Development Succeeded**（关编辑器跑，12 步重链）；**topo 7/8**（D-4 判据原文零改动转绿；D-7 装配根归 R4）；文档 `check.py` 退出码 0（101 份文件 / 需求层活接口 57 / 注册表覆盖 57）。 |
+| **[技术值]（记本批）** | ① 模板 Lvl_ThirdPerson 实测为 **WP+OFPA 分区地图**（WorldPartition_0 + 67 外部包），与首版 WP 关闭口径冲突 ⇒ 玩测主地图必须先转非分区（官方 ExternalActors 命令，非手改资产）② **官方改名器对 CDO 软引用弹 OkCancel 确认框、无人值守默认 Cancel ⇒ 静默失败**；引用源 = 用户级编辑器设置两张地图键控表（LevelEditorViewportSettings.EditorViews / WorldPartitionEditorPerProjectUserSettings.PerWorldEditorSettings，均 `UPROPERTY(config)` 无 CPF_Edit ⇒ Python 不可达），**预清 ini 两行（备份后）再改名即成功**；GameMapsSettings 双地图软路径可经 `import_text`/构造赋值③ `ExternalActors -disable -report` 预演在 5.8 有引擎断言缺陷（二次初始化 check），正式 `-disable -force` 正常；预演崩溃未写盘④ 驻留地图（resident_maps）不阻碍改名（对照实验：非驻留副本同样失败 ⇒ 根因是确认框不是驻留）⑤ SoftObjectPath 的 Python 构造传路径字符串、读回用 `export_text()`（`asset_path` 属性不可达）⑥ 改名后地图 159745B、演员 70（含运行时默认 4 件）、`__ExternalActors__/__ExternalObjects__` 该图目录清零。 |
+| **追溯回执（L8）** | 触碰上游 = `ADR-S-0002`/`0007` 既有裁定消费 + 用户地图拍板 + `99-重建编排计划` R3 判据；下游落点 = `04-BACKLOG` 二之四 R3 行 + 第四章指针 · `00-ENTRY` 当前状态 · `05-HANDOFF` 快照 + 话术 · 本回执 · 新对账清单文档。内容节点 HEAD 零改动、`03-TRACEABILITY` 零节点变化（新 meta 节点为旁路件，无需重生成）。已检查 101 份文件、0 处契约需同步。无新 ADR/OPEN。 |
+| **OPEN 同步（L8 回执 2）** | `97-OPEN-S` **零新缺口、无需同步**（资产对账批，不走 L4）；U 组 `OPEN-0248~0253` 与全部 ⛔ 留空组状态不变（攻击/采集键位仍占位、镜头 ⛔OPEN-0250 留接缝）。 |
+| **报告项（只报不改）** | ① **软引用悬空 7 件**（MM_Attack_01/02/03/MM_ChargedAttack/MM_WallJump 软引 SKM_Manny+LS_*；MF_Pistol_Idle_ADS_AO_CD/CU 软引 Heroes/SKM_Quinn）：目标件旧工程同样不存在，模板自带的编辑期预览引用、运行时不加载，两工程同款 ⇒ 不补缺不覆盖，归 B17② Maps/UE_Placeholder.uasset = 引擎目录占位插件自动生成（DirectoryPlaceholder，1125B），非游戏内容③ 改名前清用户设置两行（仅视图相机偏好，已备份至会话临时目录），此坑供 R4/B17 复用④ 承 R1/R2：MetaHumanGenerator 弃用 StructUtils 警告、Game 目标 monolithic 链接受 Installed 引擎限制延续⑤ topo D-7 与 bld/food/eco/mgc/econ/dun/create/rest/five_chains 静态脚本仍归 R4。 |
+| **未做（如实记录）** | ① R4~R6 全部（新 Pawn/装配根/采集裁移动段/IMC 增补/全链复验/收口）② 两库 push 待用户确认③ `[已验证]` 待用户验收④ 软引用悬空 7 件归 B17（本批不处置）。 |
+
 ## 2026-11-16 · 本层第六十一批（重建 R2：Core/Sim/Save 零改动搬迁 + 137/137 全绿 · 实装回填批）
 
 | 项 | 内容 |
