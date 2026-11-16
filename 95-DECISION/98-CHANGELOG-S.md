@@ -7,6 +7,20 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-16 · 本层第六十三批（重建 R4：Presentation+Game 适配 · 新 Pawn 继承模板 Character + 装配接线 + 采集裁移动段 · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **重建编排 R4**（`99-重建编排计划` 第三.2/八/九/十节；重建唯一高风险设计点=业务组件与模板输入共存）：新 Pawn `AAnjiaoCharacterPawn` 改继承模板模块 `AAnjiao2Character`（DR-2），挂五业务组件、删自搭相机/弹簧臂/胶囊/网格代码，用模板 inherited Mesh/CameraBoom/FollowCamera；装配根/GameMode/GameInstance/GameSession/玩测脚手架/假人/血条随迁适配；采集组件删 `DrivePlaytestMovement`/`OnMoveTriggered`/`OnLookTriggered` 移动段（DR-3/DR-4 代码零物理键读取），移动/视角全交模板 Character.Move/Look + IMC 资产侧修饰器；移动沿改由新 Pawn Tick 桥接 CMC 速度经移动组件喂 API-INP-006（CMC 非确定性不进规则账）。**零游戏规则/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 10。旧 Anjiao 零触碰（保留作回退）。UE `cb6dd0d`（25 文件 +2697/-155）。 |
+| **上游锚点** | `ADR-S-0002`（模块拓扑/单向依赖 业务→模板）· `ADR-S-0022` D-2（Pawn 生成权威）· `ADR-S-0021` D-3（移动组件）· `99-重建编排计划` DR-1~12（尤其 DR-2/3/4/6/10）· 既有 C8/C12 GWT（137 自动化原样复用）。 |
+| **代码交付** | ① **新 Pawn**（`AnjiaoGame/Public+Private/AnjiaoCharacterPawn`）：继承 `AAnjiao2Character`，五业务组件 `CreateDefaultSubobject`，Tick 读 CMC 速度→`MoveComponent->RequestMove`→ReportMovement；网格/ABP/四 IA 落蓝图 `BP_AnjiaoCharacter`（DR-10，C++ 不硬引内容）② **模板模块最小改动**：`Anjiao2Character.h` 补 `ANJIAO2_API` 导出宏（跨模块继承链接必需，唯一模板改动）③ **采集组件裁剪**：删移动/视角段与物理键读取，只留攻击/采集意图翻译 + IMC 挂载；`ConfigureInput` 签名收敛为 (IMC, Attack, Gather)④ **装配接线**：GameMode/GameInstance/AssemblyRoot/GameSession 随迁；`DefaultEngine.ini` GlobalDefaultGameMode/GameInstanceClass 指向业务类；GameMode 构造期 FObjectFinder 指模板 PC 蓝图；**清除 M_Principal WorldSettings 的模板 GameMode 覆盖**（否则优先于 ini 致业务装配根不执行）；**PlayerStart 移开阔地面**（模板中央平台顶出生会落地面撞墙）⑤ **GameSession**：Pawn 生成经蓝图类（运行期 LoadObject）+ PlayerStart 出生点；输入注入改模板 IMC_Default + IA_Attack/IA_Gather；**补 HUD 角色接口重注入**（既有缺口：AssembleSession 时角色未生成致饥饿/金币转抄恒 0）⑥ **脚手架**：删自搭地面/双灯（用模板关卡自带），假人/采集点/床铺相对 PlayerStart 布置（格坐标绝对 floor 口径不变）⑦ **资产**：建 `BP_AnjiaoCharacter`（Manny+ABP_Unarmed+四 IA，网格对齐 -89/Yaw-90）；IMC_Default 增补 IA_Attack(左键)/IA_Gather(E)（InputService 工具链写资产，占位 ⛔OPEN-0248）⑧ `.gitignore` 补 `__pycache__/`。 |
+| **判据实证** | **Build.bat Anjiao2Editor Win64 Development Succeeded 三轮**（关编辑器跑）；**创建链 PIE 冒烟过**（BP_AnjiaoCharacter_C 生成 + Manny/ABP 就位 + 假人 HP55 + HUD 读数饥饿100/110·金币20·HP17/17 + 菜单按钮可见）；**模板手感目视**（走路四肢摆臂截图✓ + 鼠标视角 control yaw 0→75✓ + 朝向=移动方向 bOrientRotationToMovement✓ + 第三人称相机✓）；**GWT-INP 绿**（Anjiao.Input 7 条全过）；**137/137 不回归**（passed=137 failed=0 skipped=0，两轮）；**topo 8/8**（D-7 装配根转绿：14 服务绑定全在唯一装配根 + 四钩子各 1 调用点；D-4 已绿）；**19 静态脚本全过**（bld/food/eco/mgc/econ/dun/create/rest/five_chains 本批转绿 + 既有 10）；文档 `check.py` 退出码 0（102 份文件 / 需求层活接口 57 / 注册表覆盖 57）。 |
+| **[技术值]（记本批）** | ① **模板类无导出宏**：`AAnjiao2Character` 原无 `ANJIAO2_API`，跨模块继承 LNK2019 ⇒ 补导出宏（模板模块唯一改动，记回执）② **地图 WorldSettings GameMode 覆盖优先于 ini**：模板图自带 BP_ThirdPersonGameMode 覆盖 ⇒ 业务 GameMode 不执行、装配根不跑、菜单/HUD 不创建；清除覆盖后走 ini（D-7 兑现）③ **模板 PlayerStart 在中央平台顶**（z=302，平台顶 205）⇒ 出生落地面撞平台墙；移开阔地面 (-1000,-1000,96)④ **HUD CharacterApi 既有缺口**：AssembleSession 注入时角色未生成（CharOf=null）且创建后不重注入 ⇒ 饥饿/金币恒 0；WireCharacter 补 SetCharacterApi（只读消费面零规则写）⑤ **蓝图组件属性 set_component_property 对继承组件失败** ⇒ 改 CDO 直设 + compile_blueprint；Rotator Python 构造序=Roll,Pitch,Yaw（Yaw=-90 须传第三参）⑥ 移动沿桥接只读 CMC 速度产表现事实，持锁/零比率经移动组件判定不回报（禁移语义归门控读数）。 |
+| **追溯回执（L8）** | 触碰上游 = `ADR-S-0002/0021/0022` 既有裁定消费 + `99-重建编排计划` R4 判据 + DR-1~12；下游落点 = `04-BACKLOG` 二之四 R4 行 + 第四章指针 · `00-ENTRY` 当前状态 · `05-HANDOFF` 快照 + 话术 · 本回执。内容节点 HEAD 零改动、`03-TRACEABILITY` 零节点变化（无需重生成）。已检查 102 份文件、0 处契约需同步。无新 ADR/OPEN。 |
+| **OPEN 同步（L8 回执 2）** | `97-OPEN-S` **零新缺口、无需同步**（适配批，不走 L4）；U 组 `OPEN-0248~0253` 与全部 ⛔ 留空组状态不变（攻击/采集键位仍占位、镜头 ⛔OPEN-0250 留接缝）。 |
+| **报告项（只报不改）** | ① **床铺开工被拒**（FAC-BLOCK-MATERIAL，玩测世界材料不足）⇒ 长休被 REST-BLOCK-NO-FACILITY 挡（短休可走通；长休链 GWT-REST-02 自动化覆盖；承第五十九批）② **假人 AC=15 偏高**玩测攻击需站定+多次掷骰才命中（正常规则，承第五十九批）③ 承 R1/R2/R3：MetaHumanGenerator 弃用 StructUtils 警告、Game 目标 monolithic 链接受 Installed 引擎限制、软引用悬空 7 件归 B17④ 模板手感目视以截图+控制器旋转读数佐证，正式镜头 ⛔OPEN-0250 留接缝。 |
+| **未做（如实记录）** | ① R5 全链复验（创建→移动→攻击→采集→休息→存档→读档 完整 PIE 全链 + 血条/受击目视）② R6 收口（文档回填已在本批做，commit 待本批、push 先问用户）③ `[已验证]` 待用户验收④ 正式键位/镜头/UI 布局仍 ⛔ 留接缝。 |
+
 ## 2026-11-16 · 本层第六十二批（重建 R3：内容资产对账 + 地图转非分区改名 M_Principal · 实装回填批）
 
 | 项 | 内容 |
