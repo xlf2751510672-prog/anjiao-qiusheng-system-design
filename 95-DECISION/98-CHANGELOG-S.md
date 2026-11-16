@@ -19,7 +19,7 @@
 | **追溯回执（L8）** | 触碰上游 = `ADR-S-0002`/`0005` 既有裁定消费 + `99-重建编排计划` 补 HEAD（新 meta 节点 `DOC-REBUILD-PLAN-20261116`，`03-TRACEABILITY` 经 `--trace` 重生成）；下游落点 = `04-BACKLOG` 二之四 R1 行 + 第四章指针 · `00-ENTRY` 当前状态 · `05-HANDOFF` 快照 + 话术 · 本回执。内容节点 HEAD 零改动；已检查 101 份文件、0 处契约需同步。无新 ADR/OPEN。 |
 | **OPEN 同步（L8 回执 2）** | `97-OPEN-S` **零新缺口、无需同步**（工程骨架批，不走 L4）；U 组 `OPEN-0248~0253` 与全部 ⛔ 留空组状态不变。 |
 | **报告项（只报不改）** | ① 用户编辑器自装插件含 GASToolsets/MetaHumanGenerator 等（编辑器工具侧，不计运行时白名单违例；MetaHumanGenerator 依赖已弃用 StructUtils，UBT 警告留痕，归用户侧插件管理）② 旧工程三轮表现层修复 + 黑屏修复仍未提交（保留作回退，R5 全绿且用户验收前不动）③ 模板 DefaultGame.ini 含 CommonUI 控制台变量（模板自带 cvar，非模块依赖，首版 CommonUI 关闭项不受影响）④ 新工程 Game 目标 monolithic 链接受 Installed 引擎限制延续（同旧工程 C1 报告项，BuildCookRun 留后续）。 |
-| **未做（如实记录）** | ① R2~R6 全部（业务源码/137 自动化/内容资产/Presentation+Game 适配/全链复验/收口）② 远端仓库未建、两库 push 待用户确认 ③ `[已验证]` 待用户验收。 |
+| **未做（如实记录）** | ① R2~R6 全部（业务源码/137 自动化/内容资产/Presentation+Game 适配/全链复验/收口）② ~~远端仓库未建、两库 push 待用户确认~~ **已推（用户批准）**：文档库 `7f58ba7` → origin/main；UE 新库经 gh 建私有仓 `anjiao-qiusheng-ue2` 并 push（LFS 753 对象 141MB 全传），命名沿用旧库 `anjiao-qiusheng-ue` 惯例 ③ `[已验证]` 待用户验收。 |
 
 ## 2026-11-16 · 本层第五十九批（最小玩测入口：真实 UI + 输入注入全链 PIE 冒烟脚手架 · 实装回填批）
 
