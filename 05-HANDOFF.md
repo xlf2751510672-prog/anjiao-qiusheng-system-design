@@ -11,7 +11,7 @@
 > 🔔 **B16 第四层派生已收口（2026-11-13 · 本层第三十五批）**：新建 `60-DATA-MODEL/74`（`DB-SLOT` = header + **21 面**按面 ID 序／`DB-INDEX`／`DB-SETTINGS`；**187 项持久化字段双向对账** + **18 处**版本副本逐分册明细 + v1→v9 迁移对账 + 派生量零入档核对 + `GWT-SCHEMA-01~08`；第三十六批更正原"193"含设置面旧口径）+ `ADR-S-0023`（D-1~D-6，否决 A~G）。**三处口径对账**：① **设置载体归一**（键位/音量/UI 偏好 → `RUN-SETTINGS`；**画质 → 引擎 `GameUserSettings.ini`**，`ADR-S-0006` D-1 留痕补注）② **版本副本统一 18 处**（`91` 原 15、`15` 原七处/十五处均校正留痕）③ **`DT_SaveCfg` 补形状**（`SAVE-GATE-*` 行组 ⇒ 技术配置表 **十三张**，`63:31` B7 遗留报告项**闭合**）。**零字段增删 ⇒ `schema_version` 保持 9**、零 ⛔ 填值、零新 `JOB-*`/`EXP-*`、零 L4 回流。`ADR-S-0001`~`0023` 共 **23** 件全接受。
 > **下一步 = 转第三层落地**（第二层已收口、第四层文档已交）：① ~~B16 第四层派生~~ **✅ 已交** ② **B17** 资产替换队列（贯穿）③ **B18** Windows 工作站落地（用户侧动作）④ **内容导入批次**（**十三张**技术配置表行值 + 七类业务表 → `DT_*` 资产，Windows 侧）⑤ 冷却段写入（`OPEN-0237` 已决）仍归实装期；~~`TYP-DAMAGE-TYPE` 第 14 类「内部衰竭」可在实装期同批补~~ **第三十六批已补入 `61`（`INTERNAL_FAILURE`，按需求层 `ADR-0028` 第 8 条已决）**。**接手三件事**：① 各模块第 8 节叙述以 `97-OPEN-S` 与注册表为准；② `ToolUseCount` 与 `TOOL-WEAR-*` 可删（次数轴取消），`FLAT_REDUCE` 保持空集；③ 引导 ⛔`OPEN-0251` 仍待需求层定义体。**"契约齐备"≠"已实装"**（`[已实现]` 由 Windows 侧回填、`[已验证]` 由用户验收）。
 
-> 🔔 **重建 R 段（2026-11-16 · 本层第六十批 R1 收口）**：用户裁定模板新工程 **Anjiao2** 重建（旧 Anjiao 保留作回退不删，含未提交三轮修复）。R0 基线校准 + R1 模块骨架已交（UE `a6f4f92`：六模块 Build.cs+骨架、.uproject 六模块+MCP 四插件/VibeUE、git+LFS；Build Succeeded + MCP 握手/工具集注册过 + check.py 0）。**下一批 = R2**（Core/Sim/Save 源码+测试直拷，137/137）；编排/DR-1~12/判据 = `99-重建编排计划-2026-11-16.md`，进度 = `04-BACKLOG` 第二之四章。零规则改动、零 ⛔ 填值。
+> 🔔 **重建 R 段（2026-11-16 · 本层第六十一批 R2 收口）**：用户裁定模板新工程 **Anjiao2** 重建（旧 Anjiao 保留作回退不删，含未提交三轮修复）。R1 骨架（UE `a6f4f92`）+ **R2 已交**（UE `16f7dcc`：Core/Sim/Save 零改动直拷 + Presentation/UI 测试随迁，**137/137 全绿** + Build Succeeded + DT_* 21 张 2194 业务行对账过 + 静态判据过；cht/topo 脚本两处重建适配，判据口径不变）。**下一批 = R3/R4**（Mannequins/Input 与模板同名件对账 + Game 适配：新 Pawn 继承 AAnjiao2Character、装配根接线、采集组件裁移动段、topo D-7/D-4 转绿）；编排/DR-1~12/判据 = `99-重建编排计划-2026-11-16.md`，进度 = `04-BACKLOG` 第二之四章。零规则改动、零 ⛔ 填值。
 
 > **用途**：跨会话/跨设备的"接着干"入口，只回答三件事：**做到哪了 / 下一步做什么 / 下次对新会话说什么**。
 > **边界**：规则事实源 = 需求库 `暗窖求生-设计文档库/`；进度事实源 = 本库 `04-BACKLOG` 第二/四章；决策事实源 = `95-DECISION/`。本文件**只指路不重抄**，一旦开始写规则数值就是错位（L5/L1）。
@@ -88,9 +88,9 @@
 ## 四、下次开场话术（复制下面整段给新会话）
 
 ```
-继续《暗窖求生》重建 R2。本机 Windows 全能；新工程 D:/Unreal Projects/Anjiao2（R1 已收口：六模块骨架 + MCP/VibeUE 就绪 + git/LFS，UE a6f4f92）；旧工程 D:/Unreal Projects/Anjiao 保留作回退不删（含未提交三轮修复）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。
+继续《暗窖求生》重建 R3/R4。本机 Windows 全能；新工程 D:/Unreal Projects/Anjiao2（R2 已收口：Core/Sim/Save 零改动 + Presentation/UI 测试随迁，137/137 全绿，UE 16f7dcc）；旧工程 D:/Unreal Projects/Anjiao 保留作回退不删（含未提交三轮修复）；文档库 C:/Users/12398/Desktop/anjiao-qiusheng-system-design。
 
-先读：99-重建编排计划-2026-11-16.md（第二/八/九/十节）+ 00-ENTRY + 05-HANDOFF 第一二节 + 98 第六十批。R2 = Core/Sim/Save 源码+测试直拷（零改动），137/137 经 AutomationTestToolset.RunTestsByFilter 跑绿 + 各 *_check.py + check.py 0；编译先关编辑器跑 Build.bat Anjiao2Editor Win64 Development；MCP 用 Scripts/mcp_call.py（单编辑器实例，双实例端口不监听）。红线：不代决/不填 ⛔/不新增 INT-*；DR-1~12 生效；push 前先问我；旧工程不删。收口三件 = 该批判据 + Build 过 + 三份回执(98) + check.py 0，回填 04/00/05。
+先读：99-重建编排计划-2026-11-16.md（第二/八/九/十节）+ 00-ENTRY + 05-HANDOFF 第一二节 + 98 第六十一批。R3 = Mannequins/Input 与模板同名件对账（模板已含 SKM_Manny_Simple/ABP_Unarmed/IMC_Default）+ 地图决策；R4 = Game 适配：新 Pawn 继承 AAnjiao2Character 挂五业务组件、装配根/GameMode 接线（topo D-7/D-4 转绿）、采集组件裁移动段（DR-3/DR-4：移动交 CMC、WASD 走 IMC 修饰器）、Menu/HUD NativeOnInitialized 随迁验证。判据 = 编译 + 创建链 PIE + 模板手感目视 + GWT-INP 绿 + 137/137 不回归。编译先关编辑器跑 Build.bat Anjiao2Editor Win64 Development；MCP 用 Scripts/mcp_call.py（单实例）。红线：不代决/不填 ⛔/不新增 INT-*；键位镜头 ⛔OPEN-0248/0250 留接缝；push 前先问我；旧工程不删。收口三件 = 该批判据 + Build 过 + 三份回执(98) + check.py 0，回填 04/00/05。
 ```
 
 ## 五、本文件怎么维护

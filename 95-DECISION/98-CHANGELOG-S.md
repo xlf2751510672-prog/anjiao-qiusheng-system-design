@@ -7,6 +7,20 @@
 
 # 98-CHANGELOG-S · 本层变更流水（新行在上）
 
+## 2026-11-16 · 本层第六十一批（重建 R2：Core/Sim/Save 零改动搬迁 + 137/137 全绿 · 实装回填批）
+
+| 项 | 内容 |
+|---|---|
+| **批次性质** | **重建编排 R2**（`99-重建编排计划` 第十节）：Core/Sim/Save 三模块源码+测试**零改动直拷**入 Anjiao2；为补齐 137 机械判据，Presentation 源码（未裁剪原样）与 Game 侧 5 条 UI 测试同批随迁（R4 再做移动段裁剪与新 Pawn 适配）；DT_* 21 张表 + import 脚本随迁（R3 范围提前并入，因生产加载路径依赖真实表）。**零游戏规则/契约签名改动、零新增 `INT-*`/`GWT-*`/`MOD-*`/`API-*`/`JOB-*`/`EXP-*`、零 ⛔ 填值、零 L4 回流**；`schema_version` 保持 10。UE `16f7dcc`（270 文件 +43582）。旧 Anjiao 零触碰。 |
+| **上游锚点** | `ADR-S-0002`（模块拓扑）· `ADR-S-0026`（C 段判据复用）· `99-重建编排计划` 第三/十节（搬迁口径/R2 判据）· 既有 C3~C12 全部 GWT（137 自动化原样复用，不新编）。 |
+| **代码交付** | ① `Source/AnjiaoCore`（94 文件）/`AnjiaoSim`（75 文件含 16 测试文件）/`AnjiaoSave`（8 文件）robocopy 直拷零改动 ② `Source/AnjiaoPresentation`（16 文件原样，移动段裁剪归 R4）+ `Source/AnjiaoGame/Private/Tests/AnjiaoUiTests.cpp`（5 条 UI 测试，137=132 Sim+5 UI）③ `Content/Data/` DT_* 21 张（LFS）+ `Scripts/import/` 43 文件 + 23 个 `*_check.py` 随迁 ④ **脚本重建适配两处（判据口径不变）**：`cht_check.py` GWT-CHT-01 扫描排除模板模块 Anjiao2（其变体演示代码的引擎随机不属业务 INV-01 口径，模板=表现层基类来源见计划第九节）；`topo_check.py` B-5 工程文件名按工程根自动发现（Anjiao→Anjiao2）⑤ 四个 c14_*_check 临时诊断脚本移入 Saved/ 不入库（计划 3.3 废弃口径）。 |
+| **判据实证** | **137/137 自动化全绿**（passed=137 failed=0 skipped=0，AutomationTestToolset.RunTestsByFilter，含 5 条 UI 测试）；**Build.bat Anjiao2Editor Win64 Development Succeeded 两轮**（三模块 87 步 + Presentation/UI 测试 18 步，零源码修改一次过）；**表行数对账**：12 配置表行值全对（6/42/3/46/56/63/149/55/92/8/11 + EcoCfg 46=45+玩测再生行 ECO-REGEN-PLAYTEST-BERRY 第五十九批已记）+ 7 业务表 2194 行全对（1267/127/162/63/217/75/283）+ SaveCfg/AssetBinding 0 行载体；**静态判据**：data 9/9 · wrl 11/11 · chr 5/5 · cht 6/6 · item 8/8 · sav 9/9 · inp 5/5 · cls 6/6 · ui 8/8 全过；topo 6/8（D-7 装配根/D-4 地图接线归 R4，见报告项）；bld/food/eco/mgc/econ/dun/create/rest/five_chains 静态脚本依赖 Game/Presentation 完整源码，归 R4 后跑；文档 `check.py` 退出码 0。 |
+| **[技术值]（记本批）** | ① 137 测试构成 = Sim 模块 132 + Game 模块 AnjiaoUiTests 5（UI 测试依赖 Presentation UiService/SettingsService，故 137 判据在 R2 需 Presentation 随迁，纯三模块只能跑 132）② 模板模块 Anjiao2 变体代码含引擎随机调用（CombatEnemy/各 GameMode），业务静态判据扫描须排除该模块（判据口径=业务六模块，不变）③ 生产子系统 LoadConfig 走 `/Game/Data/DT_*` 真实表路径，表资产是 R2 编译后 PIE/装配的硬依赖（空表夹具测试不受影响）④ 测试警告（settings.cfg/save_index.idx 缺失重建、API-CHR-004 撤销不存在记警告）均为夹具设计行为，与旧工程一致非回归。 |
+| **追溯回执（L8）** | 触碰上游 = `ADR-S-0002`/`0026` 既有裁定消费 + C3~C12 判据原样复用；下游落点 = `04-BACKLOG` 二之四 R2 行 + 第四章指针 · `00-ENTRY` 当前状态 · `05-HANDOFF` 快照 + 话术 · 本回执。内容节点 HEAD 零改动、`03-TRACEABILITY` 零节点变化（无需重生成）。已检查 101 份文件、0 处契约需同步。无新 ADR/OPEN。 |
+| **OPEN 同步（L8 回执 2）** | `97-OPEN-S` **零新缺口、无需同步**（搬迁批，不走 L4）；全部 ⛔ 留空组与 U 组状态不变。 |
+| **报告项（只报不改）** | ① **topo_check D-7/D-4 暂红**：装配根（AnjiaoAssemblyRoot）与 M_Principal 地图接线归 R4（Game 模块适配批），本批 Game 仅 UI 测试；R4 收口时 topo 须 8/8 ② bld/food/eco/mgc/econ/dun 等静态脚本因依赖装配根/设施视觉组件暂不可跑，同归 R4 ③ Presentation 移动段（DrivePlaytestMovement/物理键读取）尚未裁剪，R4 按 DR-3/DR-4 处理 ④ 承 R1：MetaHumanGenerator 依赖弃用 StructUtils 警告、Game 目标 monolithic 链接受 Installed 引擎限制延续。 |
+| **未做（如实记录）** | ① R3 剩余（Mannequins/Input 与模板同名件对账、地图决策）② R4~R6 全部 ③ 两库 push 待用户确认 ④ `[已验证]` 待用户验收。 |
+
 ## 2026-11-16 · 本层第六十批（重建 R1：Anjiao2 模块骨架 + MCP/VibeUE 就绪 + git/LFS 初始化 · 实装回填批）
 
 | 项 | 内容 |
