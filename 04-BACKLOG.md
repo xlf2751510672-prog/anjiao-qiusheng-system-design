@@ -75,13 +75,13 @@
 ### 二之四、重建编排（R 段 · 模板新工程 Anjiao2 搬迁 · 2026-11-16 用户裁定）
 
 > 编排/设计规则/判据权威 = `99-重建编排计划-2026-11-16.md`（R0~R6，一行=一次会话，DR-1~12）；本节只记进度。旧 Anjiao 保留作回退不删。R0 读取校准 `[已实现]`（基线见计划第二节）。
-
 | 批 | 内容 | 状态 |
 |---|---|---|
 | R1 | 模块骨架 | `[已实现]` ★第六十批交（UE `a6f4f92`）：六模块 Build.cs+骨架、.uproject 六模块+VibeUE、Target.cs、git+LFS；Build Succeeded + MCP 握手/工具集注册过 + check.py 0。详见 98 第六十批 |
 | R2 | Core/Sim/Save+137 | `[已实现]` ★第六十一批交（UE `16f7dcc`）：三模块零改动直拷 + Presentation/UI 测试随迁（137=132+5）+ DT_* 21 张/import 脚本并入；**137/137 全绿** + Build Succeeded + 2194 行对账过 + 静态判据过（cht/topo 重建适配）。详见 98 第六十一批 |
 | R3 | 内容资产对账（Mannequins/Input/地图） | `[已实现]` ★第六十二批交：Mannequins 128 零冲突；IA_Attack/IA_Gather 补缺（模板 IMC 权威 DR-4，旧 IMC_Playtest/IA_Move/IA_Look 不迁）；地图用户拍板=弃旧图、模板图转非分区+67 外部包内联回收后改名 `/Game/Maps/M_Principal`（D-4 原文零改动转绿 topo 7/8）；加载失败 0/硬依赖缺失 0（软引用悬空 7 件=模板自带归 B17）+ data 9/9 + 137/137 不回归 + Build Succeeded + check.py 0。清单 = `99-重建R3资产对账清单-2026-11-16.md`，详见 98 第六十二批。 |
-| R4 | Presentation+Game 适配（新 Pawn/装配接线/裁移动段/IMC 增补） | `[已实现]` ★第六十三批交（UE `cb6dd0d`）：新 Pawn 继承 `AAnjiao2Character`（DR-2，模板补导出宏）挂五业务组件、删自搭表现层，网格/ABP/四 IA 落 `BP_AnjiaoCharacter`（DR-10）；采集组件删移动段（DR-3/DR-4 零物理键），移动沿由 Pawn Tick 桥接 CMC 速度；装配根/GameMode/GameInstance 接线 + 清地图 GameMode 覆盖 + PlayerStart 移开阔地（D-7 转绿 **topo 8/8**）；IMC_Default 增补 IA_Attack(左键)/IA_Gather(E)（占位 ⛔OPEN-0248）；脚手架删自搭地面/灯用模板关卡；补 HUD 角色接口重注入（既有缺口）。**Build Succeeded 三轮 + 创建链 PIE 冒烟 + 模板手感目视（走路四肢/鼠标视角/朝向）+ GWT-INP 绿 + 137/137 不回归 + 19 静态脚本全过 + check.py 0**。详见 98 第六十三批。**R5~R6 待做**（下一批 R5：全链 PIE 复验 + 血条/受击目视；判据见计划第十节） |
+| R4 | Presentation+Game 适配（新 Pawn/装配接线/裁移动段/IMC 增补） | `[已实现]` ★第六十三批交（UE `cb6dd0d`）：新 Pawn 继承 `AAnjiao2Character`（DR-2，模板补导出宏）挂五业务组件、删自搭表现层，网格/ABP/四 IA 落 `BP_AnjiaoCharacter`（DR-10）；采集组件删移动段（DR-3/DR-4 零物理键），移动沿由 Pawn Tick 桥接 CMC 速度；装配根/GameMode/GameInstance 接线 + 清地图 GameMode 覆盖 + PlayerStart 移开阔地（D-7 转绿 **topo 8/8**）；IMC_Default 增补 IA_Attack(左键)/IA_Gather(E)（占位 ⛔OPEN-0248）；脚手架删自搭地面/灯用模板关卡；补 HUD 角色接口重注入（既有缺口）。**Build Succeeded 三轮 + 创建链 PIE 冒烟 + 模板手感目视（走路四肢/鼠标视角/朝向）+ GWT-INP 绿 + 137/137 不回归 + 19 静态脚本全过 + check.py 0**。详见 98 第六十三批。**留痕（第六十四批核查）**：R4 回执「PlayerStart 移开阔地」未落盘（提交地图仍模板平台顶），R5 已按口径补齐保存。**R6 待做** |
+| R5 | 全链复验（PIE 全链 + 血条/受击/攻击动作目视 + 权威读口） | `[已实现]` ★第六十四批交（UE `8c8bf79`）：PIE 全链冒烟过（创建 HP17/金20/假人55 → 移动 X+711/Y+355 → 攻击假人 55→33 + 战斗态存档闸门目视 → 采集入包 5→7 + 节点再生截止 3 游戏日 → 短休 HD+1/快进 600s → 长休被挡零副作用（已知报告项）→ 手动槽+1 → 读档往返全保持）；血条/受击蒙太奇/挥击动作截图佐证；八权威宿主补只读反射口（零规则零写，PlaytestReadHp 先例）；PlayerStart 开阔地落盘修复（R4 缺口）；**Build Succeeded + 137/137 不回归 + 19 静态全过（topo 8/8）+ check.py 0**。详见 98 第六十四批。**R6 待做**（收口 commit/push 先问） |
 
 ## 三、需求层缺口回流清单（本层不动手，只负责催）
 
@@ -162,7 +162,7 @@
 
 ## 四、当前批次指针（换设备看这里）
 ```
-当前批次 = 重建 R 段（2026-11-16 用户裁定：模板新工程 Anjiao2 搬迁，编排 = 99-重建编排计划）。R0~R4 [已实现]（R1 = 第六十批 UE a6f4f92；R2 = 第六十一批 UE 16f7dcc：137/137 全绿；R3 = 第六十二批：资产对账 + 地图转非分区改名 M_Principal，D-4 转绿；R4 = 第六十三批：新 Pawn 继承模板 Character + 装配接线 D-7 转绿 topo 8/8 + 采集裁移动段 + IMC 增补 + 脚手架用模板关卡，创建链 PIE 冒烟 + 模板手感目视 + 137/137 不回归 + 19 静态全过）；下一批 = R5（全链 PIE 复验 + 血条/受击目视；话术见 05-HANDOFF 第四节）。R 段进度表 = 本表第二之四章。旧 Anjiao 保留作回退不删。
+当前批次 = 重建 R 段（2026-11-16 用户裁定：模板新工程 Anjiao2 搬迁，编排 = 99-重建编排计划）。R0~R5 [已实现]（R1 = 第六十批 UE a6f4f92；R2 = 第六十一批 UE 16f7dcc：137/137 全绿；R3 = 第六十二批：资产对账 + 地图转非分区改名 M_Principal，D-4 转绿；R4 = 第六十三批 UE cb6dd0d：新 Pawn 继承模板 Character + 装配接线 D-7 转绿 topo 8/8 + 采集裁移动段 + IMC 增补 + 脚手架用模板关卡；R5 = 第六十四批：PIE 全链复验 + 血条/受击/攻击动作目视 + 八权威只读反射口 + PlayerStart 落盘修复，137/137 不回归 + 19 静态全过 + check.py 0）；下一批 = R6（收口：commit + push 先问 + 旧工程处置建议；话术见 05-HANDOFF 第四节）。R 段进度表 = 本表第二之四章。旧 Anjiao 保留作回退不删。
 历史基线 = B16 已完成 ⇒ 第四层文档已交、第二层收口（2026-11-13 第三十五批；第三十六批体检修复同步）。
            14 模块全数 [契约已定]、第四层派生视图 74 已交（21 面/187 字段/18 副本/v1→v9，schema_version=9）、五条基础链全绿（GWT-FIVE-CHAINS-01/02）。
            逐批交付明细（B0~B16 各批新建/转正/判据/接缝）= 本表第二章批次表（唯一进度事实源）+ 98-CHANGELOG-S，本节不再重抄。
